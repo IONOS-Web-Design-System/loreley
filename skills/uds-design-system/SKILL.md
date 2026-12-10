@@ -59,8 +59,9 @@ The ZIP already contains everything: tokens, docs, fonts, logos, icons and the c
    - asset files (`assets/<Group>/`)
 2. **Make the system.** Create ONE artifact from the Design System type with that name. Its result carries the type's own `SKILL.md`. Follow it for every file shape, size limit and publish call; where it differs from this skill on how to save, the type wins. Never create a second artifact: retry into the same one.
 3. **Upload the pictures first.** Every image, SVG, video or PDF under `assets/` is uploaded as an asset to the new artifact. Record the new id each upload returns; the ids in the export belong to the old artifact and will not work.
-4. **Send everything else at the same path.** That covers `tokens.json`, `README.md`, other `*.md`, `fonts/`, all of `components/` (`bundle.js`, `bundle.css`, `index.d.ts`, each card's `preview.html`, `README.md` and `stories.js`, and `components/static/`), and the group `README.md` files under `assets/`. Send each file unchanged. Skip the type's generated files (`tokens.css`, `manifest.json`, `api/`) and `archived/`.
-5. **Write the index last.** In the final call, write `design-system.json`.
+4. **Send everything else at the same path.** That covers `tokens.json`, `README.md`, other `*.md`, `fonts/`, all of `components/` (`bundle.js`, `bundle.css`, `index.d.ts`, each card's `preview.html`, `README.md` and `stories.js`, and `components/static/`), and the group `README.md` files under `assets/`. Send each file unchanged, except `README.md` and `usage-best-practices.md`, which section 4b covers. Skip the type's generated files (`tokens.css`, `manifest.json`, `api/`) and `archived/`.
+5. **Add the usage page.** Follow section 4b, and send its two files with the others.
+6. **Write the index last.** In the final call, write `design-system.json`.
    - If the export has a `design-system.json`, start from it and keep its `title`, `namespace`, `libraries` and `groups`.
    - A ZIP exported from the page usually has none. In that case take the values from its `manifest.json` instead:
      - `name` becomes `title`.
@@ -71,11 +72,12 @@ The ZIP already contains everything: tokens, docs, fonts, logos, icons and the c
    - Rebuild `assetGroups` with the new upload ids.
    - Write a fresh creation marker and `lastChange`, as the type says for a system you start. `via` is "UDS export ZIP".
    - Drop `editing` and `source`.
-6. **Check.** Read `design-system.json` and `README.md` back from the new artifact, and compare the counts with step 1.
+7. **Check.** Read `design-system.json`, `README.md` and `usage-best-practices.md` back from the new artifact, and compare the counts with step 1.
 
 **Updating from a newer ZIP:** find the existing UDS system (list artifacts of the Design System type) instead of making a new one. Follow the type's "Revising" rules:
 - Upload only new or changed pictures.
 - Send only the files that differ.
+- Redo section 4b every time, even when the export itself did not change, so the usage page follows the installed plugin.
 - Write the index last, keeping every key.
 - Keep anything people added on the page.
 - List the files the new export dropped, and ask before removing them.
@@ -102,6 +104,21 @@ Keep these UDS choices, so every team's system matches the reference one:
   - Each card has a Brand / Color / Platform switcher that sets the three attributes on `<html>` and `<body>`, so all 32 combinations can be previewed.
   - Component READMEs come from `packages/react/guidelines/components/*.md`.
 - **Fonts and logos.** Fonts come from `static/fonts.css` and `static/fonts/`. Logos come from `static/<brand>/{light,dark}.svg`.
+- **Usage page.** Before the index, follow section 4b.
+
+## 4b. Add the usage best practices (every route, every time)
+
+Every UDS design system carries the plugin's usage rules, so designs, decks and prototypes built from it follow the same rules as code built with `uds-usage-best-practices`. Agents that build from a design system read its `README.md` first, so the README points to the page.
+
+1. **Generate the page.** Run `node <this skill's folder>/scripts/usage-page.mjs > <your folder>/project/usage-best-practices.md`. The script copies the skill's Critical Rules and Theme Variants sections word for word and drops only the pointers to its `rules/` files. If it exits with an error, stop and report the error. Never write or patch the page by hand.
+2. **Send it** at `project/usage-best-practices.md`. It is generated: a re-run replaces it whole, and edits made on the page are not kept.
+3. **Point the README to it.** Start from the README as it is now (from the export, the source build, or the system's current one when updating). Directly under its `## Rules for building with UDS` heading, the first paragraph must be exactly this line, followed by a blank line:
+
+   ```
+   Before you build, read `project/usage-best-practices.md` (Usage best practices): the full ALWAYS and NEVER rules for UDS components, the ButtonIcon vs icon-only Button decision tree, and the theme variants.
+   ```
+
+   Add it if it is missing and never add it twice. If the README has no such heading, put the line at the end of its first section. Change nothing else in the README.
 
 ## 5. Tell the person, in plain words
 
@@ -111,6 +128,7 @@ Keep these UDS choices, so every team's system matches the reference one:
   2. An Owner opens Settings → Design systems, then the system's menu, then **Set as default**.
   3. New designs, decks and documents then start with UDS.
 - That the brand is picked with the three switches the system's README explains.
+- That the system includes the UDS usage best practices, so anything built from it follows them.
 - How to update later: get a fresh export, or re-run this from the source, and ask Claude to update the existing UDS design system.
 
 Keep the reply short and free of jargon. Don't mention file paths, ids or tool names unless asked.

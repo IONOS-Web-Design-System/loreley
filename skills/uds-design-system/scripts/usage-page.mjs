@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// Builds the design system's "Usage best practices" page (project/usage-best-practices.md)
+// from the uds-usage-best-practices skill, so designs, decks and prototypes built from the
+// design system follow the same rules as code built with the plugin.
+//
+// Usage: node usage-page.mjs > <dir>/project/usage-best-practices.md
+//
+// Takes the skill's "Critical Rules" and "Theme Variants" sections word for word and drops
+// only the pointers to the skill's rules/ files, which do not exist in a design system.
+// Exits 1 if a section is missing or a rules/ pointer survives, so a change to the skill
+// that this script does not understand is caught instead of shipped.
+
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const pluginRoot = join(here, '..', '..', '..');
+const skill = readFileSync(join(pluginRoot, 'skills', 'uds-usage-best-practices', 'SKILL.md'), 'utf8');
+const { version } = JSON.parse(readFileSync(join(pluginRoot, '.claude-plugin', 'plugin.json'), 'utf8'));
+
+function fail(msg) {
+  process.stderr.write(`usage-page: ${msg}\n`);
+  process.exit(1);
+}
+
+// Body of a "## N. Title" section, up to the next "## " heading.
+function section(title) {
+  const re = new RegExp(`^## \\d+\\. ${title}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm');
+  const m = skill.match(re);
+  if (!m) fail(`section "${title}" not found in uds-usage-best-practices/SKILL.md`);
+  return m[1].trim();
+}
+
+const R = '`rules/[^`]+`';
+function stripPointers(text) {
+  return text
+    // The one rule that is itself a pointer: point at this system's component pages instead.
+    .replace(
+      new RegExp(`Read the component's rule file before using it in code \\(see\\s+${R}\\s+for lookup\\)\\.`),
+      "Read the component's guidelines page in this design system before using it.",
+    )
+    // Blockquotes that only point to rule files.
+    .replace(new RegExp(`^> .*(?:\\n> .*)*\\n?`, 'gm'), (q) => (new RegExp(R).test(q) ? '' : q))
+    // "See section 6." refers to the skill's Figma workflow section, not part of this page.
+    .replace(/\s+See section \d+\./g, '')
+    // "(see `rules/...`)" parentheticals.
+    .replace(new RegExp(`\\s+\\(see\\s+${R}(?:\\s+and\\s+${R})*\\)`, 'g'), '')
+    // "See `rules/...` [and `rules/...`] [(Category N)] [for ...]." sentences.
+    .replace(
+      new RegExp(`\\s+See\\s+${R}(?:\\s+and\\s+${R})*(?:\\s+\\([^)]*\\))?(?:\\s+for[^.]*)?\\.`, 'g'),
+      '',
+    )
+    // "For other asset types (...), see `rules/...`." sentences.
+    .replace(new RegExp(`\\s+For [^.]*?,\\s+see\\s+${R}\\.`, 'g'), '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n');
+}
+
+const critical = stripPointers(section("Critical Rules")).trim();
+const themes = stripPointers(section("Theme Variants")).trim();
+
+const page = `<!-- Generated from the uds-orchestrator plugin v${version} (skills/uds-usage-best-practices). Re-run /uds-design-system to update; edits made here are overwritten. -->
+# Usage best practices
+
+Follow these rules whenever you build with UDS components, in a design, a deck, a prototype or code. They come from the UDS team's usage guide. Each component's own guidelines page in this system has its props and examples.
+
+## Critical rules
+
+${critical}
+
+## Theme variants
+
+${themes}
+`;
+
+const left = page.match(/rules\/[\w.-]+/g);
+if (left) fail(`pointers to rule files left in the page: ${[...new Set(left)].join(', ')}`);
+
+process.stdout.write(page);
