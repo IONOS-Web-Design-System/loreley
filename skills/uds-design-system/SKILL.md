@@ -120,23 +120,18 @@ Keep these UDS choices, so every team's system matches the reference one:
 - **Bundle and stylesheet.**
   - Build `components/bundle.js` from `@ionos-web-design-system/react` as one IIFE assigning `window.IonosWebDesignSystemReact`. Resolve React to the page's React 18 globals, and expose `icons.system` and `icons.checkmark`.
   - Compile `components/bundle.css` with Tailwind v4 from all 8 brand stylesheets, both platform stylesheets and `react/style.css`.
-- **Shadows.** The brand stylesheets define only elevation primitives per brand and scheme (`--protected-elevation-{xs…xl}-{x,y,blur,spread}-{small,large}`, `--protected-elevation-dark`, `--protected-elevation-darker`). Without the rest, `shadow-sm`/`md`/`lg` fall back to Tailwind's generic values (the same for every brand), components that read `var(--shadow-md)` use their hard-coded fallback, and utilities the component sources never mention are not generated at all.
-  - Also compile the core package's Tailwind theme and utility CSS into `bundle.css`: the `--shadow-*` scale built on the elevation primitives, and the `shadow-top-*`, `shadow-bottom-*` and `uds-action-*` utilities. Take them from the source as they are. If the source defines no `--shadow-*` scale, say so and report it to the UDS team; never write one yourself.
-  - Designs use classes no component mentions, so generate the shadow set explicitly in the Tailwind entry:
+- **Shadows.** UDS shadows are Tailwind's standard scale (`shadow-2xs` … `shadow-2xl`, `shadow-none`) plus the ten UDS directional utilities `shadow-top-{xs…xl}` and `shadow-bottom-{xs…xl}`, which `packages/core/src/utils/makeShadowUtilities.ts` writes into the platform stylesheets. All are the same in every brand. The per-brand `--protected-elevation-*` tokens are defined but no UDS utility uses them; never build shadows from them.
+  - Tailwind only emits classes it finds in scanned sources. A stylesheet scraped from the Storybook build keeps only the shadows the stories use, and a design that reaches for any other one gets no shadow at all.
+  - Compile the full set with the real Tailwind entry: `apps/storybook-react/src/tailwind.css` imports `static/tailwind.css` (tailwindcss, the 8 core brands, both platforms) and already safelists both sets with `@source inline`. Add the state variants designs use:
 
     ```css
-    @source inline("{hover:,active:,focus-visible:,}shadow-{2xs,xs,sm,md,lg,xl,2xl,none}");
-    @source inline("{hover:,active:,focus-visible:,}shadow-{top,bottom}-{xs,sm,md,lg,xl}");
-    @source inline("{hover:,}inset-shadow-{2xs,xs,sm,none}");
+    @source inline("{hover:,active:,focus:,focus-visible:,group-hover:,}shadow-{2xs,xs,sm,md,lg,xl,2xl,none}");
+    @source inline("{hover:,active:,focus:,focus-visible:,group-hover:,}shadow-{top,bottom}-{xs,sm,md,lg,xl}");
     ```
 
-  - Run `node <this skill's folder>/scripts/check-shadows.mjs components/bundle.css` and fix the build until it passes. Don't edit `bundle.css` by hand.
-  - Add a `shadow` family to `tokens.json` (the type's `format.md` has the grammar): `shadow-xs` … `shadow-xl`, one value per theme resolved from that theme's elevation primitives (box-shadow strings, no `var()`), and `shadow-top-*`/`shadow-bottom-*` with their compiled values. Each usage note names the utility class to use and its place in the elevation scale.
-- **Component cards.**
-  - Each card renders that component's own Storybook stories.
-  - Each card has a Brand / Color / Platform switcher that sets the three attributes on `<html>` and `<body>`, so all 32 combinations can be previewed.
-  - Component READMEs come from `packages/react/guidelines/components/*.md`.
-- **Fonts and logos.** Fonts come from `static/fonts.css` and `static/fonts/`. Logos come from `static/<brand>/{light,dark}.svg`.
+    When the bundle comes from a Storybook scrape, compile only the classes it lacks with the same Tailwind version and entry, flatten nesting like the bundle (`optimize` from `@tailwindcss/node`), drop duplicate rules (both platform stylesheets declare the directional utilities), and append them in one `@layer utilities{…}` block with a comment naming the source commit.
+  - Run `node <this skill's folder>/scripts/check-shadows.mjs components/bundle.css` until it passes. Never hand-write shadow values.
+  - Add a `shadow` family to `tokens.json` (the type's `format.md` has the grammar): the 7 Tailwind scale values from `tailwindcss/theme.css` and the 10 directional values from `makeShadowUtilities.ts`, copied exactly, one value for all themes. Each usage note names the class, says it is the same in every brand, and lists the state variants.
 - **Usage page.** Before the index, follow section 4b.
 
 ## 4b. Add the usage best practices (every route, every time)
@@ -162,7 +157,7 @@ Every UDS design system carries the plugin's usage rules, so designs, decks and 
   3. New designs, decks and documents then start with UDS.
 - That the brand is picked with the three switches the system's README explains.
 - That the system includes the UDS usage best practices, so anything built from it follows them.
-- If shadows did not pass the check in section 3 step 1 or section 4, that shadows show Tailwind's generic defaults instead of each brand's elevation until the system is rebuilt from a fixed export or the source.
+- If shadows did not pass the check in section 3 step 1, which shadow classes are missing (a design that uses them gets no shadow) and that rebuilding from the source (section 4) fixes it.
 - For a team in another organization (section 2b): that the plugin is the best way to get the same rules in code, with the two install lines, and that their own Owner sets the default.
 - How to update later: get a fresh export, or re-run this from the source, and ask Claude to update the existing UDS design system.
 

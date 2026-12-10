@@ -108,7 +108,7 @@ Sets up UDS as a Claude design system (the artifact Claude designs, decks and pr
 - From the UDS source, for people with access to the internal repository.
 - Adds a "Usage best practices" page generated from `uds-usage-best-practices` (its critical rules and theme variants), and points the system's README to it, so designs, decks and prototypes built from the system follow the same rules as code. Re-running it refreshes the page from the installed plugin.
 - Teams in another Claude organization build their own copy from the same export or source, with the usage page embedded and the plugin recommended.
-- Checks the compiled stylesheet's shadows (`scripts/check-shadows.mjs`): the brand elevation scale, the shadow utilities designs use, and their hover/active variants.
+- Checks the compiled stylesheet's shadows (`scripts/check-shadows.mjs`): Tailwind's shadow scale, the UDS `shadow-top-*`/`shadow-bottom-*` utilities and their state variants, which a Storybook scrape drops.
 - Ends with how to share it and make it your organization's default design system.
 - Requires Claude Code signed in with a claude.ai account whose organization has design systems turned on.
 
