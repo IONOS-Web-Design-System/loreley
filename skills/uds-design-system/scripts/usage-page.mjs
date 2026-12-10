@@ -65,6 +65,8 @@ const page = `<!-- Generated from the uds-orchestrator plugin v${version} (skill
 
 Follow these rules whenever you build with UDS components, in a design, a deck, a prototype or code. They come from the UDS team's usage guide. Each component's own guidelines page in this system has its props and examples.
 
+For code, the uds-orchestrator Claude plugin loads these rules with a rule file per component, plus project setup, Figma-to-code and verification. Install it in Claude Code with \`/plugin marketplace add IONOS-Web-Design-System/uds-orchestrator\`, then \`/plugin install uds-orchestrator@ionos-uds\`.
+
 ## Critical rules
 
 ${critical}

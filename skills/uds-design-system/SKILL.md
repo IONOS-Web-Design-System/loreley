@@ -48,6 +48,25 @@ Work through the cases in this order, and use the first that applies.
 
 Whichever route you take, ask once for the system's name. The default is "IONOS Universal Design System".
 
+If the system is for a team in another Claude organization than the one that already has UDS, section 2b applies on top of the route you picked.
+
+## 2b. For a team in another Claude organization
+
+A design system belongs to one Claude organization. Sharing reaches only people in that organization, so a team in another organization cannot use an existing UDS system, and its files and pictures cannot be copied across. Each organization gets its own system, built from the same source so every copy matches.
+
+1. **Build it inside their organization.** The person running this must be signed in to that organization, and it must pass section 1. Take the export ZIP (section 2, case 3, then section 3) or the UDS source (section 4). Never copy files or assets from a system in another organization, even one you can open.
+2. **Embed the usage page.** Section 4b runs on every route, so their system carries the same usage best practices and their README points to them. Never skip it for another organization.
+3. **Get them the plugin, in the best case.** The usage page covers designs, decks and prototypes. The plugin also covers code: it loads `uds-usage-best-practices` with its per-component rule files, and project setup, Figma-to-code and verification. Its marketplace is public:
+
+   ```
+   /plugin marketplace add IONOS-Web-Design-System/uds-orchestrator
+   /plugin install uds-orchestrator@ionos-uds
+   ```
+
+   To give everyone in their organization the plugin, one of its Owners adds it to the organization's plugins. Offer this once, and install nothing without the person's go-ahead.
+4. **Their own Owner makes it their default** (section 5). Owners of another organization cannot do it for them.
+5. **Updates stay per organization.** Each organization re-runs this skill with a fresh export or the source to update its own system.
+
 ## 3. From an export ZIP
 
 The ZIP already contains everything: tokens, docs, fonts, logos, icons and the compiled component bundle. No repository or npm access is needed.
@@ -57,6 +76,8 @@ The ZIP already contains everything: tokens, docs, fonts, logos, icons and the c
    - text styles and font files
    - component folders (`components/<Name>/`)
    - asset files (`assets/<Group>/`)
+
+   Then run `node <this skill's folder>/scripts/check-shadows.mjs <system root>/components/bundle.css`. A failure does not stop the setup: carry on, and report it in section 5 so the export gets rebuilt with section 4's shadow rules.
 2. **Make the system.** Create ONE artifact from the Design System type with that name. Its result carries the type's own `SKILL.md`. Follow it for every file shape, size limit and publish call; where it differs from this skill on how to save, the type wins. Never create a second artifact: retry into the same one.
 3. **Upload the pictures first.** Every image, SVG, video or PDF under `assets/` is uploaded as an asset to the new artifact. Record the new id each upload returns; the ids in the export belong to the old artifact and will not work.
 4. **Send everything else at the same path.** That covers `tokens.json`, `README.md`, other `*.md`, `fonts/`, all of `components/` (`bundle.js`, `bundle.css`, `index.d.ts`, each card's `preview.html`, `README.md` and `stories.js`, and `components/static/`), and the group `README.md` files under `assets/`. Send each file unchanged, except `README.md` and `usage-best-practices.md`, which section 4b covers. Skip the type's generated files (`tokens.css`, `manifest.json`, `api/`) and `archived/`.
@@ -99,6 +120,18 @@ Keep these UDS choices, so every team's system matches the reference one:
 - **Bundle and stylesheet.**
   - Build `components/bundle.js` from `@ionos-web-design-system/react` as one IIFE assigning `window.IonosWebDesignSystemReact`. Resolve React to the page's React 18 globals, and expose `icons.system` and `icons.checkmark`.
   - Compile `components/bundle.css` with Tailwind v4 from all 8 brand stylesheets, both platform stylesheets and `react/style.css`.
+- **Shadows.** The brand stylesheets define only elevation primitives per brand and scheme (`--protected-elevation-{xs…xl}-{x,y,blur,spread}-{small,large}`, `--protected-elevation-dark`, `--protected-elevation-darker`). Without the rest, `shadow-sm`/`md`/`lg` fall back to Tailwind's generic values (the same for every brand), components that read `var(--shadow-md)` use their hard-coded fallback, and utilities the component sources never mention are not generated at all.
+  - Also compile the core package's Tailwind theme and utility CSS into `bundle.css`: the `--shadow-*` scale built on the elevation primitives, and the `shadow-top-*`, `shadow-bottom-*` and `uds-action-*` utilities. Take them from the source as they are. If the source defines no `--shadow-*` scale, say so and report it to the UDS team; never write one yourself.
+  - Designs use classes no component mentions, so generate the shadow set explicitly in the Tailwind entry:
+
+    ```css
+    @source inline("{hover:,active:,focus-visible:,}shadow-{2xs,xs,sm,md,lg,xl,2xl,none}");
+    @source inline("{hover:,active:,focus-visible:,}shadow-{top,bottom}-{xs,sm,md,lg,xl}");
+    @source inline("{hover:,}inset-shadow-{2xs,xs,sm,none}");
+    ```
+
+  - Run `node <this skill's folder>/scripts/check-shadows.mjs components/bundle.css` and fix the build until it passes. Don't edit `bundle.css` by hand.
+  - Add a `shadow` family to `tokens.json` (the type's `format.md` has the grammar): `shadow-xs` … `shadow-xl`, one value per theme resolved from that theme's elevation primitives (box-shadow strings, no `var()`), and `shadow-top-*`/`shadow-bottom-*` with their compiled values. Each usage note names the utility class to use and its place in the elevation scale.
 - **Component cards.**
   - Each card renders that component's own Storybook stories.
   - Each card has a Brand / Color / Platform switcher that sets the three attributes on `<html>` and `<body>`, so all 32 combinations can be previewed.
@@ -129,6 +162,8 @@ Every UDS design system carries the plugin's usage rules, so designs, decks and 
   3. New designs, decks and documents then start with UDS.
 - That the brand is picked with the three switches the system's README explains.
 - That the system includes the UDS usage best practices, so anything built from it follows them.
+- If shadows did not pass the check in section 3 step 1 or section 4, that shadows show Tailwind's generic defaults instead of each brand's elevation until the system is rebuilt from a fixed export or the source.
+- For a team in another organization (section 2b): that the plugin is the best way to get the same rules in code, with the two install lines, and that their own Owner sets the default.
 - How to update later: get a fresh export, or re-run this from the source, and ask Claude to update the existing UDS design system.
 
 Keep the reply short and free of jargon. Don't mention file paths, ids or tool names unless asked.
