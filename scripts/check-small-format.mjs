@@ -74,8 +74,9 @@
  *       embeds (the composites, a Figma reconstruction, a device screen). Scope keys only narrow, so one file cannot
  *       say "large, or small and not drawn". The scope keys (agent-svc `parseRuleScope`'s five) are exactly these, the
  *       `name`s differ, and the two bodies after the frontmatter are byte-identical, so the copy can never drift.
- *   (j) R24: the IONOS small rules' byte budgets (`ionos/small-format.md` ≤ 12,000, `ionos/small-format-motion.md`
- *       ≤ 7,000; controller budgets, the composed-prompt ceilings are agent-svc's), and the rule lines of the R24
+ *   (j) R24: the IONOS small rules' byte budgets (`ionos/small-format.md` ≤ 13,500, `ionos/small-format-motion.md`
+ *       ≤ 8,500; controller budgets, the composed-prompt ceilings are agent-svc's; illustration movements Task 6 moved
+ *       both to measured + 500, rounded up to the next 500), and the rule lines of the R24
  *       templates. When the ChatBubble template thinks and streams by itself (its `shimmer` and `start` props, R19), the
  *       pieces rule makes the AI bubble a chat's only thinking and reply (user ruling 2026-12-01) and the motion rule
  *       gives the chat beat with `start={0.25}`. When `ionos/DeviceApp.tsx` ships (R21c), the pieces rule's device
@@ -175,9 +176,11 @@ const LAYOUT_TEST =
  *  layout-choice test, each on a line of its own in `rules/ionos/small-format.md`. The moderator's
  *  planner line copies the sentence; agent-svc's guidance names its four layouts. */
 const IONOS_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format.md');
+// Illustration movements (2026-12-11, Task 6): the sentence names the movement and its words before the labels (the
+// moderator's planner line asks for exactly this one when the skills carry `shared/movements.md`).
 const IONOS_PLANNER_SENTENCE =
   'IONOS moment (icon story|key moment|floating pieces|moment in app): <focus> [over <context>] [with <pieces>]; ' +
-  'the moment: <what acts> (AI|brand); labels: <0–3 real words from the body, or none>.';
+  'the moment: <what acts> (AI|brand); movement: <id>; words: "<a / b>"; labels: <0–3 real words from the body, or none>.';
 // R24 (R20 e2e: "KI-Zusammenfassung direkt in der Tablet-App" became a key moment with no mockup): a tablet app is a
 // named app too. R26 (R25 e2e: "Ihr Logo ist fertig – in drei Varianten." became floating pieces with `labels: none`): a
 // finished outcome is a key moment (result) with its result card, even with several items, and its phrase is the
@@ -613,7 +616,11 @@ if (existsSync(AI_ANIMATIONS)) {
 // ── (j): the IONOS small budgets and the R24 template lines ─────────────────
 // The controller's byte budgets for the IONOS small rules (composed-prompt ceilings live in agent-svc and never move).
 const IONOS_MOTION_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format-motion.md');
-const IONOS_BUDGETS = [[IONOS_RULE, 12000], [IONOS_MOTION_RULE, 7000]];
+// Illustration movements (2026-12-11, Task 6): 12,000 / 7,000 → 13,500 / 8,500 (measured 12,847 / 7,688 + 500, rounded up to
+// the next 500). The movement fields, the sibling sentence, the words exception, the no-cue family, the interaction pieces'
+// import and every board example's movement and words (small-format.md), and section 5's beats per movement within the
+// four families (small-format-motion.md) did not fit in the 21 / 12 bytes of headroom left; duplicated lines were cut first.
+const IONOS_BUDGETS = [[IONOS_RULE, 13500], [IONOS_MOTION_RULE, 8500]];
 for (const [file, max] of IONOS_BUDGETS) {
   if (!existsSync(file)) continue;
   const bytes = Buffer.byteLength(readFileSync(file, 'utf8'), 'utf8');
