@@ -135,13 +135,98 @@ export type PlacedPiece = { rect: Rect; node: MomentPiece['node']; enter?: numbe
 export const MOMENT_FLOOR_WIDTH = 0.4;
 export const MOMENT_FLOOR_HEIGHT = 0.45;
 
-export function momentPlacement(kind: MomentKind, w: number, h: number, place?: MomentPlace) {
+/** The twelve illustration movements, in the order of `uds-wireframe/rules/shared/movements.md` (its ids). */
+export const MOMENT_MOVEMENTS = ['answer', 'find', 'write', 'set-up', 'spot', 'suggest', 'connect', 'gather', 'build', 'protect', 'grow', 'act'] as const;
+export type MomentMovement = typeof MOMENT_MOVEMENTS[number];
+/** A movement's default arrangement (no pieces): the focus and context rects with their height, and the result card's
+ *  `x` and `w` (it hangs off the card; it is drawn only when the composition passes `result`). */
+export type MomentPreset = {
+  focus: Required<MomentRect>; context: Required<MomentRect> | null; result: { x: number; w: number };
+  /** A tall canvas's own arrangement where the transposed one would not read (a stack that must stay a stack). */
+  tall?: { focus: Required<MomentRect>; context: Required<MomentRect> | null };
+};
+/**
+ * Illustration movements (final review I1a): each movement's default arrangement of the floating-elements layout, in
+ * fractions of the safe area of a wide canvas (board, landscape, fourThree, square); a tall canvas takes it transposed
+ * (x <-> y, w <-> h) and keeps the table's result. `null` (act): the board's own arrangement. An explicit `place` overrides
+ * it key by key; the composition adds `pieces` (gather's items) through `place`. Frame, phone and prompt keep their
+ * boards: the window or the phone is the named product.
+ */
+export const MOMENT_MOVEMENT_PLACE: Record<MomentMovement, MomentPreset | null> = {
+  // the chat card on the right, the channel it arrives on low left
+  answer: { focus: { x: 0.44, y: 0.02, w: 0.54, h: 0.96 }, context: { x: 0.02, y: 0.56, w: 0.36, h: 0.4 }, result: { x: 0.44, w: 0.46 } },
+  // one wide search card: the field over the rows it narrows; no context
+  find: { focus: { x: 0.12, y: 0.02, w: 0.76, h: 0.96 }, context: null, result: { x: 0.16, w: 0.44 } },
+  // the draft card large on the left, what it answers behind it top right
+  write: { focus: { x: 0.02, y: 0.04, w: 0.58, h: 0.92 }, context: { x: 0.6, y: 0.04, w: 0.38, h: 0.5 }, result: { x: 0.3, w: 0.46 } },
+  // the checklist alone, centred
+  'set-up': { focus: { x: 0.27, y: 0.02, w: 0.46, h: 0.96 }, context: null, result: { x: 0.27, w: 0.46 } },
+  // the list large on the left, the lifted row's card over its right edge
+  spot: { focus: { x: 0.44, y: 0.2, w: 0.54, h: 0.6 }, context: { x: 0, y: 0.02, w: 0.52, h: 0.96 }, result: { x: 0.5, w: 0.46 } },
+  // the context top left, the step card low right (it slides in from the right)
+  suggest: { focus: { x: 0.5, y: 0.36, w: 0.5, h: 0.64 }, context: { x: 0, y: 0, w: 0.46, h: 0.56 }, result: { x: 0.5, w: 0.44 } },
+  // two tiles side by side: one service in the context, the other in the card
+  connect: { focus: { x: 0.52, y: 0.1, w: 0.46, h: 0.8 }, context: { x: 0.02, y: 0.3, w: 0.42, h: 0.4 }, result: { x: 0.52, w: 0.44 } },
+  // the overview card on the right, no context: the items converge into it from the left (the composition's pieces)
+  gather: { focus: { x: 0.5, y: 0.06, w: 0.46, h: 0.88 }, context: null, result: { x: 0.5, w: 0.46 } },
+  // the request or choice on top, the result wide below it
+  build: {
+    focus: { x: 0.14, y: 0.26, w: 0.72, h: 0.74 }, context: { x: 0.3, y: 0, w: 0.4, h: 0.3 }, result: { x: 0.18, w: 0.46 },
+    tall: { focus: { x: 0.05, y: 0.36, w: 0.9, h: 0.5 }, context: { x: 0.2, y: 0.1, w: 0.6, h: 0.22 } },
+  },
+  // the change's card over a wider dim card behind it, both centred
+  protect: {
+    focus: { x: 0.25, y: 0.3, w: 0.5, h: 0.7 }, context: { x: 0.12, y: 0, w: 0.76, h: 0.5 }, result: { x: 0.25, w: 0.46 },
+    tall: { focus: { x: 0.1, y: 0.34, w: 0.8, h: 0.5 }, context: { x: 0.04, y: 0.1, w: 0.92, h: 0.3 } },
+  },
+  // the figure card left, no context; a result hangs off it to the right
+  grow: { focus: { x: 0.04, y: 0.02, w: 0.56, h: 0.96 }, context: null, result: { x: 0.5, w: 0.46 } },
+  act: null,
+};
+
+/** On a tall canvas a transposed preset's focus and context are at least these shares of the safe width. */
+const MOMENT_TALL_FOCUS_WIDTH = 0.8;
+const MOMENT_TALL_CONTEXT_WIDTH = 0.6;
+const transpose = (r: Required<MomentRect>): Required<MomentRect> => ({ x: r.y, y: r.x, w: r.h, h: r.w });
+/** `r` at least `min` wide, about its centre, inside 0–1. */
+const widen = (r: Required<MomentRect>, min: number): Required<MomentRect> => {
+  const w = Math.max(r.w, min);
+  return { ...r, x: Math.min(Math.max(r.x - (w - r.w) / 2, 0), 1 - w), w };
+};
+/** The movement's default `place` for this layout and canvas family, or undefined (no movement, `act`, not floating). */
+export function momentMovementPlace(movement: MomentMovement | undefined, kind: MomentKind, family: MomentFamily): MomentPlace | undefined {
+  const preset = movement && kind === 'floating' ? MOMENT_MOVEMENT_PLACE[movement] : undefined;
+  if (!preset) return undefined;
+  if (family === 'tall') {
+    if (preset.tall) return { focus: preset.tall.focus, context: preset.tall.context };
+    // transposed; the cards keep a readable width (about their centres)
+    return {
+      focus: widen(transpose(preset.focus), MOMENT_TALL_FOCUS_WIDTH),
+      context: preset.context && widen(transpose(preset.context), MOMENT_TALL_CONTEXT_WIDTH),
+    };
+  }
+  return { focus: preset.focus, context: preset.context, result: { x: preset.result.x, y: 0, w: preset.result.w } };
+}
+/** `place` over `preset`, key by key (a key `place` leaves undefined keeps the preset's). */
+function mergePlace(preset: MomentPlace | undefined, place: MomentPlace | undefined): MomentPlace | undefined {
+  if (!preset) return place;
+  if (!place) return preset;
+  const own = Object.fromEntries(Object.entries(place).filter(([, v]) => v !== undefined)) as MomentPlace;
+  return { ...preset, ...own };
+}
+
+const clampTo = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+const centre = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+
+/** `movement` (final review I1a): the movement's default arrangement (`momentMovementPlace`) under `place`. */
+export function momentPlacement(kind: MomentKind, w: number, h: number, place?: MomentPlace, movement?: MomentMovement) {
   const family = momentFamily(w, h);
   const table = MOMENT_ARRANGEMENTS[kind][family];
   const scale = Math.min(w / table.board.w, h / table.board.h);
   const offsetX = (w - table.board.w * scale) / 2;
   const offsetY = (h - table.board.h * scale) / 2;
-  if (!place) return { family, arrangement: table, context: table.context as Rect | null, pieces: [] as PlacedPiece[], scale, offsetX, offsetY };
+  const p = mergePlace(momentMovementPlace(movement, kind, family), place);
+  if (!p) return { family, arrangement: table, context: table.context as Rect | null, pieces: [] as PlacedPiece[], scale, offsetX, offsetY };
 
   // the safe area in canvas px, then board px
   const m = MOMENT_SAFE_MARGIN * scale;
@@ -151,40 +236,46 @@ export function momentPlacement(kind: MomentKind, w: number, h: number, place?: 
     x: (m + r.x * sw - offsetX) / scale, y: (m + r.y * sh - offsetY) / scale,
     w: (r.w * sw) / scale, h: r.h === undefined ? fallbackH : (r.h * sh) / scale,
   });
+  // inside the safe area AND the board (the offsets can exceed the margin when the canvas is not the board's shape)
+  const minX = Math.max(0, (m - offsetX) / scale); const maxX = Math.min(table.board.w, (w - m - offsetX) / scale);
+  const minY = Math.max(0, (m - offsetY) / scale); const maxY = Math.min(table.board.h, (h - m - offsetY) / scale);
+  const fit = (r: Rect): Rect => {
+    const fw = Math.min(r.w, maxX - minX); const fh = Math.min(r.h, maxY - minY);
+    return { x: clampTo(r.x, minX, maxX - fw), y: clampTo(r.y, minY, maxY - fh), w: fw, h: fh };
+  };
+  const context: Rect | null = p.context === null ? null : p.context ? fit(toBoard(p.context, table.context.h)) : table.context;
   let focus = table.focus;
-  if (place.focus && table.focus) {
-    const r = toBoard(place.focus, table.focus.h);
+  if (p.focus && table.focus) {
+    const r = toBoard(p.focus, table.focus.h);
     // Tall: the SLOT is >= 45 % of the canvas height; the card still hugs its content inside it (user ruling: no
     // min-height on the card). The movement's content is what fills that share, not the template.
-    if (family === 'tall') r.h = Math.max(r.h, (MOMENT_FLOOR_HEIGHT * h) / scale);
-    else {
+    // The floor grows the box away from the context card (Task 4 deferred: never over it), else about its centre.
+    if (family === 'tall') {
+      const grown = Math.max(r.h, (MOMENT_FLOOR_HEIGHT * h) / scale);
+      if (context && centre(context).y > centre(r).y) r.y -= grown - r.h;
+      r.h = grown;
+    } else {
       const grown = Math.max(r.w, (MOMENT_FLOOR_WIDTH * w) / scale);
-      r.x -= (grown - r.w) / 2; // grown about its centre
+      if (!context) r.x -= (grown - r.w) / 2;
+      else if (centre(context).x > centre(r).x) r.x -= grown - r.w;
       r.w = grown;
     }
-    // inside the safe area AND the board (the offsets can exceed the margin when the canvas is not the board's shape)
-    const minX = Math.max(0, (m - offsetX) / scale); const maxX = Math.min(table.board.w, (w - m - offsetX) / scale);
-    const minY = Math.max(0, (m - offsetY) / scale); const maxY = Math.min(table.board.h, (h - m - offsetY) / scale);
-    r.w = Math.min(r.w, maxX - minX); r.h = Math.min(r.h, maxY - minY);
-    r.x = Math.min(Math.max(r.x, minX), maxX - r.w); r.y = Math.min(Math.max(r.y, minY), maxY - r.h);
-    focus = r;
+    focus = fit(r);
   }
-  const context: Rect | null = place.context === null ? null : place.context ? toBoard(place.context, table.context.h) : table.context;
   let result = table.result;
-  if (place.result === null) result = undefined;
-  else if (place.result && table.result) result = toBoard(place.result, table.result.h);
-  else if (focus && table.focus && table.result && focus !== table.focus) {
-    // moved or floor-grown focus, default result: it keeps the table's offset from the focus (it hangs off the card)
-    result = {
-      ...table.result, x: focus.x + (table.result.x - table.focus.x),
-      y: focus.y + focus.h + (table.result.y - (table.focus.y + table.focus.h)),
-    };
+  if (p.result === null) result = undefined;
+  else if (table.result && table.focus && focus && (p.result || focus !== table.focus)) {
+    // it hangs off the card: the table's gap under the focus (its `y` is never read); x and w from `place.result`, else
+    // the table's offset from the focus; inside the board's safe range (m5)
+    const base = p.result ? toBoard(p.result, table.result.h) : { ...table.result, x: focus.x + (table.result.x - table.focus.x) };
+    const rw = Math.min(base.w, maxX - minX);
+    result = { ...base, x: clampTo(base.x, minX, maxX - rw), w: rw, y: focus.y + focus.h + (table.result.y - (table.focus.y + table.focus.h)) };
   }
   const arrangement: PlacedArrangement = { ...table, ...(focus ? { focus, badge: badgeOf(focus) } : {}) };
   if (context) arrangement.context = context; else delete arrangement.context;
   if (result) arrangement.result = result; else delete arrangement.result;
-  const pieces = (place.pieces ?? []).map((p) => ({
-    rect: toBoard(p.rect, (p.rect.w * sw) / scale / 2), node: p.node, ...(p.enter === undefined ? {} : { enter: p.enter }),
+  const pieces = (p.pieces ?? []).map((q) => ({
+    rect: fit(toBoard(q.rect, (q.rect.w * sw) / scale / 2)), node: q.node, ...(q.enter === undefined ? {} : { enter: q.enter }),
   }));
   return { family, arrangement, context, pieces, scale, offsetX, offsetY };
 }

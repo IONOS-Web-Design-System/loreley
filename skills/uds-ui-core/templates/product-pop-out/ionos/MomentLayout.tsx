@@ -14,7 +14,7 @@ import { Easing, Img, interpolate, useCurrentFrame, useVideoConfig } from 'remot
 import { PromptWindow } from '../PromptWindow';
 import { MomentCursor } from './MomentCursor';
 import type { CursorPoint, CursorRest } from './momentCursorMotion';
-import { MOMENT_SAFE_MARGIN, momentPlacement, type MomentArrangement, type MomentKind, type MomentPlace, type Rect } from './momentGeometry';
+import { MOMENT_SAFE_MARGIN, momentPlacement, type MomentArrangement, type MomentKind, type MomentMovement, type MomentPlace, type Rect } from './momentGeometry';
 import { FOCUS_PADDING } from './FocusCard';
 import { ENTRANCE } from './parts';
 import { FocusLimit, MOMENT_WINDOW_INSET, MomentNeutral, WindowInset } from './windowInset';
@@ -193,7 +193,7 @@ const typedText = (text: string, share: number) => {
 
 export function MomentLayout({
   layout, context, focus, focusOverlay, result, prompt, marker, badgeSrc, transparent = false, still = false, loop = false,
-  cursor, place,
+  cursor, place, movement,
 }: {
   layout: MomentKind;
   context: (box: MomentBox) => ReactNode;
@@ -221,12 +221,15 @@ export function MomentLayout({
   /** A movement's placement override (fractions of the safe area, `momentPlacement`): absent keys keep the arrangement's;
    *  `context: null` / `result: null` drop that card; `pieces` are extra floating tiles above the cards. Ignored on `prompt`. */
   place?: MomentPlace;
+  /** The brief's movement (final review I1a): its default arrangement of the floating layout (`MOMENT_MOVEMENT_PLACE`);
+   *  `place` overrides it key by key. Ignored on frame, phone and prompt, and for `act`. */
+  movement?: MomentMovement;
   cursor?: { points: readonly CursorPoint[]; src?: string; size?: number; carry?: ReactNode; rest?: CursorRest };
 }) {
   const frame = useCurrentFrame();
   const { width, height, durationInFrames } = useVideoConfig();
   const { arrangement: a, context: contextRect, pieces, scale, offsetX, offsetY } = momentPlacement(
-    layout, width, height, layout === 'prompt' ? undefined : place,
+    layout, width, height, layout === 'prompt' ? undefined : place, layout === 'prompt' ? undefined : movement,
   );
   const e = momentEntrance(layout, frame, durationInFrames, still);
   const exit = momentLoopExit(frame, durationInFrames, loop, still);
@@ -235,9 +238,13 @@ export function MomentLayout({
   const withBadge = !!(a.badge && marker === 'badge' && badgeSrc);
   const f = !isPrompt && focus ? a.focus : undefined;
   const band = f ? momentFocusBand(a, { badge: withBadge, result: withResult }) : undefined;
+  // A slot reaching past the band (a movement's arrangement or `place`; a table slot never does): its part inside it.
+  const s = f && band && (f.y < band.top || f.y + f.h > band.bottom)
+    ? { y: Math.max(f.y, band.top), h: Math.max(0, Math.min(f.y + f.h, band.bottom) - Math.max(f.y, band.top)) }
+    : f;
   // the slot's distances to the band's edges: the spacers' bases (each the other's shrink factor; 1 and 1 at an edge)
-  const u = f && band ? f.y - band.top : 0;
-  const d = f && band ? band.bottom - (f.y + f.h) : 0;
+  const u = s && band ? s.y - band.top : 0;
+  const d = s && band ? band.bottom - (s.y + s.h) : 0;
   const [shrinkAbove, shrinkBelow] = u > 0 && d > 0 ? [d, u] : [1, 1];
   const focusMax = band ? band.bottom - band.top : undefined;
   return (
@@ -298,7 +305,7 @@ export function MomentLayout({
                   learns the result's horizontal extent, so its rest keeps off the outcome's title. */}
               {cursor ? (
                 <MomentCursor points={cursor.points} src={cursor.src} size={cursor.size} carry={cursor.carry}
-                  focus={{ x: f.x, y: band.top, w: f.w, h: focusMax, slack: f.y + f.h / 2 - band.top }}
+                  focus={{ x: f.x, y: band.top, w: f.w, h: focusMax, slack: s!.y + s!.h / 2 - band.top }}
                   origin={CARD_ORIGIN} board={a.board} enter={e.focus} still={still}
                   {...(withResult && a.result ? { result: { x: a.result.x - f.x, w: a.result.w } } : {})}
                   {...(cursor.rest ? { rest: cursor.rest } : {})} />
