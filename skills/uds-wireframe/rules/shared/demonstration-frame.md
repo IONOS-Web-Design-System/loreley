@@ -24,9 +24,9 @@ feature is placeholder structure.
 
 **Every product animation has exactly two primary elements:**
 1. **One main product frame** — the product/app UI
-2. **One floating highlight card** — the AI feature moment, always a sibling of the frame (never inside it)
+2. **One floating highlight card** — the feature moment, always a sibling of the frame (never inside it). With a `movement:` it is the movement's moving part (`Large moment (floating)`), or the start or result beside a movement that plays inside the frame (`frame`: a prompt, a status)
 
-Secondary floating elements (tool chips, stat pills) are allowed as decoration but must be less prominent and also live outside the frame.
+Secondary floating elements (tool chips, stat pills) are allowed as decoration but must be less prominent and also live outside the frame. With a movement, the frame, the card and these count toward `shared/movements.md`'s canvas guardrails (its surface limit, the moving part's share of the canvas, the text size).
 
 ## Client-app zone in a demonstration wireframe
 

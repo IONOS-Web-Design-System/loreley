@@ -31,7 +31,7 @@ subject, never text to reproduce in the asset**.
 
 | Part | Marker | Meaning | Use it for |
 |---|---|---|---|
-| Context | leading `Context: …` | the section's framing, shared by sibling assets | bias `sharedContext` tone / subject family so siblings cohere — NOT this asset's subject |
+| Context | leading `Context: …` | the section's framing, shared by sibling assets | bias `sharedContext` tone so siblings share the look — NOT this asset's subject. Sibling cards share the look (palette, card style, canvas); each card's movement, layout and words come from its own copy. |
 | Heading | `#` | the component's headline | infer the focal subject (paraphrased, English) |
 | Subheading | `##` | eyebrow / step ordinal / status badge / person role | an intent signal (see table below) |
 | Description | trailing paragraph(s) | body copy | flesh out subject + mood, and take the staging it names — where the person is and what their body is doing |
@@ -50,7 +50,9 @@ Do NOT instruct any generator to render the brief's Context / heading / subheadi
 - **Allowed:** short *synthesized* UI micro-labels the brief never contained, when they make the UI
   read as real (a generic status pill, a nav item, a placeholder metric, lorem / █ redaction). They
   must be generic and must not restate the component's copy. Prefer icons, bars, and gradient chips
-  wherever a real label is not load-bearing.
+  wherever a real label is not load-bearing. An illustration's `words:` (its movement's real words: a
+  query, a reply, a figure, a sample name; uds-wireframe `shared/movements.md`) are real by design:
+  short, never the heading or a whole body sentence.
 - **No marketing headline / subheading — even in headline-capable slots.** Do NOT render a
   marketing headline or subheading/tagline in the asset (the page's message line), even where an
   embed style could structurally host one (e.g. `background-pointer`, `floating-card`, the
@@ -77,8 +79,8 @@ lines (person name + role/company). Each is a *signal* folded into intent:
 
 ## Deriving the subject
 
-Synthesize the focal subject from the *meaning* of heading + description (biased by `Context:` for
-sibling consistency), phrased as a concrete English visual subject — never the source string. E.g.
+Synthesize the focal subject from the *meaning* of heading + description (`Context:` sets only the
+look siblings share), phrased as a concrete English visual subject — never the source string. E.g.
 `# AI Phone Receptionist – Ihr 24/7-Telefonempfang` + its description → subject "an AI
 phone-receptionist interface handling calls around the clock", not the German line. Then enrich per
 `shared-brief-enrichment.md`.

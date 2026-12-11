@@ -3,9 +3,11 @@ small: false
 ---
 # Floating Highlight Element — Always Outside the Frame, Anchored Bottom-Left
 
-The AI feature highlight is **one contextual highlight element** — not necessarily a full
+The feature highlight is **one contextual highlight element** — not necessarily a full
 pill card. Pick whichever form best fits the moment: a **prompt bar**, a **stat callout**, a
-**suggestion chip**, or a **generating indicator**. Whatever form it takes, it is a **sibling
+**suggestion chip**, or a **generating indicator**. With a `movement:` it is the movement's moving
+part (`Large moment (floating)`) or carries its start or result (`frame`); what moves, its real
+`words:` and the canvas guardrails: `shared/movements.md`. Whatever form it takes, it is a **sibling
 of the product frame at the `AbsoluteFill` root**, never a child. This is a hard rule — the
 frame has `overflow: 'hidden'` so children cannot escape it.
 

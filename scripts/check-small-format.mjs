@@ -104,7 +104,8 @@
  *       reaches every brand's prompt), and its `## Movements` and `## Recipes` tables list, in their first column,
  *       exactly the twelve movement ids, backticked, in the final order (the moderator's closed list mirrors it). The
  *       canvas guardrails and the word limits stay verbatim (whitespace collapsed). IONOS large's `replaces:` list never
- *       drops it.
+ *       drops it. The small motion rule's `## Type test` table lists the same twelve ids, in order (each movement's
+ *       technique; the moderator's planner line mirrors it).
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -133,10 +134,12 @@ const IONOS_FRONTMATTER = '---\nsmall: true\nstyles: [plain, opaque-embed]\n---'
 const MAX_CHARS = 14900;
 const HEX = /#[0-9A-Fa-f]{6}\b/g;
 
-/** The opening sentence the planner must write — copied verbatim by the moderator's line. */
+/** The opening sentence the planner must write — copied verbatim by the moderator's line (with the movements rule; the
+ *  moderator's rule-less line keeps the sentence without the two fields). Illustration movements (2026-12-11): the
+ *  `movement:` / `words:` fields sit before `labels:`. */
 const PLANNER_SENTENCE =
   'Highlight moment (story|interaction|state): <central object> [in halo rings | on ghost cards], with <0–3 satellites> ' +
-  '[linked by dashed connectors <from → to>]; the moment: <what acts> (AI|brand); labels: ' +
+  '[linked by dashed connectors <from → to>]; the moment: <what acts> (AI|brand); movement: <id>; words: "<a / b>"; labels: ' +
   '<0–3 real nouns from the body, or none>.';
 
 const REQUIRED = [
@@ -862,6 +865,15 @@ if (!existsSync(MOVEMENTS_RULE)) {
   const flat = text.replace(/\s+/g, ' ');
   for (const needle of MOVEMENTS_REQUIRED) {
     if (!flat.includes(needle)) fail('l', `${rel(MOVEMENTS_RULE)} lacks the pinned limit ${JSON.stringify(needle)}`);
+  }
+}
+// The small motion rule's "## Type test" table names each movement's technique (story / interaction / state), one row per
+// id in the final order; the moderator's planner line mirrors it (its drift test reads this table).
+if (existsSync(MOTION_RULE)) {
+  const cells = tableCells(readFileSync(MOTION_RULE, 'utf8'), 'Type test');
+  const wantCells = MOVEMENT_IDS.map((id) => `\`${id}\``);
+  if (JSON.stringify(cells) !== JSON.stringify(wantCells)) {
+    fail('l', `${rel(MOTION_RULE)}'s "## Type test" table's first column is ${JSON.stringify(cells)}, not the twelve movement ids, backticked, in order`);
   }
 }
 // IONOS large drops shared rules through its `replaces:` list; the movements rule must reach IONOS large too.

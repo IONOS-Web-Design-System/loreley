@@ -115,17 +115,24 @@ Per-generator hazards to OMIT:
   4. anything the request explicitly demands (a named integration, a specific screen).
 
   Follow the request's FIDELITY line (stated in the task). Low (default): placeholder structure
-  around that one feature — never enumerate navigation items, KPI cards, data rows or panels.
+  around that one feature — never enumerate navigation items, KPI cards, data rows or panels (a
+  movement's `words:` stay real).
   High: a believable real screen — name its regions, realistic labels and sample data, the one
   interaction to show. Do NOT write positions or placement (top, left, centred, below, beside,
   overlapping), sizes or proportions, colours, gradients or fonts, mood adjectives, or motion
   timing, easing, staggers or beat order — only a sentence another line of this prompt requires
-  (the SMALL-FORMAT, WIDE CANVAS or TALL CANVAS line, where an inline image sits). Aim for ~600
-  characters.
+  (the SMALL-FORMAT, FIDELITY, WIDE CANVAS or TALL CANVAS line, where an inline image sits). Aim for
+  ~600 characters.
   On a SMALL canvas the highlight moment decides the layout instead (uds-wireframe
-  `shared/small-format.md`). On a SMALL canvas the feature opens with the "Highlight moment:"
+  `shared/small-format.md`). On a SMALL canvas the feature opens with the "Highlight moment (…):"
   sentence from that rule, and nothing describes a product window. Never a whole frame centred
   to fit.
+  When the task's SMALL-FORMAT or FIDELITY line asks for ONE movement (uds-wireframe
+  `shared/movements.md`), the opening sentence carries `movement: <id>; words: "<a / b>"` before
+  `labels:` — on a small canvas "Highlight moment (story|interaction|state): …; movement: <id>;
+  words: "<a / b>"; labels: …", otherwise "Large moment (frame|floating): <the product surface>
+  with <the moving part>; movement: <id>; words: "<a / b>"; labels: <the copy's words, or none>."
+  IONOS follows its own SMALL-FORMAT or LARGE-FORMAT line.
   Never pixel coordinates.
   Never reuse the brief's own heading, subheading or description text, which the host component
   already renders (see `rules/shared-brief-parsing.md`).

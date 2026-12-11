@@ -13,13 +13,27 @@ move and pop curves, press timing, the cursor click and export-safe properties:
 ## Type test
 
 The brief opens `Highlight moment (story|interaction|state): …`. Animate the type it names, even
-when the copy seems to say otherwise. Its moment clause names the morph move (story), the control
-and result (interaction) or what lands (state). No type named: infer it with this test.
+when the copy seems to say otherwise. With a `movement:` (`shared/movements.md`: what
+moves), the type is the technique below. No movement and no type named: infer it with this test.
 
 Type: a process — something arrives, is forwarded, is sent, or turns into something else — is a **story**; the user doing something to the product — upload, connect, add, drag, click — is an **interaction**; a lasting claim — secure, compliant, included, every night — is a **state**. A user action wins over a process, a process over a claim.
 
+| Movement | Technique |
+|---|---|
+| `answer` | story, unfold |
+| `find` | interaction: the query types in, no cursor; the list narrows |
+| `write` | story, unfold |
+| `set-up` | state, station |
+| `spot` | story, launch: the lifted row is the copy |
+| `suggest` | story, launch |
+| `connect` | story, settle in: the dot that crosses is the copy |
+| `gather` | story, settle in |
+| `build` | story, unfold |
+| `protect` | state, badge (nothing named: centre) |
+| `grow` | story, stretch: the bar is the box; the figure counts up |
+| `act` | interaction |
+
 Beats are shares of the duration `D`; times in brackets are the 6 s / 30 fps example (D = 180).
-Keep each beat's start frame in a constant `T`.
 
 ## One moment
 
@@ -72,7 +86,7 @@ distance, rotated to their angle, `transformOrigin: '0 50%'`), thinning, gone at
 ## Interaction — a UI animation
 
 - Simplified UI, never a product window: one card, list, slot, button or grid.
-- ONE cursor (the "Brand elements" `cursor.png` at its listed size; else a plain arrow) acts on ONE control: travel 12–24 frames (move curve), press 3–4, back 6–8; it leaves after the result.
+- ONE cursor (the "Brand elements" `cursor.png` at its listed size; else a plain arrow) acts on ONE control (timing: `motion-choreography.md`); it leaves after the result.
 - Beats: settle 0–15%; cursor acts 15–50%; results land 50–75%; hold ≥ 1 s.
 - One pattern:
   - **Drag and drop:** the cursor presses the item, carries it, and releases it over the slot;
@@ -114,8 +128,7 @@ At most one background device per tile, in every type. White, low contrast, behi
 Slow and seamless: one cycle is `P = D / n` (n whole) with `P ≥ 6 s`, or `P = D` when `D < 6 s`.
 It keeps its pace through the moment: no acceleration, flash or sync.
 
-Halo rings (not a device): at most 2, static, 12–18 % opacity, behind a round central object
-only; only a story's build-up tightens them, ≤ 6 %.
+Halo rings are not a device; only a story's build-up tightens them, ≤ 6 %.
 
 ## Shared rules
 
@@ -133,12 +146,10 @@ only; only a story's build-up tightens them, ≤ 6 %.
   cursor or background acts around it.
 - A story needs ≥ 5 s (durations run 4–12 s); when shorter, shorten the build-up, never the
   climax or the hold.
-- **Brand product icons** (when: `small-format.md` section 5): never recolour or redraw one; a
-  colour morph acts on its disc. An interaction keeps filled system icons.
+- **Brand product icons** (`small-format.md` section 5): never redrawn; a colour morph acts on the
+  disc. An interaction keeps filled system icons.
 
 ## Still renders
 
-A still of the same brief draws the type's end frame, so the Hold must be exactly that picture:
-- story: the result after the climax, the trigger in place, the ring gone
-- interaction: the result landed, the cursor gone
-- state: its layout at rest, the moment landed
+The Hold is exactly the still of the same brief (`small-format.md` section 12): the trigger in
+place, the ring and the cursor gone.

@@ -33,13 +33,13 @@ The host renders that copy beside the asset: read it for meaning, never repeat i
 | Body: the nouns | the objects — the central object and the satellites |
 | Body: the verb / mechanism | the **moment**: the one thing that visibly acts (glows, arrives, moves). A sequence also becomes dashed connectors between the objects |
 | Heading | the emphasis: which object is central and largest |
-| Context | the family: sibling cards share one object vocabulary and treatment |
+| Context | Sibling cards share the look (palette, card style, canvas); each card's movement, layout and words come from its own copy. |
 
 Unstructured copy: the request's own nouns and verb play those roles.
 
 Type: a process — something arrives, is forwarded, is sent, or turns into something else — is a **story**; the user doing something to the product — upload, connect, add, drag, click — is an **interaction**; a lasting claim — secure, compliant, included, every night — is a **state**. A user action wins over a process, a process over a claim.
 
-Examples (Context "KANN SO EINIGES.", an AI phone assistant):
+Examples (Context "KANN SO EINIGES.", an AI phone assistant; types only, section 15 adds movement and words):
 
 - **IMMER DRAN** · "Rund um die Uhr erreichbar. Ohne Wartezeit." → Highlight moment (story): a clock on a white disc in halo rings, with a speech bubble and a person disc; the moment: stretch, a disc from the clock into the live-call wave-pill (AI); labels: none.
 - **ALLES IM BLICK** · "Nach jedem Anruf … Details direkt per E-Mail." → Highlight moment (story): a ghosted phone with skeleton rows, with a call pill and a mail disc linked by dashed connectors call pill → mail disc → summary card; the moment: unfold, the mail disc into the summary card (AI); labels: none.
@@ -70,14 +70,14 @@ Sizes are shares of the canvas's **shorter side** (px at 432).
 
 | Piece | Anatomy | Size |
 |---|---|---|
-| **Central object** (exactly 1) | One object the body names: a clock, phone, file stack, calendar, shield, server card, routing node, document. Drawn in white surfaces, ink details and skeleton bars; never a product UI | spans 55–72% (238–311px) with its rings or ghosts; a disc inside halo rings is ~30–35% |
+| **Central object** (exactly 1) | One object the body names: a clock, phone, file stack, calendar, shield, server card, routing node, document. Drawn in white surfaces, ink details and skeleton bars (`words:` real); never a product UI | spans 55–72% (238–311px) with its rings or ghosts; a disc inside halo rings is ~30–35% |
 | **Halo rings** (optional) | 1–2 static concentric white circles at 12–18% opacity behind a round central object | outer ring 55–65% |
 | **Ghost layers** (optional) | 1–2 copies of the central card offset up and right, white at 25% and 40% opacity, for depth or "many" | as the card |
 | **Satellites** (0–3) | Solid `--text-link-default` discs with a white filled glyph (person, mail, phone, lock, globe), or white speech bubbles with ink bars. Scattered toward the corners | 15–21% (65–91px), glyph ~50% of the disc |
 | **Connectors** (only for a flow the body names) | White dashed lines, 2–3px, dash ~6 / gap ~7, straight or gently curved, a small arrowhead at the end | – |
 | **Highlight** (exactly 1) | The element where the feature acts. It carries the only glow (section 6) | as the object it is |
 | **Labels** (0–3) | The body's own words, verbatim: a noun, a named service, or the moment's short action verb; only an interaction's objects may show a plain instance instead (a file name for "documents"). On white pills or as a card title, ink text, weight 500–600 | type ≥ 14px at 432 |
-| **Skeleton bars** | Rounded bars in the ink or skeleton token stand in for other text | 6–8px tall at 432 |
+| **Skeleton bars** | Rounded bars in the ink or skeleton token stand in for other text, never for `words:` | 6–8px tall at 432 |
 
 - Glyphs are filled system icons (`icon/system/filled-<name>`); name the concept and resolve it against the `# Icon name index`.
 - In a story or a state, a brand product icon (the brand product icon for <concept>, resolved in the product tier of the `# Icon name index`) may be the central object or a satellite — full colour on a white disc, never recoloured; system icons stay for glyphs inside discs, buttons and UI pieces. When the brand has a product icon for the claim, a badge, station or centre uses it as its icon, never a drawn or system shield or lock; a cover keeps its system glyph pair.
@@ -95,7 +95,7 @@ Layout (state): a claim about one named thing — compliant, verified, protected
 | `<icon> over <context items> (cover)` | the icon disc at the top centre over 2–3 context chips in one row, a dashed white dome behind it |
 | `<icon> on a white disc in halo rings (centre)` | the fallback; a small badge lands on its rim, or the glyph completes |
 
-Context items count one each against the 0–3 satellites. When the body names them one by one, they carry its own words, verbatim, as labels; otherwise glyphs and skeleton bars. A hybrid state's central object is `<icon> as a badge on the photo card`; the photo card is never the badge.
+Context items count one each against the 0–3 satellites. When the body names them one by one, they carry its own words, verbatim, as labels; otherwise glyphs and skeleton bars, `words:` excepted. A hybrid state's central object is `<icon> as a badge on the photo card`; the photo card is never the badge.
 
 ## 6. Highlight colour
 
@@ -179,10 +179,8 @@ the one highlight overlap its edges. No interface frame holds the photo.
 ## 14. Anti-patterns
 
 - Any product window, browser bar, app sidebar or header, whole or cut by the canvas edge; a UI shrunk to fit; a row or grid of equal tiles (a cover's context chips excepted).
-- More than one glow; more than one highlight; more than three satellites.
 - The AI gradient on a non-AI feature; AI or brand gradients on satellites or connectors; connector lines in any colour but white on the gradient canvas.
-- Generic status chips or words; the heading or body copy in the asset, or a marketing line; a hand-drawn logo.
-- Two things popping, ringing or glowing at once.
+- Generic status chips or words; the heading or body copy in the asset, or a marketing line.
 
 ## 15. The planner sentence
 
@@ -190,11 +188,11 @@ The planner's `illustrationBrief.feature` opens with exactly one sentence of thi
 motion beat in a few words; the motion beat follows the type:
 
 ```
-Highlight moment (story|interaction|state): <central object> [in halo rings | on ghost cards], with <0–3 satellites> [linked by dashed connectors <from → to>]; the moment: <what acts> (AI|brand); labels: <0–3 real nouns from the body, or none>.
+Highlight moment (story|interaction|state): <central object> [in halo rings | on ghost cards], with <0–3 satellites> [linked by dashed connectors <from → to>]; the moment: <what acts> (AI|brand); movement: <id>; words: "<a / b>"; labels: <0–3 real nouns from the body, or none>.
 ```
 
-- Type: the section 2 test.
+- `movement:` one id of `shared/movements.md`; `words:` its real words, ` / `-separated. A hybrid writes neither.
+- Type: the movement's technique (`small-format-motion.md`); a hybrid: the section 2 test.
 - A story's moment clause starts with its morph move: unfold, stretch, split, settle in or launch. An interaction's moment clause names the cursor, the control it acts on and the result. A state's central object names its layout (the four slot texts) and its moment clause names what lands; a background device, if any, goes in the motion beat; the icon lands once, then never moves (in a badge layout the icon is the badge).
 - Write `AI` when `aiFeature` is true, `brand` otherwise. Drop the bracketed parts that do not apply; write "with no satellites" when there are none.
-- `feature` names no product window, sidebar or browser, and enumerates no cards, segments or panels.
 - The generator draws exactly what that sentence names.

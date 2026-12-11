@@ -40,10 +40,11 @@ const T = { settle: 0, act: Math.round(D * 0.15), result: Math.round(D * 0.5), h
 - **One focus at a time.** Move the camera OR the cursor OR one element group — never two
   competing motions at once. Stagger related elements 4–8 frames apart instead of starting them
   together.
-- **The motion comes from the concept.** Pick the move that says what the brief says — sync:
-  something travels between two devices and arrives; backup: a restore point is laid down and
-  confirmed; security: a lock closes; generate: content types in. Do not put the same float or
-  grow on every brief.
+- **The motion comes from the concept.** The brief's `movement:` is the move (`shared/movements.md`:
+  what moves, from what to what; section 4's patterns draw it). Without one, pick the move that says
+  what the brief says — sync: something travels between two devices and arrives; backup: a restore
+  point is laid down and confirmed; security: a lock closes; generate: content types in. Do not put
+  the same float or grow on every brief.
 - **Restraint.** Animate only what serves the story, never the background or unrelated chrome.
   Budget by canvas:
 
@@ -90,9 +91,9 @@ Do NOT animate:
 
 ## 4. The pattern menu
 
-Pick from these; each names its beat.
+Pick from these; each names its beat and the movements it draws.
 
-**Entrance cascade (Settle).** Elements arrive once on the entrance curve, staggered, then hold
+**Entrance cascade (Settle; every movement).** Elements arrive once on the entrance curve, staggered, then hold
 still — safe for text-bearing elements:
 
 ```tsx
@@ -104,7 +105,7 @@ const arrive = (start: number) => {
 };
 ```
 
-**Cursor click (Act).** A pointer travels to the control, presses, and the control changes state
+**Cursor click (Act; `act`, and the click that starts a `write` or `build`).** A pointer travels to the control, presses, and the control changes state
 on the SAME frame as the press; a ring ripples out once. The pointer is the "Brand elements" cursor (`staticFile('cursor.png')` at its listed size), moved and pressed through its wrapping `div`; a plain arrow only when none is listed:
 
 ```tsx
@@ -116,32 +117,34 @@ const ripple = interpolate(frame, [T.act + 21, T.act + 39], [0, 1], { easing: Ea
 // ripple ring: transform `scale(${0.4 + ripple})`, opacity 1 - ripple, border in the brand's interactive colour
 ```
 
-**Typing / generation (Act).** A clamped `.slice()` into a drawn field (shared-motion-text), or
-placeholder bars whose `width` grows one after another on the entrance curve.
+**Typing / generation (Act; `answer`, `write`, `build`, `find`).** A clamped `.slice()` into a drawn
+field (shared-motion-text), or placeholder bars whose `width` grows one after another on the entrance
+curve. `find` types its query, then the other rows fade on the exit curve and the matches hold.
 
-**State flip (Act → Result).** A toggle, checkbox or status chip changes state: cross-fade the
+**State flip (Act → Result; `set-up`, `protect`, `act`).** A toggle, checkbox or status chip changes state: cross-fade the
 old and new state in the same place over 8–12 frames, then pop the new state's icon. Keep the
 element mounted so the eye tracks one object (a spinner becomes a check; "Pending" becomes "Active").
 
-**Highlight pop (Result).** The floating highlight — a status card, a stat, an icon badge —
+**Highlight pop (Result; `spot`, `suggest`).** The floating highlight — a status card, a stat, an icon badge —
 pops in on the pop curve AFTER the action it reports, straddling the frame's cut edge or beside
 the motif it belongs to.
 
-**Count-up (Result).** A number counts to its final value over ≤ 20 frames, ending exactly on it,
+**Count-up (Result; `grow`).** A number counts to its final value over ≤ 20 frames, ending exactly on it,
 in `fontVariantNumeric: 'tabular-nums'` (no digit jitter).
 
-**Flow (Act, icon stories).** A small dot travels along a straight connector by `translate`
-(move curve), arrives, and only then does the target light up (pop or state flip). Rings pulse
+**Flow (Act, icon stories; `connect`, `gather`).** A small dot travels along a straight connector by
+`translate` (move curve), arrives, and only then does the target light up (pop or state flip); for
+`gather` the items themselves travel and settle in. Rings pulse
 outward by `scale` + `opacity` on non-text layers.
 
-**Camera push (Act).** One push toward the feature region on the frame's wrapper — ≤ 1.6×,
+**Camera push (Act; any movement, toward its moving part).** One push toward the feature region on the frame's wrapper — ≤ 1.6×,
 `transformOrigin` at the region — per the camera rules in shared-motion-text; hold the scale
 steady while anything types.
 
-**Card press (Act).** One lift and settle — translate the card 4–6px up and back, fade the
+**Card press (Act; `act` on a card).** One lift and settle — translate the card 4–6px up and back, fade the
 static-shadow layer behind it — never in a loop when the card holds text.
 
-**Ambient (Hold).** A gentle bob or float on non-text icon and shape layers only, each with its
+**Ambient (Hold; every movement).** A gentle bob or float on non-text icon and shape layers only, each with its
 own period so they drift out of sync.
 
 **Photo slot (hybrid images).** A photo inside the composition (a floating image card, a media
