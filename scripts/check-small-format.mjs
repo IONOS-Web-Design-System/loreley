@@ -91,7 +91,7 @@
  *       its frontmatter: the scope `small: false` + `styles: [plain, opaque-embed]` (the only keys this script's
  *       `ruleScope()` and an agent-svc older than the `requires`/`replaces` keys read, so it never fails open), then
  *       `requires: [templates]` and the `replaces:` list agent-svc and the moderator read (each listed file exists).
- *       It stays at or under 29,500 bytes (it is inlined for the planner and for codegen), carries no hex but the
+ *       It stays at or under 30,000 bytes (it is inlined for the planner and for codegen), carries no hex but the
  *       boards' canvas colour, and the IONOS large planner sentence verbatim on a line of its own (the moderator
  *       requires and parses it; illustration movements: the `movement:` / `words:` fields sit before `labels:`). Its examples are the two boards only (765:6226, 765:6210; never an e2e brief),
  *       "result card" there names only the ResultCard piece (`the result card "<title>" / "<subtitle>"`, which the
@@ -745,7 +745,10 @@ const IONOS_LARGE_FRONTMATTER =
 // are real; the table draws a start state or an act moment; section 5's beats per movement beside the hybrid's kept
 // beats; pills and result titles may take the words; the AI example becomes a `write` and a `gather` example arranges with
 // `place`; the board examples name their movement and words; measured 28,802 bytes + 500, rounded up to the next 500).
-const IONOS_LARGE_MAX_BYTES = 29500;
+// 29,500 -> 30,000 (Task 7 fix round 1: with a movement a pure claim plays its movement, no claim card (section 2's claim
+// bullet, section 3's show sentence, section 10); the AI board types only the brief's words, by 60 %, else thinking lines;
+// the gather pieces take their box; measured 29,272 bytes + 500, rounded up to the next 500).
+const IONOS_LARGE_MAX_BYTES = 30000;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';
 // Illustration movements (2026-12-11, Task 7): the sentence names the movement and its words before the labels (the

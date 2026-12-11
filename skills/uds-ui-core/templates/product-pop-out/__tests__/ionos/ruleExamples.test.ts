@@ -113,6 +113,18 @@ describe('the large rule\'s TSX examples typecheck against the templates (fix wa
     expect(placed.some((b) => /context: null/.test(b) && /pieces: \[/.test(b))).toBe(true);
   });
 
+  // Task 7 fix round 1 (review Important 2, Minors 1–2): the AI board types a draft only when the brief's words give one
+  // (a hybrid has none: thinking lines only), inside the movement's window; the gather pieces take their box's width.
+  it('the AI board types only `texts.draft`, done by 60 %; else thinking lines; the gather pieces are sized to their box', () => {
+    const board = blocks.find((b) => b.includes('<InlineAiThinking'))!;
+    expect(board).toMatch(/\{texts\.draft && frame >= 0\.45 \* d \? \(/);
+    expect(board).toMatch(/\) : <InlineAiThinking focused=\{false\} compact width=\{b\.w - 40\} \/>\}/);
+    expect(board).toContain('[0.45 * d, 0.6 * d]');
+    expect(board).toContain('draft.slice(0, Math.round(fade * draft.length))');
+    const gather = blocks.find((b) => /\bplace=\{\{/.test(b))!;
+    expect(gather).toMatch(/\(b: \{ w: number \}\) => \([\s\S]*<SubContentCard tone="light" width=\{b\.w\}>/);
+  });
+
   it('every example typechecks under the workspace options', () => {
     expect(typecheck(files)).toEqual([]);
   }, 120_000);
@@ -293,7 +305,10 @@ describe('Task 9k rulings in the rule', () => {
   const row = (name: string) => new RegExp(`\\| ${name} \\| ([^|]+) \\| ([^|]+) \\|`).exec(s3);
   it('K1: the interaction paragraph: a press only for the copy\'s verb; no action is a show moment; the old fallback is gone', () => {
     expect(s3).toContain("The interaction is the one the copy's action names (an action no row fits: a press, labelled with the copy's verb as written);");
-    expect(s3).toContain('A copy that names no action the reader performs is a show moment (the first row): never a button, a cursor or a verb the copy does not say.');
+    // Illustration movements (Task 7 fix round 1, review Important 1): K1's guarantees hold for every copy with no action;
+    // the claim card is the show moment only without a movement (precedence 4: a pure claim plays the movement it implies)
+    expect(s3).toContain('A copy that names no action the reader performs never gets a button, a cursor or a verb the copy does not say: with no `movement:` it is a show moment (the first row); with one, it plays the movement its claim implies (section 2).');
+    expect(flat).toContain("With a `movement:` no claim card: the movement its claim implies plays on that object, the claim its end state's pill (`protect`'s verdict, `grow`'s figure).");
     expect(flat).not.toContain('none fits: a press');
   });
   it('K1: the table\'s first row is the show moment: the claim card, the claim verbatim on the l pill, no cursor', () => {

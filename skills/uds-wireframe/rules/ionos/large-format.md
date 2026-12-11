@@ -40,7 +40,9 @@ Layout test:
 - **A claim with no action** (included, secure, stays in Germany) → floating elements: the focused
   card is the object the claim is about (a domain, a mailbox, a server), the claim its `StatusPill`,
   verbatim; a listed `certificate-*` icon may stand in the card when the copy names that certificate.
-  No AI marker, no result card, no invented moment.
+  No AI marker, no result card, no invented moment. With a `movement:` no claim card: the movement
+  its claim implies plays on that object, the claim its end state's pill (`protect`'s verdict, `grow`'s
+  figure).
 - Precedence: (1) a prompt feature is prompt, even when the copy states the result ("… ist fertig"):
   the window shows it, no result card; (2) any other stated outcome is floating elements, even on a
   named site or product; (3) a copy naming the IONOS product the moment happens in ("in Ihrer
@@ -111,9 +113,10 @@ items, `connect`'s second service); at most three surfaces; prompt takes none.
 The interaction is the one the copy's action names (an action no row fits: a press, labelled with
 the copy's verb as written); pieces from `./uds/ionos/interactions`, `Kit*` from `./kit`,
 `IllustrationButton` from its own file. The cursor clicks the control unless the row says more. A
-copy that names no action the reader performs is a show moment (the first row): never a button, a
-cursor or a verb the copy does not say. With a `movement:` the table draws only its start state (the
-press that starts a `write`, a typed query) or an `act` moment; its cue words no longer pick the moment.
+copy that names no action the reader performs never gets a button, a cursor or a verb the copy does
+not say: with no `movement:` it is a show moment (the first row); with one, it plays the movement its
+claim implies (section 2). With a `movement:` the table draws only its start state (the press that
+starts a `write`, a typed query) or an `act` moment; its cue words no longer pick the moment.
 
 | Interaction | The copy's action | Pieces |
 |---|---|---|
@@ -160,12 +163,13 @@ The root is the composition setup's `data-brand` wrapper and `ThemeProvider`, ho
 ```tsx
 import { Easing, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 // MomentLayout, FocusCard, SubContentCard, InlineAiThinking, StatusPill, ResultCard: './uds/ionos/<Name>'; AiTextLines: './uds/ionos/parts'
-// `write`: thinking lines start it, its first line types, AiTextLines follow (a hybrid: thinking lines only)
+// `write` with words (`texts.draft`): thinking lines, its first line typed by 60 %, then AiTextLines; none: thinking only
 const frame = useCurrentFrame();
 const { durationInFrames: d } = useVideoConfig();
 const fade = interpolate(frame, [0.45 * d, 0.6 * d], [0, 1],
   { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-const typed = Array.from(texts.draft ?? '').slice(0, Math.max(0, Math.floor((frame - 0.45 * d) / 2))).join('');
+const draft = Array.from(texts.draft ?? '');
+const typed = draft.slice(0, Math.round(fade * draft.length)).join('');
 <MomentLayout layout="floating" transparent={transparent}
   context={(b) => <SubContentCard tone="light" width={b.w}><IconRow /></SubContentCard>}
   focus={(b) => (
@@ -174,8 +178,10 @@ const typed = Array.from(texts.draft ?? '').slice(0, Math.max(0, Math.floor((fra
         <div style={{ opacity: fade, transform: `translateY(${6 * (1 - fade)}px)` }}>
           <StatusPill tone="success" size="s" label={texts.status} />
         </div>) : undefined} />
-      {frame < 0.45 * d ? <InlineAiThinking focused={false} compact width={b.w - 40} /> : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15 }}>{typed}<AiTextLines width={b.w - 40} from={0.55} /></div>)}
+      {texts.draft && frame >= 0.45 * d ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15 }}>{typed}
+          <div style={{ opacity: fade }}><AiTextLines width={b.w - 40} /></div></div>
+      ) : <InlineAiThinking focused={false} compact width={b.w - 40} />}
     </FocusCard>
   )}
   result={(b) => <ResultCard title={texts.resultTitle ?? ''} subtitle={texts.resultSubtitle} maxWidth={b.w} />}
@@ -231,7 +237,7 @@ const open = pick?.done ? 0 : Math.min(1, (field?.since ?? 0) / 6);
   marker="none" cursor={{ points: pts }} />
 ```
 
-A show moment (the copy names no action): the claim card, no button and no cursor.
+A show moment (the copy names no action, no `movement:`): the claim card, no button and no cursor.
 
 ```tsx
 const frame = useCurrentFrame();
@@ -259,9 +265,9 @@ const { durationInFrames: d } = useVideoConfig();
 const t = interpolate(useCurrentFrame(), [0.3 * d, 0.55 * d], [0, 1],
   { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 const items = [texts.itemA ?? '', texts.itemB ?? ''];
-const item = (i: number) => () => (
+const item = (i: number) => (b: { w: number }) => (
   <div style={{ opacity: 1 - t, transform: `translateX(${(i ? -120 : 120) * t}px)` }}>
-    <SubContentCard tone="light"><HeadRow name={items[i] ?? ''} line="" /></SubContentCard>
+    <SubContentCard tone="light" width={b.w}><div style={{ fontSize: 15, fontWeight: 600 }}>{items[i]}</div></SubContentCard>
   </div>);
 <MomentLayout layout="floating" transparent={transparent} context={() => null}
   place={{ context: null, focus: { x: 0.28, y: 0.15, w: 0.45 },
@@ -283,11 +289,11 @@ from 70 %; here it replaces the shared motion rule's beats. Only the moment move
 
 - With the brief's `movement:`, beats per movement on that clock (its IONOS large recipe): its start
   is in place as the focused card lands (a press that starts it: the cursor's action, ~0.4); it plays
-  30–60 %, each step on the entrance curve (`interpolate`): words type (~2 frames a character), rows
-  narrow or lift, checks tick 5–8 frames apart, cards converge, the figure counts up; `answer`'s AI
-  `ChatBubble` thinks and streams by itself. On AI the moving part carries the AI styling; thinking
-  lines only start a `write` or `answer`, never the whole moment. No CSS animation, entrance, loop or
-  exit of your own.
+  30–60 %, each step on the entrance curve (`interpolate`): words type (~2 frames a character, or
+  faster: done by 60 %), rows narrow or lift, checks tick 5–8 frames apart, cards converge, the figure
+  counts up; `answer`'s AI `ChatBubble` thinks and streams by itself. On AI the moving part carries
+  the AI styling; thinking lines only start a `write` or `answer`, never the whole moment. No CSS
+  animation, entrance, loop or exit of your own.
 - No `movement:` (a hybrid): the AI pieces on their own clocks (`InlineAiThinking` writes on
   25–45 %, an AI `ChatBubble` thinks, then streams its reply 45–60 %; pass no `shimmer` or `start`),
   the controls on the cursor (below); nothing else animates: no entrance, loop, transform or CSS
@@ -391,8 +397,8 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
   window (a plain `AppWindow`, no `layout`), as its section 3 layout; or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
 - `<what acts>`: AI work as the AI block or bubble; a brand moment as section 3's interaction and the
   control's quoted label: the cursor presses the "<the copy's verb>" button, picks "<an option>" in
-  the select box; a show moment as the claim card showing "<the copy's claim>"; a movement as its
-  start → end.
+  the select box; a show moment as the claim card showing "<the copy's claim>" (no `movement:`); a
+  movement as its start → end (a claim: its end state's pill).
 - `movement:`, `words:`: only when the LARGE-FORMAT line asks (never a hybrid): the movement
   (`shared/movements.md`) and its real words, ` / `-separated, names from the plan's SAMPLE NAMES.
 - `labels`: section 6's verbatim words (a button's verb, a show moment's claim); sample content is not
