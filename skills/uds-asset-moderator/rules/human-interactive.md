@@ -60,7 +60,7 @@ Context: <eyebrow or section label>.
 - Keep the text verbatim: its language, capitals and punctuation. Leave out the parts the page
   does not have. A heading and a body alone are fine.
 - A stage can add `## <product name>` under the heading, bullets (`- …`) and the literal prompt
-  its AI window must show, e.g. `Prompt im KI-Fenster (wörtlich): „Rufe Frau Weber zurück“`.
+  its AI window must show, e.g. `Prompt im KI-Fenster (wörtlich): „<the prompt, as the page writes it>“`.
 - Tell the person in one line what the copy does: the planner draws what the body says (its verb
   is the moment, its nouns the subject), and the page already shows the heading and the body, so
   they are not drawn into the asset as a headline.
