@@ -31,7 +31,7 @@ subject, never text to reproduce in the asset**.
 
 | Part | Marker | Meaning | Use it for |
 |---|---|---|---|
-| Context | leading `Context: …` | the section's framing, shared by sibling assets | bias `sharedContext` tone — NOT this asset's subject. Sibling cards share the look (palette, card style, canvas); each card's movement, layout and words come from its own copy. |
+| Context | leading `Context: …` | the section's framing, shared by sibling assets | bias `sharedContext` tone, the look siblings share — NOT this asset's subject |
 | Heading | `#` | the component's headline | infer the focal subject (paraphrased, English) |
 | Subheading | `##` | eyebrow / step ordinal / status badge / person role | an intent signal (see table below) |
 | Description | trailing paragraph(s) | body copy | flesh out subject + mood, and take the staging it names — where the person is and what their body is doing |
@@ -50,9 +50,7 @@ Do NOT instruct any generator to render the brief's Context / heading / subheadi
 - **Allowed:** short *synthesized* UI micro-labels the brief never contained, when they make the UI
   read as real (a generic status pill, a nav item, a placeholder metric, lorem / █ redaction). They
   must be generic and must not restate the component's copy. Prefer icons, bars, and gradient chips
-  wherever a real label is not load-bearing. An illustration's `words:` (its movement's real words: a
-  query, a reply, a figure, a sample name; uds-wireframe `shared/movements.md`) are real by design:
-  short, never the heading or a whole body sentence.
+  wherever a real label is not load-bearing. A movement's `words:` are real by design.
 - **No marketing headline / subheading — even in headline-capable slots.** Do NOT render a
   marketing headline or subheading/tagline in the asset (the page's message line), even where an
   embed style could structurally host one (e.g. `background-pointer`, `floating-card`, the

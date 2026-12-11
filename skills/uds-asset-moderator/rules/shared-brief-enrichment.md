@@ -127,12 +127,6 @@ Per-generator hazards to OMIT:
   `shared/small-format.md`). On a SMALL canvas the feature opens with the "Highlight moment (…):"
   sentence from that rule, and nothing describes a product window. Never a whole frame centred
   to fit.
-  When the task's SMALL-FORMAT or FIDELITY line asks for ONE movement (uds-wireframe
-  `shared/movements.md`), the opening sentence carries `movement: <id>; words: "<a / b>"` before
-  `labels:` — on a small canvas "Highlight moment (story|interaction|state): …; movement: <id>;
-  words: "<a / b>"; labels: …", otherwise "Large moment (frame|floating): <the product surface>
-  with <the moving part>; movement: <id>; words: "<a / b>"; labels: <the copy's words, or none>."
-  IONOS follows its own SMALL-FORMAT or LARGE-FORMAT line.
   Never pixel coordinates.
   Never reuse the brief's own heading, subheading or description text, which the host component
   already renders (see `rules/shared-brief-parsing.md`).
