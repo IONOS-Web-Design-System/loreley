@@ -620,6 +620,8 @@ const IONOS_MOTION_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format-motion.md
 // the next 500). The movement fields, the sibling sentence, the words exception, the no-cue family, the interaction pieces'
 // import and every board example's movement and words (small-format.md), and section 5's beats per movement within the
 // four families (small-format-motion.md) did not fit in the 21 / 12 bytes of headroom left; duplicated lines were cut first.
+// Fix round 1 (connect in a key moment, press-started movements, the hybrid's board beats kept verbatim, write's AI
+// branch) landed within these caps: 12,891 / 8,498 bytes.
 const IONOS_BUDGETS = [[IONOS_RULE, 13500], [IONOS_MOTION_RULE, 8500]];
 for (const [file, max] of IONOS_BUDGETS) {
   if (!existsSync(file)) continue;

@@ -52,9 +52,9 @@ its parent `scale(1.3 * p)`, p 1 → 0.92 → 1. It never leaves: its tip rests 
 ## 5. Beats per movement
 
 Shares of the duration `D`; each beat's start is a constant in `T`. The family enters, then the
-movement (`shared/movements.md`: start → end, its IONOS small recipe) plays as the moment, 40–60%
-(icon story: its own beats); hold. No `movement:` (a hybrid): `act` for an interaction, `write` for
-a result, else the family's beats.
+movement (`shared/movements.md`: start → end, its IONOS small recipe) plays as the moment, 40–60%;
+hold. A movement started by a press (precedence 2): `act`'s cursor and press first (`T.press` 40%),
+then its moment 45–60%. In icon story a movement adds no piece: its beats (`connect`: its dot).
 
 | Family | Entrances |
 |---|---|
@@ -65,18 +65,23 @@ a result, else the family's beats.
 
 | Movement | The moment |
 |---|---|
-| `act` | the cursor's travel ends at `T.press` 40% (floating pieces: 45%), it presses for 5% of `D`; the FIRST result pops where it lands (an appointment in the calendar card; floating pieces: the ai-badge on the top pill), further ones fade in 5–8 frames apart, no pop |
-| `find`, `write`, `build` | the query, the first line or the request types in (~2 frames a character); `find`: the other rows fade, the matches close up; `write`: then bars grow in one after another (each in a `div` whose `width` grows, overflow hidden); `build`: the result fills the card |
+| `act` | the cursor's travel ends at `T.press` 40% (floating pieces: 45%), presses 5% of `D`; the FIRST result pops where it lands (an appointment in the calendar card; floating pieces: the ai-badge on the top pill), further ones fade in 5–8 frames apart, no pop |
+| `find`, `write`, `build` | the query, the first line or the request types in (~2 frames a character); `find`: the other rows fade, the matches close up; `write`: then `AiTextLines` (AI) or bars grow in one after another (width-grown `div`s, overflow hidden); `build`: the result fills the card |
 | `answer` | the chat (below) |
 | `set-up` | `CheckRows` tick top to bottom, 5–8 frames apart; the done word's `StatusPill` lands last |
 | `spot`, `suggest`, `gather` | one row lifts into the focused card, the focused card slides in, or the pills slide onto the overview card, 5–8 frames apart; its reason pill or button lands with it |
-| `connect` | icon story's beats; then a dot runs along one connector, 50–60% |
-| `grow`, `protect` | the figure counts up beside its growing bar; the verdict `StatusPill` with a shield `icon` lands |
+| `connect` | icon story: its beats, then a dot runs along one connector, 50–60%; key moment: the joined service's data lands in the context card, the first item popping (an appointment in the calendar card), the rest fading in 5–8 frames apart |
+| `grow`, `protect` | the figure counts up beside its growing bar; the verdict `StatusPill` with a shield `icon` lands (icon story: no pill) |
 
-- Thinking lines only start a `write` or `answer`, never the whole moment: one `children` stack, its
-  height reserved by a grid cell holding both layers, `AiTextLines` (`./uds/ionos/parts`, `width` =
-  card width − 40, no `shimmer`: it writes on too) and the draft, cross-faded by opacity on their
-  parent `div`s. The glow is the template's.
+- Thinking lines only start a `write` or `answer`, never the whole moment. A thinking start keeps
+  one `children` stack, its height reserved by a grid cell holding both layers: `AiTextLines`
+  (`./uds/ionos/parts`, `width` = card width − 40, no `shimmer`: it writes on too) and the draft
+  (a hybrid: the result), cross-faded by opacity on their parent `div`s. The glow is the template's.
+- A hybrid (no `movement:`) keeps the board beats, nothing typed. Interaction: `act`. Result
+  (765:5806): context, then the card 0–15%; its lines write on 15–45%; the result 45–60%: the
+  thinking lines fade out (≤ 6 frames) as the result's lines grow in one after another (each bar in
+  a `div` whose `width` grows, overflow hidden; entrance curve). Floating pieces: `act`, ai-badge
+  50–60%. Moment in app: `InlineAiThinking` writes on and breathes 25–45%; ai-tile 45–60%. Icon story: its row.
 - A chat: the AI `ChatBubble` thinks (dots) and streams its reply 45–60% by itself, entering with
   its row (moment in app: `start={0.25}`); no thinking lines or cross-fade.
 - The ai-badge (the Brand element if listed, else `small-format.md`'s disc) lands in its layout's

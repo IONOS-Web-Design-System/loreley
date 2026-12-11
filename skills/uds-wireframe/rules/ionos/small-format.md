@@ -72,10 +72,10 @@ AI rule: the AI gradient only on the focused / highlighted AI action (buttons in
 
 ## 7. Labels
 
-Every visible word is the body's own, verbatim: a noun, a named service (Google Kalender), the
+Every visible word is the body's own, verbatim (but the brief's `words:`, content that may be sample data): a noun, a named service (Google Kalender), the
 button's verb (Verbinden), in floating pieces a plain item instance (Preisliste.pdf), or
 a result card's title and subtitle: the body's outcome phrase, verbatim, split at its natural break. At most 3 labels plus the button's verb, all from `texts.*`; other text
-is skeleton bars, but the brief's `words:` (content, may be sample data). Never the heading, the body sentence (but a result card's), a status word (but a status pill's), a price, an
+is skeleton bars. Never the heading, the body sentence (but a result card's), a status word (but a status pill's), a price, an
 invented claim or a paraphrase. A calendar's weekdays and dates are structure, not labels.
 
 ## 8. Unlimited badge
@@ -126,9 +126,9 @@ IONOS moment (icon story|key moment|floating pieces|moment in app): <focus> [ove
 
 Examples (the boards):
 
-- **765:5803** (a claim with parts) → IONOS moment (icon story): the "DSGVO" hub disc ringed by EU stars with three blue discs (shield with §, shield with check, shield with lock) on white connectors; the moment: the hub lands, the connectors draw, the discs fade in (brand); movement: protect; words: "DSGVO"; labels: DSGVO.
+- **765:5803** (a claim with parts) → IONOS moment (icon story): the "DSGVO" hub disc ringed by EU stars with three blue discs (shield with §, shield with check, shield with lock) on white connectors; the moment: the hub lands, the connectors draw, the discs fade in (brand); movement: protect; words: "<the copy's verdict word>"; labels: DSGVO.
 - **765:5805** (connect a calendar) → IONOS moment (key moment): the "Google Kalender" card with its logo and the "Verbinden" button over a dim calendar card with the cursor and the ai-badge; the moment: the cursor presses "Verbinden", appointments appear in the calendar card (AI); movement: connect; words: "Google Kalender"; labels: Google Kalender.
-- **765:5806** (a call summary) → IONOS moment (key moment): the "Anruf-Zusammenfassung" card with three bullet lines over a dim inbox card with the ai-badge; the moment: after its thinking lines the summary writes itself (AI); movement: write; words: "Kunde bittet um Rückruf"; labels: Anruf-Zusammenfassung.
-- **765:6226** (a mail count) → IONOS moment (key moment): the "Mail" card with an inline AI block over a dim inbox card with the ai-badge and the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe" (a count only if the body states it); the moment: the count rises to 312 (AI); movement: grow; words: "312 / 94"; labels: Mail, 312 Mails beantwortet, 94 warten auf Ihre Freigabe.
+- **765:5806** (a call summary) → IONOS moment (key moment): the "Anruf-Zusammenfassung" card with three bullet lines over a dim inbox card with the ai-badge; the moment: after its thinking lines the summary writes itself (AI); movement: write; words: "<the summary's first words>"; labels: Anruf-Zusammenfassung.
+- **765:6226** (a mail count) → IONOS moment (key moment): the "Mail" card with the count beside its bar over a dim inbox card with the ai-badge and the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe" (a count only if the body states it); the moment: the count rises to 312 (AI); movement: grow; words: "312 / 94"; labels: Mail, 312 Mails beantwortet, 94 warten auf Ihre Freigabe.
 - **765:5807** (upload documents) → IONOS moment (floating pieces): three file pills Preisliste.pdf, FAQ.pdf, Produkte.pdf with the "Hochladen" button, the cursor and the ai-badge on the top pill; the moment: the cursor presses "Hochladen", the ai-badge lands on the top pill (AI); movement: act; words: "Preisliste.pdf / FAQ.pdf"; labels: Preisliste.pdf, FAQ.pdf, Produkte.pdf.
-- **770:9378** (call summaries in E-Mail) → IONOS moment (moment in app): the "E-Mail" app window with three call rows, each ending in an inline AI thinking block, with the ai-tile "Anruf Zusammenfassung"; the moment: the first row's summary writes itself as the ai-tile enters (AI); movement: write; words: "Rückruf erbeten"; labels: E-Mail, Anruf Zusammenfassung.
+- **770:9378** (call summaries in E-Mail) → IONOS moment (moment in app): the "E-Mail" app window with three call rows, each ending in an inline AI thinking block, with the ai-tile "Anruf Zusammenfassung"; the moment: the first row's summary writes itself as the ai-tile enters (AI); movement: write; words: "<the first summary's words>"; labels: E-Mail, Anruf Zusammenfassung.
