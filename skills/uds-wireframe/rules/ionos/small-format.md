@@ -40,6 +40,21 @@ Shares of the shorter side, px on the 432 box: defaults a movement may override,
 | **Floating pieces** (765:5807) | 2–3 white item pills stepping down to the left, the button centred below. | drawn pills, `IllustrationButton`, cursor | pills hug their label, ≥ 45% × 14% (192 × 62), the top one's corner at 35% / 20%, each next ~7% further left and ~16% lower; button ~5% below the last pill |
 | **Moment in app** (770:9378) | An app window cut by the bottom edge with the feature's own content (rows ending in inline AI thinking blocks for AI work); the ai-tile overlaps its right edge. | `AppWindow`, `InlineAiThinking`, `AiTile` | window ~62% wide (270), top ~20%, left ~13%; rows every ~22%; ai-tile ~35% (M ×1.3), half its width over the window's right edge, centre ~67% down |
 
+Key moment by movement (the brief's `movement:`; it replaces the key moment's proportions above; centre x / y):
+
+| Movement | Focus (w × h, centre) | Context card | Floating piece |
+|---|---|---|---|
+| `answer` | 64% × 56% (276 × 242), 56% / 54% | none | — |
+| `find` | 78% × 58% (337 × 251), 50% / 48% | none | — |
+| `write` | 64% × 44% (276 × 190), 58% / 62% | what it answers, 56% wide (242), top-left 8% / 12% | — |
+| `set-up` | 52% × 58% (225 × 251), 46% / 52% | none | the done word's `StatusPill` on the card's top-right corner |
+| `spot` | the lifted row, 66% × 22% (285 × 95), 58% / 70% | the list, 70% × 58% (302 × 251), top-left 8% / 8% | — |
+| `suggest` | 56% × 34% (242 × 147), 62% / 70% | the current item, 66% wide (285), top-left 8% / 10% | — |
+| `build` | 66% × 48% (285 × 207), 54% / 62% | none | the request or picked chip, a pill 48% wide (207), top-left 10% / 12% |
+| `protect` | 60% × 36% (259 × 156), 50% / 44% | none | the verdict `StatusPill` with its shield, centred under the card (50% / 76%) |
+| `grow` | 72% × 36% (311 × 156), 50% / 56% | none | — |
+| `act` | the key moment above | the key moment above | — |
+
 - A still is the end frame (the movement's still): result in place, marker landed, any cursor's tip at its press point, the control's lower right (~90% across, ~85% down), off the label.
 
 ## 5. Pieces

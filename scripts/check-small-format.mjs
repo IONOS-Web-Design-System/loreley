@@ -622,7 +622,10 @@ const IONOS_MOTION_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format-motion.md
 // four families (small-format-motion.md) did not fit in the 21 / 12 bytes of headroom left; duplicated lines were cut first.
 // Fix round 1 (connect in a key moment, press-started movements, the hybrid's board beats kept verbatim, write's AI
 // branch) landed within these caps: 12,891 / 8,498 bytes.
-const IONOS_BUDGETS = [[IONOS_RULE, 13500], [IONOS_MOTION_RULE, 8500]];
+// Final review I1b (2026-12-11): small-format.md 13,500 → 15,000 (measured 14,066 + 500 = 14,566, rounded up to the next
+// 500): section 4's "Key moment by movement" table, one row per key-moment movement keyed by its id (focus size and
+// centre, the context card's role, the floating piece), in the proportions table's shares-of-432 form. Motion rule unchanged.
+const IONOS_BUDGETS = [[IONOS_RULE, 15000], [IONOS_MOTION_RULE, 8500]];
 for (const [file, max] of IONOS_BUDGETS) {
   if (!existsSync(file)) continue;
   const bytes = Buffer.byteLength(readFileSync(file, 'utf8'), 'utf8');
