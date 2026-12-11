@@ -23,9 +23,10 @@ Read the host's copy (`Context:`, `# heading`, body), shown beside the asset. Bo
 produced → the **focus**, the one card in front; where it happens or comes from → the **context**
 behind it; a finished outcome the body states → the **result**.
 Heading and Context give emphasis only.
+<!-- omit: hybrid -->
 With the brief's `movement:` the moment is that movement's start → end (`shared/movements.md`) on
-these pieces; the layout test still picks the family, and a copy with no routing cue takes the
-family its IONOS large recipe (`shared/movements.md`) names first (else floating elements).
+these pieces; the layout test still picks the family.
+<!-- /omit -->
 
 Layout test:
 
@@ -40,9 +41,11 @@ Layout test:
 - **A claim with no action** (included, secure, stays in Germany) → floating elements: the focused
   card is the object the claim is about (a domain, a mailbox, a server), the claim its `StatusPill`,
   verbatim; a listed `certificate-*` icon may stand in the card when the copy names that certificate.
-  No AI marker, no result card, no invented moment. With a `movement:` no claim card: the movement
-  its claim implies plays on that object, the claim its end state's pill (`protect`'s verdict, `grow`'s
-  figure).
+  No AI marker, no result card, no invented moment.
+<!-- omit: hybrid -->
+  With a `movement:` no claim card: the movement its claim implies plays on that object, the claim
+  its end state's pill (`protect`'s verdict, `grow`'s figure).
+<!-- /omit -->
 - Precedence: (1) a prompt feature is prompt, even when the copy states the result ("… ist fertig"):
   the window shows it, no result card; (2) any other stated outcome is floating elements, even on a
   named site or product; (3) a copy naming the IONOS product the moment happens in ("in Ihrer
@@ -52,8 +55,10 @@ Layout test:
 
 ## 3. The slots
 
+<!-- omit: planner -->
 Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the piece to it:
 `width={b.w}`, plus `height={b.h}` where the piece takes one.
+<!-- /omit -->
 
 | Layout → prop | `context` (behind) | `focus` (in front) | Also |
 |---|---|---|---|
@@ -62,12 +67,14 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 | phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150 | — |
 | prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, as one site layout | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
+<!-- omit: hybrid -->
 These positions and sizes are defaults: on floating elements pass the brief's `movement:` as
 `movement` (MomentLayout arranges the slots for it; its IONOS large recipe says what each holds).
 `place` (fractions of the safe area, `{ x, y, w, h? }`) overrides a slot: `focus` (moved or wider;
 MomentLayout keeps it ≥ 40 % of the width, on a tall canvas its slot ≥ 45 % of the height),
 `context` (`null`: none), `result` (its `y` is ignored: it hangs off the card) and `pieces` (extra
 cards, `[{ rect, node: (b) => …, enter? }]`: `gather`'s items); at most three surfaces; prompt takes none.
+<!-- /omit -->
 
 - The window's only child is ONE layout from `./uds/ionos/siteLayouts`, by the brief's kind of site
   or app; no wrapper, padding or rows of your own:
@@ -88,8 +95,10 @@ cards, `[{ rect, node: (b) => …, enter? }]`: `gather`'s items); at most three 
   Headings and key labels are words (a name, a headline, two or three items, in the brief's
   language), and so are the brief's `words:` (≤ ~4 text rows per card), the rest bars; placeholders
   are neutral grey (colour only from real photos and the brand's controls and accents).
+<!-- omit: planner -->
 - Margins: content keeps its container's inset (`FocusCard` 20, a window 12); only the layouts'
   full-width content runs edge to edge (`Bleed`).
+<!-- /omit -->
 - `FocusCard` (padding 20, gap 12) fits its content: it grows to hold its head row and one block,
   past `height={b.h}` (the slot's) within the canvas; MomentLayout keeps it on its slot. Inside, in
   this order:
@@ -115,9 +124,12 @@ The interaction is the one the copy's action names (an action no row fits: a pre
 the copy's verb as written); pieces from `./uds/ionos/interactions`, `Kit*` from `./kit`,
 `IllustrationButton` from its own file. The cursor clicks the control unless the row says more. A
 copy that names no action the reader performs never gets a button, a cursor or a verb the copy does
-not say: with no `movement:` it is a show moment (the first row); with one, it plays the movement its
-claim implies (section 2). With a `movement:` the table draws only its start state (the press that
-starts a `write`, a typed query) or an `act` moment; its cue words no longer pick the moment.
+not say: with no `movement:` it is a show moment (the first row).
+<!-- omit: hybrid -->
+With a `movement:` such a copy plays the movement its claim implies (section 2), and the table draws
+only its start state (the press that starts a `write`, a typed query) or an `act` moment; its cue
+words no longer pick the moment.
+<!-- /omit -->
 
 | Interaction | The copy's action | Pieces |
 |---|---|---|
@@ -147,6 +159,7 @@ options or suggestions; 3 rows, tick boxes or sections in 335 × 206 (2 when the
 absolute`, `left`/`right` 20, `top` 4 below its field or button (card px); it may pass the card's
 edge, inside the canvas. Opened upward: `from="bottom"`, `bottom` = `b.h` − the field's top + 4.
 
+<!-- omit: planner -->
 - A text field is `TextField`, never `KitSearchInput` or `KitDomainSearch` (they draw an `<input>`,
   which the vector loses).
 - Switch tabs: under `KitTabs` a small view (2 rows or a few bars) shows the first tab's sample
@@ -155,9 +168,11 @@ edge, inside the canvas. Opened upward: `from="bottom"`, `bottom` = `b.h` − th
   chip or the result card); the card's content never fades, dims or dismisses.
 - Selection: nothing is selected before the press; `OptionChips` and `ListRows` take `selected` from
   the point's `done`.
+<!-- /omit -->
 
 ## 4. The composition
 
+<!-- omit: planner -->
 The root is the composition setup's `data-brand` wrapper and `ThemeProvider`, holding
 `<MomentLayout>` alone: no background, box, scale or position of your own.
 
@@ -237,7 +252,8 @@ const open = pick?.done ? 0 : Math.min(1, (field?.since ?? 0) / 6);
   )}
   marker="none" cursor={{ points: pts }} />
 ```
-
+<!-- /omit -->
+<!-- omit: planner, with-movement -->
 A show moment (the copy names no action, no `movement:`): the claim card, no button and no cursor.
 
 ```tsx
@@ -257,6 +273,10 @@ const shown = interpolate(frame, [0.25 * d, 0.4 * d], [0, 1],
   )}
   marker="none" />
 ```
+<!-- /omit -->
+
+<!-- omit: planner -->
+### `gather`
 
 A movement's arrangement (`gather`): `movement` puts the overview card right, no context card; two item cards converge into its rows.
 
@@ -280,25 +300,31 @@ const item = (i: number) => (b: { w: number }) => (
   )}
   marker="none" />
 ```
+<!-- /omit -->
 
 ## 5. Motion
 
+<!-- omit: planner -->
 `MomentLayout` runs every entrance (the focused card lands 10–25 %, `place` pieces with it or from
 their `enter`, the result card 60–70 %; prompt: the pill types, then the site builds) and the Hold
 from 70 %; here it replaces the shared motion rule's beats. Only the moment moves:
-
+<!-- /omit -->
+<!-- omit: planner, hybrid -->
 - With the brief's `movement:`, beats per movement on that clock (its IONOS large recipe): its start
   is in place as the focused card lands (a press that starts it: the cursor's action, ~0.4); it plays
   30–60 %, each step on the entrance curve (`interpolate`): words type (~2 frames a character, or
   faster: done by 60 %), rows narrow or lift, checks tick 5–8 frames apart, cards converge, the figure
-  counts up; `answer`'s AI `ChatBubble` thinks and streams by itself. On AI the moving part carries
-  the AI styling; thinking lines only start a `write` or `answer`, never the whole moment. No CSS
-  animation, entrance, loop or exit of your own.
+  counts up; `answer`'s AI `ChatBubble` thinks and streams by itself. No CSS animation, entrance,
+  loop or exit of your own.
+<!-- /omit -->
+<!-- omit: planner, with-movement -->
 - No `movement:` (a hybrid): the AI pieces on their own clocks (`InlineAiThinking` writes on
   25–45 %, an AI `ChatBubble` thinks, then streams its reply 45–60 %; pass no `shimmer` or `start`),
   the controls on the cursor (below); nothing else animates: no entrance, loop, transform or CSS
   animation of your own.
+<!-- /omit -->
 
+<!-- omit: planner -->
 A `StatusPill` that is the moment's outcome fades in through a wrapping `div` (opacity, ≤ 6px rise,
 entrance curve): an AI moment's at 45–60 %, a claim's at 25–40 %, a brand interaction's over ~8
 frames from the action point's `since`, never before the action (a set value or a check shows at
@@ -326,6 +352,7 @@ one only for an `act` moment or the press that starts it. One cursor, one intera
 - `rest`: for row pieces (tick boxes, list rows, sections, a menu pick) pass the cursor's `rest` in
   the clear space right of the rows, `{ x: b.w - 36, y: <the last row's centre + 10> }`, so the tip
   never covers a label; without it the template drifts it off the control.
+<!-- /omit -->
 
 ## 6. Labels
 
@@ -404,8 +431,10 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
 - `labels`: section 6's verbatim words (a button's verb, a show moment's claim); sample content is not
   a label.
 
+<!-- codegen:omit -->
 Examples (the boards): each `<…>` is a slot this brief's copy fills; sample names come from the plan's
 SAMPLE NAMES, never from an example.
 
 - **765:6226** (an AI mail assistant with a count) → IONOS large moment (floating elements): the "<a sender's name>" mail card with the "<the copy's status>" pill, an AI block and the ai-badge over a light inbox card with the result card "<the copy's count phrase>" / "<its second clause>"; the moment: the AI block starts the draft, its first line types, then the count lands below it (AI); movement: write; words: "<the draft's first words>"; labels: <the copy's status>, <the copy's count phrase>, <its second clause>.
 - **765:6210** (an AI chat on a café's website) → IONOS large moment (main frame): the "<the café's name>" chat card with the visitor's bubble "<a short question>", the AI reply "<a one-line answer>" and the ai-badge over the browser window <the café's domain> as a website with the café's photo; the moment: the AI bubble thinks, then streams its reply (AI); movement: answer; words: "<the question / the reply's first words>"; labels: none.
+<!-- /codegen:omit -->

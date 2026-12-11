@@ -16,22 +16,23 @@ Read the host's copy (`Context:`, `# heading`, body), shown beside the asset.
 Body: the verb or result → the **moment** and the layout (test below); with the brief's `movement:`,
 the moment is its start → end (`shared/movements.md`); what is acted on or produced → the **focus**,
 the one element in front; where it lands or comes from → the **context**, the card behind; named
-items, the control, the parts → the **pieces**. Heading, Context → emphasis. Sibling cards share the
-look (palette, card style, canvas); each card's movement, layout and words come from its own copy.
+items, the control, the parts → the **pieces**. Heading, Context → emphasis.
 
 Layout test: a user action on one control → key moment (interaction); a finished outcome (done, ready, counted) → key moment (result) plus a separate result card over the focused card, also when it shows the deliverable, the outcome phrase its label, even with several items or in a named app; several items handled together (upload, import) → floating pieces; an AI result (summary, reply, draft) → key moment (result) when the result is a card, moment in app when it lives inside a named app or channel (E-Mail, phone, a tablet app); a lasting claim with parts (compliant, secure, included) → icon story. A user action wins over a process, a process over a claim.
 
-No such cue: the movement's family, the one its IONOS small recipe (`shared/movements.md`) names first.
-
+<!-- omit: planner -->
 ## 3. Canvas
 
 - Root background: `linear-gradient(180deg, #02102B, #003D8F)`, top to bottom; transparent only per section 9.
 - Nothing wraps the composition: a 432×432 box in board px, centred and scaled to the shorter side (section 9); only moment in app's window (or mockup) runs past it to the canvas edge.
 - The focused element (moment in app: the window's bar; the window is cut), every label and the cursor stay ≥ 8% inside the canvas; the marker ≥ 5%.
+<!-- /omit -->
 
 ## 4. The four layouts
 
+<!-- omit: planner -->
 Shares of the shorter side, px on the 432 box: defaults a movement may override, within section 3 and the small-canvas guardrails.
+<!-- /omit -->
 
 | Layout | Picture | Pieces | Proportions |
 |---|---|---|---|
@@ -40,6 +41,7 @@ Shares of the shorter side, px on the 432 box: defaults a movement may override,
 | **Floating pieces** (765:5807) | 2–3 white item pills stepping down to the left, the button centred below. | drawn pills, `IllustrationButton`, cursor | pills hug their label, ≥ 45% × 14% (192 × 62), the top one's corner at 35% / 20%, each next ~7% further left and ~16% lower; button ~5% below the last pill |
 | **Moment in app** (770:9378) | An app window cut by the bottom edge with the feature's own content (rows ending in inline AI thinking blocks for AI work); the ai-tile overlaps its right edge. | `AppWindow`, `InlineAiThinking`, `AiTile` | window ~62% wide (270), top ~20%, left ~13%; rows every ~22%; ai-tile ~35% (M ×1.3), half its width over the window's right edge, centre ~67% down |
 
+<!-- omit: planner, hybrid -->
 Key moment by movement (the brief's `movement:`; it replaces the key moment's proportions above; centre x / y):
 
 | Movement | Focus (w × h, centre) | Context card | Floating piece |
@@ -54,9 +56,13 @@ Key moment by movement (the brief's `movement:`; it replaces the key moment's pr
 | `protect` | 60% × 36% (259 × 156), 50% / 44% | none | the verdict `StatusPill` with its shield, centred under the card (50% / 76%) |
 | `grow` | 72% × 36% (311 × 156), 50% / 56% | none | — |
 | `act` | the key moment above | the key moment above | — |
+<!-- /omit -->
 
+<!-- omit: planner -->
 - A still is the end frame (the movement's still): result in place, marker landed, any cursor's tip at its press point, the control's lower right (~90% across, ~85% down), off the label.
+<!-- /omit -->
 
+<!-- omit: planner -->
 ## 5. Pieces
 
 Templates: `./uds/ionos/<Name>` (a movement's `TextField`, `ListRows`, `CheckRows`, `OptionChips`: `./uds/ionos/interactions`), props only, never restyled. Brand elements: `staticFile()`.
@@ -128,6 +134,7 @@ behind the hub or pills offset up-left (icon story, floating pieces), the window
 - A product window, browser bar, sidebar or header outside "moment in app"; a UI shrunk to fit.
 - More than one focused element or glow.
 - A hand-drawn cursor, badge, button, card or window where a piece or Brand element exists; the heading or body sentence in the asset.
+<!-- /omit -->
 
 ## 12. The planner sentence
 
@@ -139,6 +146,7 @@ IONOS moment (icon story|key moment|floating pieces|moment in app): <focus> [ove
 
 - Layout: the section 2 test. `movement:`, `words:`: only when the SMALL-FORMAT line asks (never a hybrid). A button is named with its verb in quotes; the verb is not a label.
 
+<!-- codegen:omit -->
 Examples (the boards):
 
 - **765:5803** (a claim with parts) → IONOS moment (icon story): the "DSGVO" hub disc ringed by EU stars with three blue discs (shield with §, shield with check, shield with lock) on white connectors; the moment: the hub lands, the connectors draw, the discs fade in (brand); movement: protect; words: "<the copy's verdict word>"; labels: DSGVO.
@@ -147,3 +155,4 @@ Examples (the boards):
 - **765:6226** (a mail count) → IONOS moment (key moment): the "Mail" card with the count beside its bar over a dim inbox card with the ai-badge and the result card "312 Mails beantwortet" / "94 warten auf Ihre Freigabe" (a count only if the body states it); the moment: the count rises to 312 (AI); movement: grow; words: "312 / 94"; labels: Mail, 312 Mails beantwortet, 94 warten auf Ihre Freigabe.
 - **765:5807** (upload documents) → IONOS moment (floating pieces): three file pills Preisliste.pdf, FAQ.pdf, Produkte.pdf with the "Hochladen" button, the cursor and the ai-badge on the top pill; the moment: the cursor presses "Hochladen", the ai-badge lands on the top pill (AI); movement: act; words: "Preisliste.pdf / FAQ.pdf"; labels: Preisliste.pdf, FAQ.pdf, Produkte.pdf.
 - **770:9378** (call summaries in E-Mail) → IONOS moment (moment in app): the "E-Mail" app window with three call rows, each ending in an inline AI thinking block, with the ai-tile "Anruf Zusammenfassung"; the moment: the first row's summary writes itself as the ai-tile enters (AI); movement: write; words: "<the first summary's words>"; labels: E-Mail, Anruf Zusammenfassung.
+<!-- /codegen:omit -->

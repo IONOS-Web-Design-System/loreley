@@ -53,8 +53,8 @@ its parent `scale(1.3 * p)`, p 1 → 0.92 → 1. It never leaves: its tip rests 
 
 Shares of the duration `D`; each beat's start is a constant in `T`. The family enters, then the
 movement (`shared/movements.md`: start → end, its IONOS small recipe) plays as the moment, 40–60%;
-hold. A movement started by a press (precedence 2): `act`'s cursor and press first (`T.press` 40%),
-then its moment 45–60%. In icon story a movement adds no piece: its beats (`connect`: its dot).
+hold. One started by a press: the cursor's press first (section 4, `T.press` 40%), then its
+moment 45–60%. In icon story a movement adds no piece: its beats (`connect`: its dot).
 
 | Family | Entrances |
 |---|---|
@@ -73,15 +73,17 @@ then its moment 45–60%. In icon story a movement adds no piece: its beats (`co
 | `connect` | icon story: its beats, then a dot runs along one connector, 50–60%; key moment: the joined service's data lands in the context card, the first item popping (an appointment in the calendar card), the rest fading in 5–8 frames apart |
 | `grow`, `protect` | the figure counts up beside its growing bar; the verdict `StatusPill` with a shield `icon` lands (icon story: no pill) |
 
-- Thinking lines only start a `write` or `answer`, never the whole moment. A thinking start keeps
-  one `children` stack, its height reserved by a grid cell holding both layers: `AiTextLines`
-  (`./uds/ionos/parts`, `width` = card width − 40, no `shimmer`: it writes on too) and the draft
-  (a hybrid: the result), cross-faded by opacity on their parent `div`s. The glow is the template's.
-- A hybrid (no `movement:`) keeps the board beats, nothing typed. Interaction: `act`. Result
-  (765:5806): context, then the card 0–15%; its lines write on 15–45%; the result 45–60%: the
-  thinking lines fade out (≤ 6 frames) as the result's lines grow in one after another (each bar in
-  a `div` whose `width` grows, overflow hidden; entrance curve). Floating pieces: `act`, ai-badge
-  50–60%. Moment in app: `InlineAiThinking` writes on and breathes 25–45%; ai-tile 45–60%. Icon story: its row.
+- A thinking start keeps one `children` stack, its height reserved by a grid cell holding both
+  layers: `AiTextLines` (`./uds/ionos/parts`, `width` = card width − 40, no `shimmer`: it writes on
+  too) and the draft (a hybrid: the result), cross-faded by opacity on their parent `div`s.
+<!-- omit: with-movement -->
+- A hybrid (no `movement:`) keeps the board beats, nothing typed. Interaction: the press at
+  `T.press` 40% (floating pieces: 45%), its FIRST result popping. Result (765:5806): context, then the card 0–15%; its lines write on 15–45%; the result 45–60%:
+  the thinking lines fade out (≤ 6 frames) as the result's lines grow in one after another (each
+  bar in a `div` whose `width` grows, overflow hidden; entrance curve). Floating pieces: the press,
+  ai-badge 50–60%. Moment in app: `InlineAiThinking` writes on and breathes 25–45%; ai-tile
+  45–60%. Icon story: its row.
+<!-- /omit -->
 - A chat: the AI `ChatBubble` thinks (dots) and streams its reply 45–60% by itself, entering with
   its row (moment in app: `start={0.25}`); no thinking lines or cross-fade.
 - The ai-badge (the Brand element if listed, else `small-format.md`'s disc) lands in its layout's
