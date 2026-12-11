@@ -24,7 +24,7 @@ feature is placeholder structure.
 
 **Every product animation has exactly two primary elements:**
 1. **One main product frame** — the product/app UI
-2. **One floating highlight card** — the feature moment, always a sibling of the frame (never inside it). With a `movement:` it is the movement's moving part (`Large moment (floating)`), or the start or result beside a movement that plays inside the frame (`frame`: a prompt, a status); a movement whose recipe names two cards (`gather`, `connect`): both count as the highlight
+2. **One floating highlight card** — the feature moment, always a sibling of the frame (never inside it). With a `movement:` it is the movement's moving part (`Large moment (floating)`), or, with `frame`, the start or the verdict the frame does not already show (a prompt, a status), never a copy of a frame row; its anchor: the movement's large recipe; a movement whose recipe names two cards (`gather`, `connect`): both count as the highlight
 
 Secondary floating elements (tool chips, stat pills) are allowed as decoration but must be less prominent and also live outside the frame. With a movement, the frame, the card and these count toward `shared/movements.md`'s canvas guardrails (its surface limit, the moving part's share of the canvas, the text size).
 

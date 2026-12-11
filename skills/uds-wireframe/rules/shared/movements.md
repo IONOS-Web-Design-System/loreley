@@ -27,18 +27,18 @@ longer pick the movement.
 
 ## Movements
 
-| Movement | Copy cue (what the product does) | Start → end | Real words | Still |
+| Movement | Copy cue (what the product does) | Start → end | Real words (`words:`, in this order) | Still |
 |---|---|---|---|---|
-| `answer` | answers a question, chats | a question appears → the reply streams in | the question; the reply | the reply in place under its question |
-| `find` | searches, filters | a query types in → the list narrows to the matches | the query; 2–3 matches | the query in its field above the narrowed list |
-| `write` | drafts, writes, texts | an empty body → the draft writes itself | the draft's first words | the draft, its first line real, the caret after its last bar |
-| `set-up` | configures itself, onboards, "in N steps" | a short checklist → ticks itself, ends on the copy's done word, in its language | 2–3 steps; the done word | the list ticked, its last tick mid-way |
-| `spot` | detects, flags, recognises | a list → one row lifts out with its reason | the row; its reason | the row lifted with its reason, its gap in the list |
-| `suggest` | proposes the next step | the context → a next-step card slides in with its action | the step; its action label (from `labels:`) | the next-step card beside its context |
+| `answer` | answers a question, chats | a question appears → the reply streams in | the question, then the reply | the reply in place under its question |
+| `find` | searches, filters | a query types in → the list narrows to the matches | the query, then 2–3 matches | the query in its field above the narrowed list |
+| `write` | drafts, writes, texts | an empty body → the draft writes itself | one element: the draft's first line | the draft, its first line real, the caret after its last bar |
+| `set-up` | configures itself, onboards, "in N steps" | a short checklist → ticks itself, ends on the copy's done word, in its language | 2–3 steps, then the done word last (one check row per step; the done word is the pill, never a row) | the list ticked, its last tick mid-way |
+| `spot` | detects, flags, recognises | a list → one row lifts out with its reason | the row, then its reason | the row lifted with its reason, its gap in the list |
+| `suggest` | proposes the next step | the context → a next-step card slides in with its action | the step; its action label only from `labels:` (none: the step card alone, no button) | the next-step card beside its context |
 | `connect` | integrates, syncs, links | two services → joined, data flows across | the two names (logos when listed) | the two joined, a data dot on the link |
-| `gather` | consolidates, gives one overview | scattered items → come together in one place | two items; the overview's title | the items in the overview, the last one settling in |
-| `build` | generates a site, page or result from a choice or prompt | a choice or prompt → the generated result | the prompt or choice; the result's name | the result, the prompt or choice still beside it |
-| `protect` | blocks, verifies, double-checks | a change → stopped or confirmed, a shield settles | the change; the verdict word | the verdict on the change, the shield settled |
+| `gather` | consolidates, gives one overview | scattered items → come together in one place | the overview's title first, then two items | the items in the overview, the last one settling in |
+| `build` | generates a site, page or result from a choice or prompt | a choice or prompt → the generated result | the prompt or choice, then the result's name | the result, the prompt or choice still beside it |
+| `protect` | blocks, verifies, double-checks | a change → stopped or confirmed, a shield settles | the change, then the verdict word | the verdict on the change, the shield settled |
 | `grow` | faster, more, a figure | a number or bar → rises to the copy's figure | the figure and its unit | the figure reached, a faint mark where the bar started |
 | `act` | operating a control is the feature: press, toggle, select, drag | the class rule's interaction | the control's label (from `labels:`); its options | the control in its new state (the class rule's still) |
 
@@ -54,7 +54,8 @@ A still shows the end state with a trace of the start: the table's Still column.
 ## Low-fidelity words
 
 - The movement's `words` are real (each element ≤ ~6 words; at most ~4 text rows per card); everything else stays bars.
-- Control (button) labels stay verbatim copy words (`labels:`); `words:` is content and may carry plausible sample data.
+- `words:` lists its elements separated by ` / `: each element is its own text (a row, a field value, a pill, a title); the ` / ` is never drawn; each element appears once on the canvas, never clipped, ellipsized or covered — a floating card carries what the frame does not show.
+- Control (button) labels stay verbatim copy words (`labels:`); `words:` is content and may carry plausible sample data. A control the copy names no verb for is no button.
 - A status pill's label or a result card's title (IONOS: `StatusPill`, `ResultCard`) comes from `labels:` or `words:`, never invented in the composition.
 - Sample names come only from `words:` (the planner picks them per request); never a name of your own.
 
@@ -71,22 +72,23 @@ its own copy.
 ## Recipes
 
 IONOS columns: the `./uds/ionos/` pieces; a layout family named first is the default when the copy
-gives no routing cue (large: else floating elements); no other brand uses an IONOS piece. Other
-brands: the `Kit*` kit and drawn shapes; small canvases with `small-format.md`'s types, morph moves
-and state layouts, large ones in the demonstration frame and floating highlight with
-`motion-choreography.md` §4's patterns.
+gives no routing cue (large: else floating elements); on floating elements `movement=` places the
+slots and the cell says what each holds; no other brand uses an IONOS piece. Other brands: the `Kit*`
+kit and drawn shapes; small canvases with `small-format.md`'s types, morph moves and state layouts,
+large ones in the demonstration frame and floating highlight with `motion-choreography.md` §4's
+patterns; their large cell opens with the sentence's family and the floating card's anchor.
 
 | Movement | IONOS small | IONOS large | Other brands, small | Other brands, large |
 |---|---|---|---|---|
-| `answer` | key moment: a `ChatBubble` pair in the focused card (in an app the copy names: moment in app) | a chat in the `FocusCard`: the `ChatBubble` question, then the reply | story, **unfold**: the question bubble → the reply card | the floating card: the question, then the reply types in |
-| `find` | key moment: a `TextField search` with the query over rows that narrow to the matches | `TextField search` types the query; `ListRows` below narrow to the matches | a field pill with the query over 3–4 rows; the rest fade, the matches stay | a drawn search field types the query; the frame's rows narrow to the matches |
-| `write` | key moment: the first line types in, then `AiTextLines` (AI) or bars grow | the `FocusCard`: the first line types, then `AiTextLines`; it may start from `InlineAiThinking` | story, **unfold**: a disc → the draft card, its first line typing | the frame's editor types the draft, started by a `KitButton` or STRATO's `PromptWindow` |
-| `set-up` | key moment: `CheckRows` tick themselves, top to bottom; the done word as `StatusPill` | `CheckRows` (2–3) tick themselves, no cursor; the done word as `StatusPill` | state, **station**: the step rows' checks appear in turn, then the done word | `KitCheckbox` rows flip in turn (state flip), `KitProgress` fills, the done word as `KitPill` |
-| `spot` | key moment: rows in the context card; one lifts into the focused card, its reason a `StatusPill` | `ListRows` in a `SubContentCard` or window; one row lifts into the `FocusCard`, its reason a `StatusPill` | the central card's rows; one lifts out as the highlight with its reason pill | the frame's rows; one lifts into the floating card with its reason `KitPill` (highlight pop) |
-| `suggest` | key moment: the context card; the focused card slides in with the step and its `IllustrationButton` | the context card or window; the `FocusCard` slides in with the step and its `IllustrationButton` | story, **launch**: from the context card, the step card with its kit button | highlight pop: the floating card with the step and a `KitButton` |
-| `connect` | icon story: the hub and two service discs; the connectors draw, a dot runs across | floating elements: two `SubContentCard`s with the service logos join, a dot runs between | two logo discs; a dashed connector draws, a dot flows across | two cards or frames with logos; a connector carries a dot across (flow) |
-| `gather` | floating pieces: two item pills converge onto one overview card | floating elements, no context card: two small cards converge into the `FocusCard`'s rows | two satellites **settle in** to the central card | two floating cards converge into the frame's overview |
-| `build` | key moment: the request or a picked chip → the result fills the focused card | prompt; or a pick (`OptionChips`) → the result in the `BrowserWindow`'s site layout | story, **unfold**: the prompt pill or picked chip → the result card | the drawn prompt (STRATO: `PromptWindow`) types the request; the frame builds the result |
-| `protect` | key moment: the change in the focused card, then the verdict `StatusPill` with a shield `icon` settles; a claim with parts: icon story | the change in the `FocusCard`, then the verdict `StatusPill size="l"` with a shield `icon` settles | state, **badge** on the changed item; nothing named: **centre** | the change in the frame; the verdict `KitPill` flips (state flip), a shield `KitIcon` settles |
-| `grow` | key moment: the figure counts up beside a growing bar | the figure counts up in the `FocusCard` beside a growing bar or `KitProgress` | the central stat card: the figure counts up, its bar grows | count-up to the figure; a bar's width grows |
-| `act` | key moment (interaction) | `large-format.md` §3's interaction table | interaction: drag and drop, or press → state morph | cursor click, state flip |
+| `answer` | key moment: a `ChatBubble` pair in the focused card (in an app the copy names: moment in app) | a chat in the `FocusCard`: the `ChatBubble` question, then the reply; the context: the channel it arrives on | story, **unfold**: the question bubble → the reply card | floating, card on the frame's right edge: the question, then the reply types in |
+| `find` | key moment: a `TextField search` with the query over two `ListRows` cross-faded — all rows, then only the matches — once the query is typed | no context: `TextField search` types the query; two `ListRows` below cross-fade — all rows, then only the matches | a field pill with the query over 3–4 rows; the rest fade, the matches stay | frame, the card is the search field on the frame's top edge: it types the query; the frame's rows narrow to the matches |
+| `write` | key moment: the first line types in, then `AiTextLines` (AI) or bars grow | the `FocusCard`: the first line types, then `AiTextLines`; it may start from `InlineAiThinking`; the context: what it answers | story, **unfold**: a disc → the draft card, its first line typing | frame, card bottom-left: the start (a `KitButton` or STRATO's `PromptWindow`); the frame's editor types the draft |
+| `set-up` | key moment: `CheckRows` tick themselves, top to bottom; the done word as `StatusPill` | no context: `CheckRows` (2–3) tick themselves, no cursor; the done word as `StatusPill` | state, **station**: the step rows' checks appear in turn, then the done word | floating, card at the frame's top-right corner: `KitCheckbox` rows flip in turn (state flip), `KitProgress` fills, the done word as `KitPill` |
+| `spot` | key moment: rows in the context card; one lifts into the focused card, its reason a `StatusPill` | `ListRows` in the context card (the list); one row lifts into the `FocusCard` over its edge, its reason a `StatusPill` | the central card's rows; one lifts out as the highlight with its reason pill | floating, card on the frame's right edge at the row's height: the row lifts into it with its reason `KitPill` (highlight pop) |
+| `suggest` | key moment: the context card; the focused card slides in with the step and its `IllustrationButton` (a copy verb only) | the context card (the current item); the `FocusCard` slides in with the step and its `IllustrationButton` (a copy verb only) | story, **launch**: from the context card, the step card with its kit button (a copy verb only) | floating, card sliding in at the frame's right edge, lower half: the step and a `KitButton` (a copy verb only) |
+| `connect` | icon story: the hub and two service discs; the connectors draw, a dot runs across | floating elements: one service in the context card, the other in the `FocusCard` beside it; a dot runs from the context into the card | two logo discs; a dashed connector draws, a dot flows across | floating, two cards on the frame's opposite edges with the logos; a connector carries a dot across (flow) |
+| `gather` | floating pieces: two item pills converge onto one overview card | floating elements, no context card: two item cards (`place.pieces`, left of the card) converge into the `FocusCard`'s rows | two satellites **settle in** to the central card | floating, two cards from the frame's opposite edges converge into the frame's overview |
+| `build` | key moment: the request or a picked chip → the result fills the focused card | prompt; or a pick (`OptionChips`) → the result in the `BrowserWindow`'s site layout (floating elements: the pick in the context card above, the result in the `FocusCard`) | story, **unfold**: the prompt pill or picked chip → the result card | frame, card on the frame's bottom edge, centred: the drawn prompt (STRATO: `PromptWindow`) types the request; the frame builds the result |
+| `protect` | key moment: the change in the focused card, then the verdict `StatusPill` with a shield `icon` settles; a claim with parts: icon story | the change's source in the context card behind; the change in the `FocusCard`, then the verdict `StatusPill size="l"` with a shield `icon` settles | state, **badge** on the changed item; nothing named: **centre** | frame, card at the frame's top-left corner: the change in the frame; the verdict `KitPill` flips (state flip), a shield `KitIcon` settles |
+| `grow` | key moment: the figure counts up beside a growing bar | no context: the figure counts up in the `FocusCard` beside a growing bar or `KitProgress` | the central stat card: the figure counts up, its bar grows | floating, card on the frame's left edge: count-up to the figure; a bar's width grows |
+| `act` | key moment (interaction) | `large-format.md` §3's interaction table | interaction: drag and drop, or press → state morph | frame, card bottom-left: the control's new state; cursor click, state flip |
