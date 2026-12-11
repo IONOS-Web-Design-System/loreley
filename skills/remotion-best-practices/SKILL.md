@@ -10,7 +10,7 @@ metadata:
 
 Use this skill whenever you are dealing with Remotion code to obtain the domain-specific knowledge.
 
-`rules/shared-uds-icons.md` and `rules/shared-motion-text.md` are always in effect. Other
+`rules/shared-uds-icons.md` is always in effect, `rules/shared-motion-text.md` on every animation. Other
 `rules/*.md` (audio, video, captions, 3D, maps, …) are out of scope for silent interface
 illustrations — load one only if a brief genuinely needs it (index at the bottom).
 <!-- /codegen:omit -->
@@ -77,7 +77,7 @@ const opacity = interpolate(frame, [0, 15], [0, 1], {
 
 There is no exception — hover/enter/exit effects, pulses, spinners, and easing must all be
 expressed as `interpolate(frame, ...)`. Detailed fade / typing / text-stability rules are in
-`rules/shared-motion-text.md` (always in effect).
+`rules/shared-motion-text.md` (on every animation).
 
 ## Colors & design tokens — use `@ionos-web-design-system/core`, never Figma token paths
 
@@ -162,7 +162,7 @@ For data-driven or dynamically sized compositions, use `calculateMetadata` — s
 
 ## Reference rules (load on demand)
 
-Always in effect (auto-included): `shared-uds-icons.md`, `shared-motion-text.md`.
+Always in effect (auto-included): `shared-uds-icons.md`; on every animation: `shared-motion-text.md`.
 
 Relevant to interface illustrations — load the file when a brief needs it:
 [timing.md](rules/timing.md) (advanced interpolate/Bézier/springs) ·

@@ -1,4 +1,7 @@
-# Motion & text-rendering rules (always applies)
+---
+motion: [animation]
+---
+# Motion & text-rendering rules (every animation)
 
 These rules apply to every animated Remotion composition.
 
