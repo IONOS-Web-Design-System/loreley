@@ -39,7 +39,7 @@ Unstructured copy: the request's own nouns and verb play those roles.
 
 Type: a process — something arrives, is forwarded, is sent, or turns into something else — is a **story**; the user doing something to the product — upload, connect, add, drag, click — is an **interaction**; a lasting claim — secure, compliant, included, every night — is a **state**. A user action wins over a process, a process over a claim.
 
-Examples (Context "KANN SO EINIGES.", an AI phone assistant; types only, section 15 adds movement and words):
+Examples (Context "KANN SO EINIGES.", an AI phone assistant; with a movement the type is its technique, section 15):
 
 - **IMMER DRAN** · "Rund um die Uhr erreichbar. Ohne Wartezeit." → Highlight moment (story): a clock on a white disc in halo rings, with a speech bubble and a person disc; the moment: stretch, a disc from the clock into the live-call wave-pill (AI); labels: none.
 - **ALLES IM BLICK** · "Nach jedem Anruf … Details direkt per E-Mail." → Highlight moment (story): a ghosted phone with skeleton rows, with a call pill and a mail disc linked by dashed connectors call pill → mail disc → summary card; the moment: unfold, the mail disc into the summary card (AI); labels: none.
@@ -54,7 +54,7 @@ Examples (Context "KANN SO EINIGES.", an AI phone assistant; types only, section
 
 - The root `<AbsoluteFill>` background is exactly what the `CANVAS BACKGROUND` line names: for a brand with its own canvas, the brand gradient at 135°, `linear-gradient(135deg, var(--private-gradient-start, …), var(--private-gradient-end, …))`.
 - When there is no such line, the brand has no canvas of its own: keep the render's default canvas (transparent, or the surface the non-negotiables name). Never paint a gradient there.
-- Nothing wraps the composition: no frame, window, card or panel holds the cluster. Only the canvas carries a brand gradient.
+- Nothing wraps the composition: no frame, window, card or panel holds the cluster.
 
 ## 4. Layout
 
@@ -62,7 +62,7 @@ Examples (Context "KANN SO EINIGES.", an AI phone assistant; types only, section
 - Centred, often on a top-left to bottom-right diagonal: a satellite near one corner, the highlight toward the opposite one.
 - Satellites and the highlight may overlap the central object's edge: depth is overlap. Never a row or grid of equal tiles.
 - The highlight and every label stay inside the canvas, at least ~8% from every edge.
-- On a non-square canvas, size by the shorter side and spread satellites along the longer one.
+- On a non-square canvas, spread satellites along the longer side.
 
 ## 5. The pieces
 
@@ -82,7 +82,7 @@ Sizes are shares of the canvas's **shorter side** (px at 432).
 - Glyphs are filled system icons (`icon/system/filled-<name>`); name the concept and resolve it against the `# Icon name index`.
 - In a story or a state, a brand product icon (the brand product icon for <concept>, resolved in the product tier of the `# Icon name index`) may be the central object or a satellite — full colour on a white disc, never recoloured; system icons stay for glyphs inside discs, buttons and UI pieces. When the brand has a product icon for the claim, a badge, station or centre uses it as its icon, never a drawn or system shield or lock; a cover keeps its system glyph pair.
 - Label pills, satellites and discs are drawn pieces, not kit chips; an action button is a kit button (section 6).
-- A label is never the heading, the body sentence, a status word, a number, a price, a claim the brief does not make, or a paraphrase, abbreviation, symbol or compound of the body's words.
+- A label is never the heading, the body sentence, a status word, a number, a price, a claim the brief does not make, or a paraphrase, abbreviation, symbol or compound of the body's words (`words:` are not labels).
 
 ### State layouts
 
@@ -174,7 +174,7 @@ landed, no cursor; state: its layout at rest, the moment landed).
 A hybrid's generated photo (any embed style) is the central object, placed via `staticFile()`,
 never redrawn: a rounded photo card (radius ~16px at 432, `objectFit: 'cover'`) at 55–72% of
 the shorter side with a soft static shadow, on the canvas, never full-bleed. The satellites and
-the one highlight overlap its edges. No interface frame holds the photo.
+the one highlight overlap its edges.
 
 ## 14. Anti-patterns
 
@@ -191,8 +191,8 @@ motion beat in a few words; the motion beat follows the type:
 Highlight moment (story|interaction|state): <central object> [in halo rings | on ghost cards], with <0–3 satellites> [linked by dashed connectors <from → to>]; the moment: <what acts> (AI|brand); movement: <id>; words: "<a / b>"; labels: <0–3 real nouns from the body, or none>.
 ```
 
-- `movement:` one id of `shared/movements.md`; `words:` its real words, ` / `-separated. A hybrid writes neither.
-- Type: the movement's technique (`small-format-motion.md`); a hybrid: the section 2 test.
-- A story's moment clause starts with its morph move: unfold, stretch, split, settle in or launch. An interaction's moment clause names the cursor, the control it acts on and the result. A state's central object names its layout (the four slot texts) and its moment clause names what lands; a background device, if any, goes in the motion beat; the icon lands once, then never moves (in a badge layout the icon is the badge).
+- `movement:` one id of `shared/movements.md`; `words:` its real words, ` / `-separated; only when the SMALL-FORMAT line asks (never a hybrid).
+- Type: the movement's technique (`small-format-motion.md`), else the section 2 test.
+- A story's moment clause starts with its morph move: unfold, stretch, split, settle in or launch. An interaction's moment clause names the cursor, the control it acts on and the result (`find`: its typed query, no cursor). A state's central object names its layout (the four slot texts) and its moment clause names what lands; a background device, if any, goes in the motion beat; the icon lands once, then never moves (in a badge layout the icon is the badge).
 - Write `AI` when `aiFeature` is true, `brand` otherwise. Drop the bracketed parts that do not apply; write "with no satellites" when there are none.
 - The generator draws exactly what that sentence names.

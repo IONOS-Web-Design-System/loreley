@@ -31,7 +31,7 @@ subject, never text to reproduce in the asset**.
 
 | Part | Marker | Meaning | Use it for |
 |---|---|---|---|
-| Context | leading `Context: …` | the section's framing, shared by sibling assets | bias `sharedContext` tone so siblings share the look — NOT this asset's subject. Sibling cards share the look (palette, card style, canvas); each card's movement, layout and words come from its own copy. |
+| Context | leading `Context: …` | the section's framing, shared by sibling assets | bias `sharedContext` tone — NOT this asset's subject. Sibling cards share the look (palette, card style, canvas); each card's movement, layout and words come from its own copy. |
 | Heading | `#` | the component's headline | infer the focal subject (paraphrased, English) |
 | Subheading | `##` | eyebrow / step ordinal / status badge / person role | an intent signal (see table below) |
 | Description | trailing paragraph(s) | body copy | flesh out subject + mood, and take the staging it names — where the person is and what their body is doing |

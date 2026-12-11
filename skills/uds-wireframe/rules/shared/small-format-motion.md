@@ -13,20 +13,20 @@ move and pop curves, press timing, the cursor click and export-safe properties:
 ## Type test
 
 The brief opens `Highlight moment (story|interaction|state): …`. Animate the type it names, even
-when the copy seems to say otherwise. With a `movement:` (`shared/movements.md`: what
-moves), the type is the technique below. No movement and no type named: infer it with this test.
+when the copy seems to say otherwise; with a `movement:` (`shared/movements.md`: what moves), its
+technique below wins over the named type. No movement and no type named: infer it with this test.
 
 Type: a process — something arrives, is forwarded, is sent, or turns into something else — is a **story**; the user doing something to the product — upload, connect, add, drag, click — is an **interaction**; a lasting claim — secure, compliant, included, every night — is a **state**. A user action wins over a process, a process over a claim.
 
 | Movement | Technique |
 |---|---|
 | `answer` | story, unfold |
-| `find` | interaction: the query types in, no cursor; the list narrows |
+| `find` | interaction: the query types in; the list narrows |
 | `write` | story, unfold |
 | `set-up` | state, station |
-| `spot` | story, launch: the lifted row is the copy |
+| `spot` | story, launch: the lifted row is the morph's copy |
 | `suggest` | story, launch |
-| `connect` | story, settle in: the dot that crosses is the copy |
+| `connect` | story, settle in: the crossing dot is the morph's copy |
 | `gather` | story, settle in |
 | `build` | story, unfold |
 | `protect` | state, badge (nothing named: centre) |
@@ -85,8 +85,8 @@ distance, rotated to their angle, `transformOrigin: '0 50%'`), thinning, gone at
 
 ## Interaction — a UI animation
 
-- Simplified UI, never a product window: one card, list, slot, button or grid.
-- ONE cursor (the "Brand elements" `cursor.png` at its listed size; else a plain arrow) acts on ONE control (timing: `motion-choreography.md`); it leaves after the result.
+- Simplified UI: one card, list, slot, button or grid.
+- ONE cursor acts on ONE control (the cursor and its timing: `motion-choreography.md`); it leaves after the result. `find` has none: its query types in.
 - Beats: settle 0–15%; cursor acts 15–50%; results land 50–75%; hold ≥ 1 s.
 - One pattern:
   - **Drag and drop:** the cursor presses the item, carries it, and releases it over the slot;

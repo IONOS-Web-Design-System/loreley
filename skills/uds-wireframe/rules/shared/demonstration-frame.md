@@ -10,7 +10,7 @@ feature is placeholder structure.
   3–4 short real labels (or bars when the frame is tiny), never a full menu.
 - **Skeleton around the feature**: placeholder bars (`shared/placeholder-bars.md`) and
   `KitSkeleton` stand in for content that is not the feature. No data tables, KPI grids, lists
-  of rows, or multiple panels.
+  of rows, or multiple panels, except the few rows a brief's `movement:` needs (`shared/movements.md`).
 - **One real feature**: the highlighted region carries real copy (from `texts.*`) and kit
   components — at most ~8 real kit elements in the whole composition.
 - **The featured prompt is the drawn hero**: when the brief names a prompt or input, draw it
@@ -24,7 +24,7 @@ feature is placeholder structure.
 
 **Every product animation has exactly two primary elements:**
 1. **One main product frame** — the product/app UI
-2. **One floating highlight card** — the feature moment, always a sibling of the frame (never inside it). With a `movement:` it is the movement's moving part (`Large moment (floating)`), or the start or result beside a movement that plays inside the frame (`frame`: a prompt, a status)
+2. **One floating highlight card** — the feature moment, always a sibling of the frame (never inside it). With a `movement:` it is the movement's moving part (`Large moment (floating)`), or the start or result beside a movement that plays inside the frame (`frame`: a prompt, a status); a movement whose recipe names two cards (`gather`, `connect`): both count as the highlight
 
 Secondary floating elements (tool chips, stat pills) are allowed as decoration but must be less prominent and also live outside the frame. With a movement, the frame, the card and these count toward `shared/movements.md`'s canvas guardrails (its surface limit, the moving part's share of the canvas, the text size).
 
