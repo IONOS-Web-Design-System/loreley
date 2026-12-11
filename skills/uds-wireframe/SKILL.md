@@ -19,6 +19,7 @@ Spacing uses `var(--space-N)` tokens.
 <!-- codegen:omit -->
 | Rule file | Covers |
 |---|---|
+| `shared/movements.md` | Every plain low-fidelity illustration, every brand, small and large: the twelve movements (cue, start → end, real words, still, recipes), precedence, canvas guardrails |
 | `shared/demonstration-frame.md` | One frame, skeleton around one real feature, ≤ ~8 real kit elements, drawn hero prompt |
 | `shared/placeholder-bars.md` | Placeholder bars for non-feature content |
 | `shared/floating-card.md` | Floating highlight anatomy and panel chrome |

@@ -97,6 +97,13 @@
  *       moderator's outcome check reads), and it maps each layout name to its `MomentLayout` prop.
  *       T12 F2: every quoted word in an example is a `<…>` slot, never sample content (the e2e planner copied the
  *       board's "Paul Lindner" and "Erledigt" into 4 of 5 briefs).
+ *   (l) the shared movements rule `rules/shared/movements.md` (spec 2026-12-11, illustration movements: the rule file
+ *       is the switch) exists and opens with exactly `styles: [plain]` + `stage: false` (every brand's low-fidelity
+ *       illustration, small and large; never a hybrid, a device screen, a reconstruction or a STRATO stage leg; a
+ *       frontmatter key agent-svc does not read fails OPEN), stays at or under 12,000 characters with no hex (it
+ *       reaches every brand's prompt), and its `## Movements` and `## Recipes` tables list, in their first column,
+ *       exactly the twelve movement ids, backticked, in the final order (the moderator's closed list mirrors it). The
+ *       canvas guardrails stay verbatim (whitespace collapsed). IONOS large's `replaces:` list never drops it.
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -789,13 +796,86 @@ if (!existsSync(IONOS_LARGE_RULE)) {
   }
 }
 
+// ── (l): the shared movements rule ──────────────────────────────────────────
+// Spec 2026-12-11 (illustration movements) §1/§5. Every low-fidelity illustration, every brand, small and large, shows
+// ONE movement from a closed list; the planner names it (`movement: <id>`), codegen draws it. The moderator gates on
+// this file, so its presence is the switch.
+const MOVEMENTS_RULE = join(WIREFRAME_RULES, 'shared', 'movements.md');
+const MOVEMENTS_FRONTMATTER = '---\nstyles: [plain]\nstage: false\n---';
+// The controller's cap (Task 2); the rule aims at ≤ 10,000 so later wording keeps headroom.
+const MOVEMENTS_MAX_CHARS = 12000;
+/** The twelve movement ids, final (user 2026-12-11), in this order. */
+const MOVEMENT_IDS = ['answer', 'find', 'write', 'set-up', 'spot', 'suggest', 'connect', 'gather', 'build', 'protect', 'grow', 'act'];
+/** The canvas guardrails, verbatim from the global constraints (a size squeeze must not cut a value unseen). */
+const MOVEMENTS_REQUIRED = [
+  'Large canvases: the moving part covers ≥ 40 % of the canvas width on wide canvases, ≥ 45 % of the height on tall ' +
+    'ones; text ≥ 14px at 1× render size; at most three surfaces',
+  'Small canvases: one surface plus at most two floating pieces; text ≥ 11px at 1×',
+];
+/** The first column of the first table under `## <heading>` (header and separator rows skipped), each cell as written
+ *  (compared against the backticked ids, so a bare or bold id fails). `null` when the heading is missing. */
+function tableCells(text, heading) {
+  const lines = text.split('\n');
+  const start = lines.indexOf(`## ${heading}`);
+  if (start < 0) return null;
+  const next = lines.findIndex((l, i) => i > start && l.startsWith('## '));
+  const section = lines.slice(start + 1, next < 0 ? lines.length : next);
+  const first = section.findIndex((l) => l.startsWith('|'));
+  if (first < 0) return [];
+  const rows = [];
+  for (const l of section.slice(first)) {
+    if (!l.startsWith('|')) break;
+    rows.push(l);
+  }
+  return rows.slice(1).filter((r) => !/^\|[\s:|-]+$/.test(r.trim())).map((r) => r.split('|')[1].trim());
+}
+let movementsChars = null;
+if (!existsSync(MOVEMENTS_RULE)) {
+  fail('l', `${rel(MOVEMENTS_RULE)} is missing`);
+} else {
+  const text = readFileSync(MOVEMENTS_RULE, 'utf8');
+  movementsChars = text.length;
+  if (!text.startsWith(`${MOVEMENTS_FRONTMATTER}\n`)) {
+    fail('l', `${rel(MOVEMENTS_RULE)} does not open with exactly ${JSON.stringify(MOVEMENTS_FRONTMATTER)}`);
+  }
+  const want = { styles: ['plain'], stage: false };
+  if (JSON.stringify(ruleScope(text)) !== JSON.stringify(want)) {
+    fail('l', `${rel(MOVEMENTS_RULE)}'s scope is ${JSON.stringify(ruleScope(text))}, not ${JSON.stringify(want)}`);
+  }
+  if (text.length > MOVEMENTS_MAX_CHARS) {
+    fail('l', `${rel(MOVEMENTS_RULE)} is ${text.length} chars (cap: ${MOVEMENTS_MAX_CHARS})`);
+  }
+  for (const m of text.matchAll(HEX)) {
+    fail('l', `${rel(MOVEMENTS_RULE)}:${text.slice(0, m.index).split('\n').length} carries hex ${m[0]} (a shared rule reaches every brand)`);
+  }
+  const wantCells = MOVEMENT_IDS.map((id) => `\`${id}\``);
+  for (const heading of ['Movements', 'Recipes']) {
+    const cells = tableCells(text, heading);
+    if (cells === null) fail('l', `${rel(MOVEMENTS_RULE)} lacks the heading "## ${heading}"`);
+    else if (JSON.stringify(cells) !== JSON.stringify(wantCells)) {
+      fail('l', `${rel(MOVEMENTS_RULE)}'s "## ${heading}" table's first column is ${JSON.stringify(cells)}, not the twelve movement ids, backticked, in order ${JSON.stringify(wantCells)}`);
+    }
+  }
+  const flat = text.replace(/\s+/g, ' ');
+  for (const needle of MOVEMENTS_REQUIRED) {
+    if (!flat.includes(needle)) fail('l', `${rel(MOVEMENTS_RULE)} lacks the guardrail ${JSON.stringify(needle)}`);
+  }
+}
+// IONOS large drops shared rules through its `replaces:` list; the movements rule must reach IONOS large too.
+if (existsSync(IONOS_LARGE_RULE)) {
+  const replaces = readFileSync(IONOS_LARGE_RULE, 'utf8').match(FM)?.[1].match(/^replaces:\s*\[(.*)\]\s*$/m)?.[1] ?? '';
+  if (replaces.includes('shared/movements.md')) {
+    fail('l', `${rel(IONOS_LARGE_RULE)}'s replaces: list drops uds-wireframe/rules/shared/movements.md (IONOS large draws the movements too)`);
+  }
+}
+
 // ── report ──────────────────────────────────────────────────────────────────
 if (VERBOSE) {
-  console.log(`rule: ${ruleChars === null ? 'missing' : `${ruleChars} chars`}; motion rule: ${motionChars === null ? 'missing' : `${motionChars} chars`}; scanned ${scanned} files (${markdown} .md) under ${rel(SKILLS)}`);
+  console.log(`rule: ${ruleChars === null ? 'missing' : `${ruleChars} chars`}; motion rule: ${motionChars === null ? 'missing' : `${motionChars} chars`}; movements rule: ${movementsChars === null ? 'missing' : `${movementsChars} chars`}; scanned ${scanned} files (${markdown} .md) under ${rel(SKILLS)}`);
 }
 if (failures.length > 0) {
   for (const f of failures) console.log(f);
   console.log(`\n${failures.length} violation(s).`);
   process.exit(1);
 }
-console.log(`OK — (a)–(k) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, IONOS large rule ${largeBytes} bytes, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);
+console.log(`OK — (a)–(l) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, movements rule ${movementsChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, IONOS large rule ${largeBytes} bytes, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);
