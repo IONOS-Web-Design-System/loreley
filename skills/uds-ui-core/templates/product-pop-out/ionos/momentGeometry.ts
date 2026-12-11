@@ -115,17 +115,67 @@ export function momentFamily(w: number, h: number): MomentFamily {
   return 'tall';
 }
 
-export function momentPlacement(kind: MomentKind, w: number, h: number) {
+/** A placement in fractions (0-1) of the safe area: the canvas less `MOMENT_SAFE_MARGIN` (at the board's scale) on every
+ *  side. `h` absent: the table's height for that card (a piece: half its width). */
+export type MomentRect = { x: number; y: number; w: number; h?: number };
+/** An extra floating tile: its rect, what it draws (given its box in board px) and the clip share it enters at (default:
+ *  the focused card's, `MOMENT_TIMING.focus[0]`). */
+export type MomentPiece = { rect: MomentRect; node: (b: { w: number; h: number }) => import('react').ReactNode; enter?: number };
+/** A movement's override of the arrangement; absent keys keep the table's; `null` drops that card. */
+export type MomentPlace = {
+  focus?: MomentRect; context?: MomentRect | null; result?: MomentRect | null; pieces?: readonly MomentPiece[];
+};
+export type PlacedPiece = { rect: Rect; node: MomentPiece['node']; enter?: number };
+
+/** The canvas floor for an overridden focus box: width share of the canvas (board, landscape, fourThree, square) or, on
+ *  tall canvases, height share. The card still hugs its content inside the box (the floor sets the slot, not a stretch). */
+export const MOMENT_FLOOR_WIDTH = 0.4;
+export const MOMENT_FLOOR_HEIGHT = 0.45;
+
+export function momentPlacement(kind: MomentKind, w: number, h: number, place?: MomentPlace) {
   const family = momentFamily(w, h);
-  const arrangement = MOMENT_ARRANGEMENTS[kind][family];
-  const scale = Math.min(w / arrangement.board.w, h / arrangement.board.h);
-  return {
-    family,
-    arrangement,
-    scale,
-    offsetX: (w - arrangement.board.w * scale) / 2,
-    offsetY: (h - arrangement.board.h * scale) / 2,
+  const table = MOMENT_ARRANGEMENTS[kind][family];
+  const scale = Math.min(w / table.board.w, h / table.board.h);
+  const offsetX = (w - table.board.w * scale) / 2;
+  const offsetY = (h - table.board.h * scale) / 2;
+  if (!place) return { family, arrangement: table, context: table.context as Rect | null, pieces: [] as PlacedPiece[], scale, offsetX, offsetY };
+
+  // the safe area in canvas px, then board px
+  const m = MOMENT_SAFE_MARGIN * scale;
+  const sw = w - 2 * m;
+  const sh = h - 2 * m;
+  const toBoard = (r: MomentRect, fallbackH: number): Rect => ({
+    x: (m + r.x * sw - offsetX) / scale, y: (m + r.y * sh - offsetY) / scale,
+    w: (r.w * sw) / scale, h: r.h === undefined ? fallbackH : (r.h * sh) / scale,
+  });
+  let focus = table.focus;
+  if (place.focus && table.focus) {
+    const r = toBoard(place.focus, table.focus.h);
+    if (family === 'tall') r.h = Math.max(r.h, (MOMENT_FLOOR_HEIGHT * h) / scale);
+    else {
+      const grown = Math.max(r.w, (MOMENT_FLOOR_WIDTH * w) / scale);
+      r.x -= (grown - r.w) / 2; // grown about its centre
+      r.w = grown;
+    }
+    // inside the safe area
+    const minX = (m - offsetX) / scale; const maxX = (w - m - offsetX) / scale;
+    const minY = (m - offsetY) / scale; const maxY = (h - m - offsetY) / scale;
+    r.w = Math.min(r.w, maxX - minX); r.h = Math.min(r.h, maxY - minY);
+    r.x = Math.min(Math.max(r.x, minX), maxX - r.w); r.y = Math.min(Math.max(r.y, minY), maxY - r.h);
+    focus = r;
+  }
+  const context: Rect | null = place.context === null ? null : place.context ? toBoard(place.context, table.context.h) : table.context;
+  let result = table.result;
+  if (place.result === null) result = undefined;
+  else if (place.result && table.result) result = toBoard(place.result, table.result.h);
+  const arrangement: MomentArrangement = {
+    ...table, ...(focus ? { focus, badge: badgeOf(focus) } : {}), context: context ?? table.context,
   };
+  if (result) arrangement.result = result; else delete arrangement.result;
+  const pieces = (place.pieces ?? []).map((p) => ({
+    rect: toBoard(p.rect, (p.rect.w * sw) / scale / 2), node: p.node, ...(p.enter === undefined ? {} : { enter: p.enter }),
+  }));
+  return { family, arrangement, context, pieces, scale, offsetX, offsetY };
 }
 
 export { FAMILIES as MOMENT_FAMILIES };

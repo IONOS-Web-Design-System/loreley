@@ -14,7 +14,7 @@ import { Easing, Img, interpolate, useCurrentFrame, useVideoConfig } from 'remot
 import { PromptWindow } from '../PromptWindow';
 import { MomentCursor } from './MomentCursor';
 import type { CursorPoint, CursorRest } from './momentCursorMotion';
-import { MOMENT_SAFE_MARGIN, momentPlacement, type MomentArrangement, type MomentKind, type Rect } from './momentGeometry';
+import { MOMENT_SAFE_MARGIN, momentPlacement, type MomentArrangement, type MomentKind, type MomentPlace, type Rect } from './momentGeometry';
 import { FOCUS_PADDING } from './FocusCard';
 import { ENTRANCE } from './parts';
 import { FocusLimit, MOMENT_WINDOW_INSET, MomentNeutral, WindowInset } from './windowInset';
@@ -98,6 +98,15 @@ export function momentEntrance(layout: MomentKind, frame: number, durationInFram
     badge: { opacity: badge, translateY: 0, scale: BADGE_FROM_SCALE + (1 - BADGE_FROM_SCALE) * badge },
     result: { opacity: result, translateY: RESULT_RISE * (1 - result), scale: 1 },
   };
+}
+
+/** A `place.pieces` tile's entrance: the focus card's window width starting at its `enter` share (default the focus
+ *  band's), the shared entrance curve and the result card's rise; at rest on a still and from the hold. */
+export function momentPieceEntrance(frame: number, durationInFrames: number, still: boolean, enter: number | undefined): Entrance {
+  if (still || frame >= MOMENT_REST_FROM * durationInFrames) return REST;
+  const from = Math.min(Math.max(enter ?? MOMENT_TIMING.focus[0], 0), MOMENT_REST_FROM - 0.15);
+  const t = entering(frame, durationInFrames, [from, from + (MOMENT_TIMING.focus[1] - MOMENT_TIMING.focus[0])]);
+  return { opacity: t, translateY: RESULT_RISE * (1 - t), scale: 1 };
 }
 
 /** The board's opacity on a looping render: 1 until `MOMENT_LOOP_EXIT_FROM`, then down to exactly 0 on the clip's last
@@ -184,7 +193,7 @@ const typedText = (text: string, share: number) => {
 
 export function MomentLayout({
   layout, context, focus, focusOverlay, result, prompt, marker, badgeSrc, transparent = false, still = false, loop = false,
-  cursor,
+  cursor, place,
 }: {
   layout: MomentKind;
   context: (box: MomentBox) => ReactNode;
@@ -209,11 +218,16 @@ export function MomentLayout({
    *  `click`, or `down` then `up` for a drag); `src` = `staticFile('cursor.png')` when listed (else the plain arrow);
    *  `size` in board px (24); `carry` = the dragged element; `rest` = where the tip rests after the last action (card
    *  px; default: a short drift off the control). Needs a `focus`; ignored on `prompt`. */
+  /** A movement's placement override (fractions of the safe area, `momentPlacement`): absent keys keep the arrangement's;
+   *  `context: null` / `result: null` drop that card; `pieces` are extra floating tiles above the cards. Ignored on `prompt`. */
+  place?: MomentPlace;
   cursor?: { points: readonly CursorPoint[]; src?: string; size?: number; carry?: ReactNode; rest?: CursorRest };
 }) {
   const frame = useCurrentFrame();
   const { width, height, durationInFrames } = useVideoConfig();
-  const { arrangement: a, scale, offsetX, offsetY } = momentPlacement(layout, width, height);
+  const { arrangement: a, context: contextRect, pieces, scale, offsetX, offsetY } = momentPlacement(
+    layout, width, height, layout === 'prompt' ? undefined : place,
+  );
   const e = momentEntrance(layout, frame, durationInFrames, still);
   const exit = momentLoopExit(frame, durationInFrames, loop, still);
   const isPrompt = layout === 'prompt';
@@ -238,11 +252,13 @@ export function MomentLayout({
       }}>
         {/* A BrowserWindow or plain AppWindow in the context slot insets its content by itself (T12 F7); a window's
             placeholders there are neutral grey (Task 9j fix, `MomentNeutral`). */}
-        <div style={slot(a.context, e.context, 1)}>
-          <WindowInset.Provider value={MOMENT_WINDOW_INSET}>
-            <MomentNeutral.Provider value>{context(box(a.context))}</MomentNeutral.Provider>
-          </WindowInset.Provider>
-        </div>
+        {contextRect ? (
+          <div style={slot(contextRect, e.context, 1)}>
+            <WindowInset.Provider value={MOMENT_WINDOW_INSET}>
+              <MomentNeutral.Provider value>{context(box(contextRect))}</MomentNeutral.Provider>
+            </WindowInset.Provider>
+          </div>
+        ) : null}
         {f && band && focusMax !== undefined && focus ? (
           <div style={focusArea(f, band)}>
             <div style={spacer(u, shrinkAbove)} />
@@ -291,6 +307,9 @@ export function MomentLayout({
             <div style={spacer(d, shrinkBelow)} />
           </div>
         ) : null}
+        {pieces.length ? pieces.map((p, i) => (
+          <div key={i} style={slot(p.rect, momentPieceEntrance(frame, durationInFrames, still, p.enter), 6)}>{p.node(box(p.rect))}</div>
+        )) : null}
         {isPrompt && a.prompt && prompt ? (
           // Board-sized, so the window's own left/bottom resolve against the board (it positions itself).
           <div style={slot({ x: 0, y: 0, w: a.board.w, h: a.board.h }, e.prompt, 5)}>
