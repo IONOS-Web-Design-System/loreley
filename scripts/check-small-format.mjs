@@ -555,7 +555,7 @@ for (const name of ['uds-ui-core/rules/shared/frame-anatomy.md', 'uds-wireframe/
 const AI_ANIMATIONS = join(WIREFRAME_RULES, 'ionos', 'ai-animations.md');
 const AI_ANIMATIONS_COPY = join(WIREFRAME_RULES, 'ionos', 'ai-animations-small-composite.md');
 const AI_ANIMATIONS_COPY_STYLES = ['product-pop-out', 'device-mockup', 'reconstruct', 'bare-interface'];
-/** agent-svc `parseRuleScope`, the five keys it reads (any other frontmatter line is no scope). The newer
+/** agent-svc `parseRuleScope`, the six keys it reads (any other frontmatter line is no scope). The newer
  *  `requires`/`replaces` keys (agent-svc, IONOS large format) are deliberately not read here: they never narrow the
  *  scope, and (k) pins them as exact frontmatter text. */
 function ruleScope(text) {
@@ -566,7 +566,7 @@ function ruleScope(text) {
     const m = fm.match(new RegExp(`^${key}:\\s*\\[(.*)\\]\\s*$`, 'm'));
     if (m) scope[key] = m[1].split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
   }
-  for (const key of ['decorative', 'small', 'wide']) {
+  for (const key of ['decorative', 'small', 'wide', 'stage']) {
     const m = fm.match(new RegExp(`^${key}:\\s*(true|false)\\s*$`, 'm'));
     if (m) scope[key] = m[1] === 'true';
   }
