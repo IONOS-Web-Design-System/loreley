@@ -103,7 +103,8 @@
  *       frontmatter key agent-svc does not read fails OPEN), stays at or under 12,000 characters with no hex (it
  *       reaches every brand's prompt), and its `## Movements` and `## Recipes` tables list, in their first column,
  *       exactly the twelve movement ids, backticked, in the final order (the moderator's closed list mirrors it). The
- *       canvas guardrails stay verbatim (whitespace collapsed). IONOS large's `replaces:` list never drops it.
+ *       canvas guardrails and the word limits stay verbatim (whitespace collapsed). IONOS large's `replaces:` list never
+ *       drops it.
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
  *
@@ -806,11 +807,13 @@ const MOVEMENTS_FRONTMATTER = '---\nstyles: [plain]\nstage: false\n---';
 const MOVEMENTS_MAX_CHARS = 12000;
 /** The twelve movement ids, final (user 2026-12-11), in this order. */
 const MOVEMENT_IDS = ['answer', 'find', 'write', 'set-up', 'spot', 'suggest', 'connect', 'gather', 'build', 'protect', 'grow', 'act'];
-/** The canvas guardrails, verbatim from the global constraints (a size squeeze must not cut a value unseen). */
+/** The canvas guardrails and the low-fidelity word limits, verbatim from the global constraints (a size squeeze must not
+ *  cut a value unseen). */
 const MOVEMENTS_REQUIRED = [
   'Large canvases: the moving part covers ≥ 40 % of the canvas width on wide canvases, ≥ 45 % of the height on tall ' +
     'ones; text ≥ 14px at 1× render size; at most three surfaces',
   'Small canvases: one surface plus at most two floating pieces; text ≥ 11px at 1×',
+  'each element ≤ ~6 words; at most ~4 text rows per card',
 ];
 /** The first column of the first table under `## <heading>` (header and separator rows skipped), each cell as written
  *  (compared against the backticked ids, so a bare or bold id fails). `null` when the heading is missing. */
@@ -858,7 +861,7 @@ if (!existsSync(MOVEMENTS_RULE)) {
   }
   const flat = text.replace(/\s+/g, ' ');
   for (const needle of MOVEMENTS_REQUIRED) {
-    if (!flat.includes(needle)) fail('l', `${rel(MOVEMENTS_RULE)} lacks the guardrail ${JSON.stringify(needle)}`);
+    if (!flat.includes(needle)) fail('l', `${rel(MOVEMENTS_RULE)} lacks the pinned limit ${JSON.stringify(needle)}`);
   }
 }
 // IONOS large drops shared rules through its `replaces:` list; the movements rule must reach IONOS large too.
