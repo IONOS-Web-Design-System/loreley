@@ -178,7 +178,7 @@ export type MomentFocusBand = { top: number; bottom: number };
  * height less its overlap of the card) when the result card is drawn, so both stay inside the margin too. The table's
  * slot lies inside it in every arrangement (tested).
  */
-export function momentFocusBand(a: MomentArrangement, drawn: { badge: boolean; result: boolean }): MomentFocusBand {
+export function momentFocusBand(a: Pick<MomentArrangement, 'board' | 'focus' | 'result' | 'badge'>, drawn: { badge: boolean; result: boolean }): MomentFocusBand {
   const f = a.focus!;
   const above = drawn.badge && a.badge ? f.y - a.badge.y : 0;
   const below = drawn.result && a.result ? a.result.h + resultOverlap(f, a.result) : 0;

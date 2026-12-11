@@ -14,6 +14,7 @@ vi.mock('remotion', async (importOriginal) => ({
   }),
 }));
 
+import { MomentCursor } from '../../ionos/MomentCursor';
 import { MomentLayout, momentPieceEntrance, MOMENT_TIMING, type MomentBox } from '../../ionos/MomentLayout';
 import {
   MOMENT_ARRANGEMENTS, MOMENT_FAMILIES, MOMENT_SAFE_MARGIN, momentPlacement, type MomentKind, type MomentRect,
@@ -38,7 +39,7 @@ describe('momentPlacement without place', () => {
     for (const k of KINDS) for (const [w, h] of [[1280, 960], [650, 632], [1600, 600], [720, 1080], [1280, 720]] as const) {
       const p = momentPlacement(k, w, h);
       expect(p.arrangement).toBe(MOMENT_ARRANGEMENTS[k][p.family]);
-      expect(p.context).toBe(p.arrangement.context);
+      expect(p.context).toBe(p.arrangement.context ?? null);
       expect(p.pieces).toEqual([]);
     }
     expect(MOMENT_FAMILIES).toHaveLength(5);
@@ -93,6 +94,77 @@ describe('momentPlacement with place: context, result, pieces', () => {
     expect(p.pieces).toHaveLength(1);
     const q = p.pieces[0]!.rect;
     expect(q.h * p.scale).toBeCloseTo(0.1 * (960 - 2 * MOMENT_SAFE_MARGIN * p.scale), 6);
+  });
+});
+
+describe('place: result re-anchor, tall slot, board clamp, context drop, overrides', () => {
+  test('a moved / floor-grown focus keeps the default result at the table offset from the focus', () => {
+    for (const k of ['floating'] as const) for (const [w, h] of [[1280, 549], [1280, 960], [650, 632]] as const) {
+      const p = momentPlacement(k, w, h, { focus: { x: 0.5, y: 0.2, w: 0.1 } });
+      const t = MOMENT_ARRANGEMENTS[k][p.family];
+      const f = p.arrangement.focus!; const r = p.arrangement.result!;
+      expect(r.x - f.x).toBeCloseTo(t.result!.x - t.focus!.x, 6);
+      expect(r.y - (f.y + f.h)).toBeCloseTo(t.result!.y - (t.focus!.y + t.focus!.h), 6);
+      expect(r.w).toBe(t.result!.w);
+    }
+  });
+  test('the cursor learns the re-anchored result x (relative to the card), as on the table', () => {
+    clock.frame = 149;
+    const root = tree(full({
+      place: { focus: { x: 0.5, y: 0.2, w: 0.1 } }, cursor: { points: [{ x: 100, y: 60, at: 0.4, act: 'click' }] },
+    }));
+    const c = walk(root).find((n) => n.type === MomentCursor)!;
+    const t = MOMENT_ARRANGEMENTS.floating.fourThree;
+    expect(c.props.result).toEqual({ x: t.result!.x - t.focus!.x, w: t.result!.w });
+  });
+  test('tall: the focus SLOT is at least 45 % of the canvas height (the card still hugs inside it)', () => {
+    for (const [w, h] of [[720, 1080], [400, 600], [500, 1000]] as const) {
+      const p = momentPlacement('frame', w, h, { focus: { x: 0.1, y: 0.1, w: 0.8, h: 0.05 } });
+      expect(p.family).toBe('tall');
+      expect(p.arrangement.focus!.h * p.scale).toBeGreaterThanOrEqual(0.45 * h - 1e-6);
+    }
+  });
+  test('the focus stays inside the board when the canvas is not the board shape', () => {
+    for (const [w, h] of [[1280, 549], [1280, 960], [720, 1080], [650, 632], [1600, 600]] as const) {
+      for (const f of [{ x: 0, y: 0, w: 0.2 }, { x: 0.95, y: 0.95, w: 0.2 }, { x: 0.5, y: 0.5, w: 0.5, h: 0.9 }]) {
+        const p = momentPlacement('floating', w, h, { focus: f });
+        const r = p.arrangement.focus!; const b = p.arrangement.board;
+        expect(r.x).toBeGreaterThanOrEqual(-1e-6); expect(r.y).toBeGreaterThanOrEqual(-1e-6);
+        expect(r.x + r.w).toBeLessThanOrEqual(b.w + 1e-6); expect(r.y + r.h).toBeLessThanOrEqual(b.h + 1e-6);
+      }
+    }
+  });
+  test('context: null leaves no context box in the arrangement at all', () => {
+    const p = momentPlacement('floating', 1280, 960, { context: null });
+    expect('context' in p.arrangement).toBe(false);
+    expect(p.context).toBeNull();
+  });
+  test('a result rect override sets its x, w and h (y follows the card)', () => {
+    const p = momentPlacement('floating', 1280, 960, { result: { x: 0.1, y: 0.9, w: 0.3, h: 0.08 } });
+    const r = p.arrangement.result!; const m = MOMENT_SAFE_MARGIN * p.scale;
+    expect(r.w * p.scale).toBeCloseTo(0.3 * (1280 - 2 * m), 6);
+    expect(r.h * p.scale).toBeCloseTo(0.08 * (960 - 2 * m), 6);
+  });
+  test('a piece without h is half its width high', () => {
+    const p = momentPlacement('floating', 1280, 960, { pieces: [{ rect: { x: 0.1, y: 0.1, w: 0.2 }, node: () => null }] });
+    expect(p.pieces[0]!.rect.h).toBeCloseTo(p.pieces[0]!.rect.w / 2, 6);
+  });
+  test('the focus override applies on frame and phone, and prompt ignores place', () => {
+    for (const k of ['frame', 'phone'] as const) {
+      const p = momentPlacement(k, 1280, 720, { focus: { x: 0.5, y: 0.2, w: 0.1 } });
+      expect(p.arrangement.focus!.w * p.scale).toBeGreaterThanOrEqual(0.4 * 1280 - 1e-6);
+      expect(p.arrangement.badge).toBeDefined();
+    }
+    const root = tree({ ...full({ layout: 'prompt', prompt: { text: 'x' }, place: { context: null, pieces: [{ rect: { x: 0, y: 0, w: 0.1 }, node: tag('piece') }] } }) });
+    expect(walk(root).some((n) => n.type === 'i' && n.props.id === 'context')).toBe(true);
+    expect(walk(root).some((n) => n.type === 'i' && n.props.id === 'piece')).toBe(false);
+  });
+  test('a piece mid-entrance is partly visible in the tree', () => {
+    clock.frame = 25;
+    const root = tree(full({ place: { pieces: [{ rect: { x: 0, y: 0, w: 0.2, h: 0.1 }, node: tag('piece') }] } }));
+    const holder = walk(board(root)).find((n) => kids(n).some((k) => k.type === 'i' && k.props.id === 'piece'))!;
+    const o = style(holder).opacity as number;
+    expect(o).toBeGreaterThan(0); expect(o).toBeLessThan(1);
   });
 });
 

@@ -116,7 +116,8 @@ export function momentFamily(w: number, h: number): MomentFamily {
 }
 
 /** A placement in fractions (0-1) of the safe area: the canvas less `MOMENT_SAFE_MARGIN` (at the board's scale) on every
- *  side. `h` absent: the table's height for that card (a piece: half its width). */
+ *  side. `h` absent: the table's height for that card (a piece: half its width). On `place.result` only `x`, `w` and `h`
+ *  count: the result card's vertical position follows the focused card's real bottom edge, so its `y` is ignored. */
 export type MomentRect = { x: number; y: number; w: number; h?: number };
 /** An extra floating tile: its rect, what it draws (given its box in board px) and the clip share it enters at (default:
  *  the focused card's, `MOMENT_TIMING.focus[0]`). */
@@ -125,6 +126,8 @@ export type MomentPiece = { rect: MomentRect; node: (b: { w: number; h: number }
 export type MomentPlace = {
   focus?: MomentRect; context?: MomentRect | null; result?: MomentRect | null; pieces?: readonly MomentPiece[];
 };
+/** The arrangement `momentPlacement` returns: the table's shape, but with no `context` box when the context is dropped. */
+export type PlacedArrangement = Omit<MomentArrangement, 'context'> & { context?: Rect };
 export type PlacedPiece = { rect: Rect; node: MomentPiece['node']; enter?: number };
 
 /** The canvas floor for an overridden focus box: width share of the canvas (board, landscape, fourThree, square) or, on
@@ -151,15 +154,17 @@ export function momentPlacement(kind: MomentKind, w: number, h: number, place?: 
   let focus = table.focus;
   if (place.focus && table.focus) {
     const r = toBoard(place.focus, table.focus.h);
+    // Tall: the SLOT is >= 45 % of the canvas height; the card still hugs its content inside it (user ruling: no
+    // min-height on the card). The movement's content is what fills that share, not the template.
     if (family === 'tall') r.h = Math.max(r.h, (MOMENT_FLOOR_HEIGHT * h) / scale);
     else {
       const grown = Math.max(r.w, (MOMENT_FLOOR_WIDTH * w) / scale);
       r.x -= (grown - r.w) / 2; // grown about its centre
       r.w = grown;
     }
-    // inside the safe area
-    const minX = (m - offsetX) / scale; const maxX = (w - m - offsetX) / scale;
-    const minY = (m - offsetY) / scale; const maxY = (h - m - offsetY) / scale;
+    // inside the safe area AND the board (the offsets can exceed the margin when the canvas is not the board's shape)
+    const minX = Math.max(0, (m - offsetX) / scale); const maxX = Math.min(table.board.w, (w - m - offsetX) / scale);
+    const minY = Math.max(0, (m - offsetY) / scale); const maxY = Math.min(table.board.h, (h - m - offsetY) / scale);
     r.w = Math.min(r.w, maxX - minX); r.h = Math.min(r.h, maxY - minY);
     r.x = Math.min(Math.max(r.x, minX), maxX - r.w); r.y = Math.min(Math.max(r.y, minY), maxY - r.h);
     focus = r;
@@ -168,9 +173,15 @@ export function momentPlacement(kind: MomentKind, w: number, h: number, place?: 
   let result = table.result;
   if (place.result === null) result = undefined;
   else if (place.result && table.result) result = toBoard(place.result, table.result.h);
-  const arrangement: MomentArrangement = {
-    ...table, ...(focus ? { focus, badge: badgeOf(focus) } : {}), context: context ?? table.context,
-  };
+  else if (focus && table.focus && table.result && focus !== table.focus) {
+    // moved or floor-grown focus, default result: it keeps the table's offset from the focus (it hangs off the card)
+    result = {
+      ...table.result, x: focus.x + (table.result.x - table.focus.x),
+      y: focus.y + focus.h + (table.result.y - (table.focus.y + table.focus.h)),
+    };
+  }
+  const arrangement: PlacedArrangement = { ...table, ...(focus ? { focus, badge: badgeOf(focus) } : {}) };
+  if (context) arrangement.context = context; else delete arrangement.context;
   if (result) arrangement.result = result; else delete arrangement.result;
   const pieces = (place.pieces ?? []).map((p) => ({
     rect: toBoard(p.rect, (p.rect.w * sw) / scale / 2), node: p.node, ...(p.enter === undefined ? {} : { enter: p.enter }),
