@@ -5,18 +5,18 @@ small: false
 
 The feature highlight is **one contextual highlight element** — not necessarily a full
 pill card. Pick whichever form best fits the moment: a **prompt bar**, a **stat callout**, a
-**suggestion chip**, or a **generating indicator**. With a `movement:` it is the movement's moving
-part (`Large moment (floating)`) or carries the start or the verdict the frame does not already show
-(`frame`), never a copy of a frame row; what moves, its real
-`words:` and the canvas guardrails: `shared/movements.md`. Whatever form it takes, it is a **sibling
+**suggestion chip**, or a **generating indicator**. Whatever form it takes, it is a **sibling
 of the product frame at the `AbsoluteFill` root**, never a child. This is a hard rule — the
 frame has `overflow: 'hidden'` so children cannot escape it.
+<!-- omit: hybrid -->
+With a `movement:` what it holds is `demonstration-frame.md`'s highlight card; its anchor, the
+movement's large recipe (`shared/movements.md`), replaces the bottom-left default below.
+<!-- /omit -->
 
 **Default placement — bottom-left, intersecting the frame edge, popping OUTSIDE to the left.**
 Anchor the element so it straddles the frame's bottom-left corner: part of it overlaps the
 frame, part of it pops outside to the left (and slightly below the bottom edge). This is the
-default for every pattern in this file unless a specific pattern overrides it (a movement: the anchor its
-large recipe names in `shared/movements.md`). **Never place
+default for every pattern in this file unless a specific pattern overrides it. **Never place
 the highlight element on top of the frame's center** — center placement covers the product UI
 that's supposed to stay legible, and it reads as an accidental overlay rather than an
 intentional highlight.
