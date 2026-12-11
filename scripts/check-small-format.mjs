@@ -91,9 +91,9 @@
  *       its frontmatter: the scope `small: false` + `styles: [plain, opaque-embed]` (the only keys this script's
  *       `ruleScope()` and an agent-svc older than the `requires`/`replaces` keys read, so it never fails open), then
  *       `requires: [templates]` and the `replaces:` list agent-svc and the moderator read (each listed file exists).
- *       It stays at or under 25,500 bytes (it is inlined for the planner and for codegen), carries no hex but the
+ *       It stays at or under 29,500 bytes (it is inlined for the planner and for codegen), carries no hex but the
  *       boards' canvas colour, and the IONOS large planner sentence verbatim on a line of its own (the moderator
- *       requires and parses it). Its examples are the two boards only (765:6226, 765:6210; never an e2e brief),
+ *       requires and parses it; illustration movements: the `movement:` / `words:` fields sit before `labels:`). Its examples are the two boards only (765:6226, 765:6210; never an e2e brief),
  *       "result card" there names only the ResultCard piece (`the result card "<title>" / "<subtitle>"`, which the
  *       moderator's outcome check reads), and it maps each layout name to its `MomentLayout` prop.
  *       T12 F2: every quoted word in an example is a `<…>` slot, never sample content (the e2e planner copied the
@@ -740,12 +740,19 @@ const IONOS_LARGE_FRONTMATTER =
 // 24,000 -> 25,500 (Task 9k K1: a copy with no action is a show moment — the interaction paragraph, the table's show row,
 // no cursor, no button without the copy's verb, the plan sentence's claim, and a show-moment example; measured 24,649
 // bytes + 500, rounded up to the next 500).
-const IONOS_LARGE_MAX_BYTES = 25500;
+// 25,500 -> 29,500 (illustration movements, Task 7: the sentence's movement and words; a movement fills the four
+// families and picks one only with no routing cue; positions are defaults a movement overrides with `place`; the words
+// are real; the table draws a start state or an act moment; section 5's beats per movement beside the hybrid's kept
+// beats; pills and result titles may take the words; the AI example becomes a `write` and a `gather` example arranges with
+// `place`; the board examples name their movement and words; measured 28,802 bytes + 500, rounded up to the next 500).
+const IONOS_LARGE_MAX_BYTES = 29500;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';
+// Illustration movements (2026-12-11, Task 7): the sentence names the movement and its words before the labels (the
+// moderator's LARGE-FORMAT line asks for exactly this one when the skills carry `shared/movements.md`).
 const IONOS_LARGE_SENTENCE =
   'IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> over <context> [with <result>]; ' +
-  "the moment: <what acts> (AI|brand); labels: <the copy's words, or none>.";
+  'the moment: <what acts> (AI|brand); movement: <id>; words: "<a / b>"; labels: <the copy\'s words, or none>.';
 /** Each planner layout name and the `MomentLayout` prop it maps to. */
 const IONOS_LARGE_LAYOUTS = [
   ['floating elements', 'layout="floating"'], ['main frame', 'layout="frame"'],

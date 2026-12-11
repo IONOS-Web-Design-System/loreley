@@ -12,8 +12,9 @@ replaces: [uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rule
 IONOS low-fidelity illustrations with a side > 512px (not the stage, a device screen or a Figma
 reconstruction), plain or with a hybrid photo. No product frame or skeleton page: the brief's key
 moment on a few IONOS pieces, as on the designer boards.
-`MomentLayout` owns the arrangement per canvas shape, the canvas (navy #0B2A63, or nothing when
-transparent), the z-order and the cursor; you pick the layout and fill its slots.
+`MomentLayout` owns the canvas (navy #0B2A63, or nothing when transparent), the z-order, the
+entrances and the cursor, and a default arrangement per canvas shape; you pick the layout and fill
+its slots (a movement may rearrange them: `place`, section 3).
 
 ## 2. How the copy becomes the moment
 
@@ -22,6 +23,9 @@ Read the host's copy (`Context:`, `# heading`, body), shown beside the asset. Bo
 produced → the **focus**, the one card in front; where it happens or comes from → the **context**
 behind it; a finished outcome the body states → the **result**.
 Heading and Context give emphasis only.
+With the brief's `movement:` the moment is that movement's start → end (`shared/movements.md`) on
+these pieces; the layout test still picks the family, and a copy with no routing cue takes the
+family its IONOS large recipe (`shared/movements.md`) names first (else floating elements).
 
 Layout test:
 
@@ -56,6 +60,12 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 | phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150 | — |
 | prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, as one site layout | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
+These positions and sizes are defaults a movement may override: `place` (fractions of the safe
+area, `{ x, y, w, h? }`) takes `focus` (moved or wider; MomentLayout keeps it ≥ 40 % of the width,
+on a tall canvas its slot ≥ 45 % of the height), `context` (`null`: none), `result` (its `y` is
+ignored: it hangs off the card) and `pieces` (extra cards, `[{ rect, node: (b) => …, enter? }]`: `gather`'s
+items, `connect`'s second service); at most three surfaces; prompt takes none.
+
 - The window's only child is ONE layout from `./uds/ionos/siteLayouts`, by the brief's kind of site
   or app; no wrapper, padding or rows of your own:
 
@@ -73,8 +83,8 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
   product: floating elements, the photo the context card.
 
   Headings and key labels are words (a name, a headline, two or three items, in the brief's
-  language), the rest bars; placeholders are neutral grey (colour only from real photos and the
-  brand's controls and accents).
+  language), and so are the brief's `words:` (≤ ~4 text rows per card), the rest bars; placeholders
+  are neutral grey (colour only from real photos and the brand's controls and accents).
 - Margins: content keeps its container's inset (`FocusCard` 20, a window 12); only the layouts'
   full-width content runs edge to edge (`Bleed`).
 - `FocusCard` (padding 20, gap 12) fits its content: it grows to hold its head row and one block,
@@ -83,7 +93,9 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
   - a head row, 36px high: a 36px `var(--surface-subtle)` disc with the initials or a filled icon,
     the name (15px, 600, `var(--text-base)`) over one line (11px, `var(--text-subtle)`), each one
     line with an ellipsis; a status the copy states is the one `StatusPill` (`size="s"`) at its end;
-  - then ONE block: `InlineAiThinking focused={false} compact width={b.w - 40}` (AI work), or a chat
+  - then ONE block: the movement's moving part (its IONOS large recipe; `AiTextLines` from
+    `./uds/ionos/parts`), or `InlineAiThinking focused={false} compact width={b.w - 40}` (AI work;
+    with a `movement:` only a `write`'s start), or a chat
     (`ChatBubble`s, `maxWidth={b.w - 40}`: `from="self"` the person, `from="ai"` the AI's reply,
     last), or a brand moment's ONE interaction (below), or a `KitProgress` (`./kit`) for a progress
     with no action; never hand-built.
@@ -100,7 +112,8 @@ The interaction is the one the copy's action names (an action no row fits: a pre
 the copy's verb as written); pieces from `./uds/ionos/interactions`, `Kit*` from `./kit`,
 `IllustrationButton` from its own file. The cursor clicks the control unless the row says more. A
 copy that names no action the reader performs is a show moment (the first row): never a button, a
-cursor or a verb the copy does not say.
+cursor or a verb the copy does not say. With a `movement:` the table draws only its start state (the
+press that starts a `write`, a typed query) or an `act` moment; its cue words no longer pick the moment.
 
 | Interaction | The copy's action | Pieces |
 |---|---|---|
@@ -146,11 +159,13 @@ The root is the composition setup's `data-brand` wrapper and `ThemeProvider`, ho
 
 ```tsx
 import { Easing, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-// MomentLayout, FocusCard, SubContentCard, InlineAiThinking, StatusPill, ResultCard: './uds/ionos/<Name>'
+// MomentLayout, FocusCard, SubContentCard, InlineAiThinking, StatusPill, ResultCard: './uds/ionos/<Name>'; AiTextLines: './uds/ionos/parts'
+// `write`: thinking lines start it, its first line types, AiTextLines follow (a hybrid: thinking lines only)
 const frame = useCurrentFrame();
 const { durationInFrames: d } = useVideoConfig();
 const fade = interpolate(frame, [0.45 * d, 0.6 * d], [0, 1],
   { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+const typed = Array.from(texts.draft ?? '').slice(0, Math.max(0, Math.floor((frame - 0.45 * d) / 2))).join('');
 <MomentLayout layout="floating" transparent={transparent}
   context={(b) => <SubContentCard tone="light" width={b.w}><IconRow /></SubContentCard>}
   focus={(b) => (
@@ -159,7 +174,8 @@ const fade = interpolate(frame, [0.45 * d, 0.6 * d], [0, 1],
         <div style={{ opacity: fade, transform: `translateY(${6 * (1 - fade)}px)` }}>
           <StatusPill tone="success" size="s" label={texts.status} />
         </div>) : undefined} />
-      <InlineAiThinking focused={false} compact width={b.w - 40} />
+      {frame < 0.45 * d ? <InlineAiThinking focused={false} compact width={b.w - 40} /> : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15 }}>{typed}<AiTextLines width={b.w - 40} from={0.55} /></div>)}
     </FocusCard>
   )}
   result={(b) => <ResultCard title={texts.resultTitle ?? ''} subtitle={texts.resultSubtitle} maxWidth={b.w} />}
@@ -235,22 +251,57 @@ const shown = interpolate(frame, [0.25 * d, 0.4 * d], [0, 1],
   marker="none" />
 ```
 
+A movement's own arrangement (`gather`): no context card; two item cards converge into the rows.
+
+```tsx
+// + ListRows: './uds/ionos/interactions'
+const { durationInFrames: d } = useVideoConfig();
+const t = interpolate(useCurrentFrame(), [0.3 * d, 0.55 * d], [0, 1],
+  { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+const items = [texts.itemA ?? '', texts.itemB ?? ''];
+const item = (i: number) => () => (
+  <div style={{ opacity: 1 - t, transform: `translateX(${(i ? -120 : 120) * t}px)` }}>
+    <SubContentCard tone="light"><HeadRow name={items[i] ?? ''} line="" /></SubContentCard>
+  </div>);
+<MomentLayout layout="floating" transparent={transparent} context={() => null}
+  place={{ context: null, focus: { x: 0.28, y: 0.15, w: 0.45 },
+    pieces: [{ rect: { x: 0, y: 0.1, w: 0.26 }, node: item(0) }, { rect: { x: 0.74, y: 0.55, w: 0.26 }, node: item(1) }] }}
+  focus={(b) => (
+    <FocusCard ai={false} width={b.w} height={b.h}>
+      <HeadRow name={texts.overview ?? ''} line={texts.detail ?? ''} />
+      <ListRows rows={items.slice(0, Math.round(2 * t)).map((title) => ({ title, line: '' }))} />
+    </FocusCard>
+  )}
+  marker="none" />
+```
+
 ## 5. Motion
 
-`MomentLayout` runs every entrance (the focused card lands 10–25 %, the result card 60–70 %; prompt:
-the pill types, then the site builds) and the Hold from 70 %; here it replaces the shared motion
-rule's beats. Inside the focused card only the moment moves: the AI pieces on their own clocks
-(`InlineAiThinking` writes on 25–45 %, an AI `ChatBubble` thinks, then streams its reply 45–60 %;
-pass no `shimmer` or `start`), the controls on the cursor (below). A `StatusPill` that is the
-moment's outcome fades in through a wrapping `div` (opacity, ≤ 6px rise, entrance curve): an AI
-moment's at 45–60 %, a claim's at 25–40 %, a brand interaction's over ~8 frames from the action
-point's `since`, never before the action (a set value or a check shows at `done`). A
-looping render: `loop` on `MomentLayout` (it fades the board out at the end).
+`MomentLayout` runs every entrance (the focused card lands 10–25 %, `place` pieces with it or from
+their `enter`, the result card 60–70 %; prompt: the pill types, then the site builds) and the Hold
+from 70 %; here it replaces the shared motion rule's beats. Only the moment moves:
+
+- With the brief's `movement:`, beats per movement on that clock (its IONOS large recipe): its start
+  is in place as the focused card lands (a press that starts it: the cursor's action, ~0.4); it plays
+  30–60 %, each step on the entrance curve (`interpolate`): words type (~2 frames a character), rows
+  narrow or lift, checks tick 5–8 frames apart, cards converge, the figure counts up; `answer`'s AI
+  `ChatBubble` thinks and streams by itself. On AI the moving part carries the AI styling; thinking
+  lines only start a `write` or `answer`, never the whole moment. No CSS animation, entrance, loop or
+  exit of your own.
+- No `movement:` (a hybrid): the AI pieces on their own clocks (`InlineAiThinking` writes on
+  25–45 %, an AI `ChatBubble` thinks, then streams its reply 45–60 %; pass no `shimmer` or `start`),
+  the controls on the cursor (below); nothing else animates: no entrance, loop, transform or CSS
+  animation of your own.
+
+A `StatusPill` that is the moment's outcome fades in through a wrapping `div` (opacity, ≤ 6px rise,
+entrance curve): an AI moment's at 45–60 %, a claim's at 25–40 %, a brand interaction's over ~8
+frames from the action point's `since`, never before the action (a set value or a check shows at
+`done`). A looping render: `loop` on `MomentLayout` (it fades the board out at the end).
 
 The cursor: a brand interaction (or a focused AI button) has exactly one, `MomentLayout`'s
 `cursor={{ points }}`, plus `src: staticFile('cursor.png')` only when `cursor.png` is listed (else the
-template's arrow); an AI block, a chat, a show moment and the prompt layout have none. One cursor, one interaction
-(its row's clicks):
+template's arrow); an AI block, a chat, a show moment and the prompt layout have none. A movement has
+one only for an `act` moment or the press that starts it. One cursor, one interaction (its row's clicks):
 
 - `points`: each target's centre in the focused card's px from the props block's metrics (a row's top
   plus half its height; the block starts at y 68 under the head row; a `down` point may lie outside
@@ -270,14 +321,13 @@ template's arrow); an AI block, a chat, a show moment and the prompt layout have
   the clear space right of the rows, `{ x: b.w - 36, y: <the last row's centre + 10> }`, so the tip
   never covers a label; without it the template drifts it off the control.
 
-Nothing else animates: no entrance, loop, transform or CSS animation of your own.
-
 ## 6. Labels
 
-Claims, counts, statuses and outcome phrases are only the copy's own words, verbatim: the
-`StatusPill` label, the result card's title and subtitle (the body's outcome phrase, split at its
-natural break), a site or product the copy names. A pill only when the copy states that status word
-or phrase (`pill={texts.status ? … : undefined}`); never a participle made from its verb ("leitet
+Claims, counts, statuses and outcome phrases are only the copy's own words, verbatim, or the brief's
+`words:` (a movement's done word, reason, verdict or figure): the `StatusPill` label, the result
+card's title and subtitle (the body's outcome phrase, split at its natural break), a site or product
+the copy names. A pill only when the copy or the `words:` state that status word or phrase
+(`pill={texts.status ? … : undefined}`); never a participle made from its verb ("leitet
 weiter" is no "Weitergeleitet"): with no status in the copy the outcome is the control's own new
 state (switch on, field filled, row open, headline changed), never a pill. The result title is the
 count phrase alone (count, noun, participle as written; no prefix like "Heute:"), ≤ 26 characters,
@@ -285,8 +335,8 @@ else the shortest verbatim count phrase. A button's label is the copy's verb as 
 form: no synonym, participle or status), quoted in the sentence; no verb in the copy, no button (a
 show moment). In the
 focused card and the window plausible sample content may fill what the copy implies: a contact's
-name and address, a chat (section 3's), a file name, a site's name, headline and items (a shop's
-prices, a dashboard's figures), option values, rows and menu items, the prompt's request (the copy's example when it quotes one); a subline or option value is
+name (from the brief's `words:`, never your own) and address, a chat (section 3's), a file name, a
+site's name, headline and items (a shop's prices, a dashboard's figures), option values, rows and menu items, the prompt's request (the copy's example when it quotes one); a subline or option value is
 never a status. Never, in the focused card, a price, count or claim the copy does not state, the
 heading or the body sentence.
 
@@ -331,7 +381,7 @@ heading or the body sentence.
 The planner's `illustrationBrief.feature` opens with exactly this sentence, then a short motion beat:
 
 ```
-IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> over <context> [with <result>]; the moment: <what acts> (AI|brand); labels: <the copy's words, or none>.
+IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> over <context> [with <result>]; the moment: <what acts> (AI|brand); movement: <id>; words: "<a / b>"; labels: <the copy's words, or none>.
 ```
 
 - Layout: the section 2 test. Codegen maps it: floating elements → `layout="floating"`, main
@@ -341,12 +391,15 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
   window (a plain `AppWindow`, no `layout`), as its section 3 layout; or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
 - `<what acts>`: AI work as the AI block or bubble; a brand moment as section 3's interaction and the
   control's quoted label: the cursor presses the "<the copy's verb>" button, picks "<an option>" in
-  the select box; a show moment as the claim card showing "<the copy's claim>".
+  the select box; a show moment as the claim card showing "<the copy's claim>"; a movement as its
+  start → end.
+- `movement:`, `words:`: only when the LARGE-FORMAT line asks (never a hybrid): the movement
+  (`shared/movements.md`) and its real words, ` / `-separated, names from the plan's SAMPLE NAMES.
 - `labels`: section 6's verbatim words (a button's verb, a show moment's claim); sample content is not
   a label.
 
-Examples (the boards): each `<…>` is a slot this brief's copy fills; sample names are invented fresh for each brief,
-never taken from an example.
+Examples (the boards): each `<…>` is a slot this brief's copy fills; sample names come from the plan's
+SAMPLE NAMES, never from an example.
 
-- **765:6226** (an AI mail assistant with a count) → IONOS large moment (floating elements): the "<a sender's name>" mail card with the "<the copy's status>" pill, an AI block and the ai-badge over a light inbox card with the result card "<the copy's count phrase>" / "<its second clause>"; the moment: the AI block writes on, then the count lands below it (AI); labels: <the copy's status>, <the copy's count phrase>, <its second clause>.
-- **765:6210** (an AI chat on a café's website) → IONOS large moment (main frame): the "<the café's name>" chat card with the visitor's bubble "<a short question>", the AI reply "<a one-line answer>" and the ai-badge over the browser window <the café's domain> as a website with the café's photo; the moment: the AI bubble thinks, then streams its reply (AI); labels: none.
+- **765:6226** (an AI mail assistant with a count) → IONOS large moment (floating elements): the "<a sender's name>" mail card with the "<the copy's status>" pill, an AI block and the ai-badge over a light inbox card with the result card "<the copy's count phrase>" / "<its second clause>"; the moment: the AI block starts the draft, its first line types, then the count lands below it (AI); movement: write; words: "<the draft's first words>"; labels: <the copy's status>, <the copy's count phrase>, <its second clause>.
+- **765:6210** (an AI chat on a café's website) → IONOS large moment (main frame): the "<the café's name>" chat card with the visitor's bubble "<a short question>", the AI reply "<a one-line answer>" and the ai-badge over the browser window <the café's domain> as a website with the café's photo; the moment: the AI bubble thinks, then streams its reply (AI); movement: answer; words: "<the question / the reply's first words>"; labels: none.

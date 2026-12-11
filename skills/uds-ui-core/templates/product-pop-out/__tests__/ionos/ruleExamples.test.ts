@@ -105,6 +105,14 @@ describe('the large rule\'s TSX examples typecheck against the templates (fix wa
     }
   });
 
+  // Illustration movements (Task 7): a movement may rearrange the board (MomentLayout's `place`, skills Task 4); at least one
+  // example shows it, with a dropped context card and extra pieces, so codegen copies a typechecked arrangement.
+  it('a movement example arranges the board with `place` (no context card, extra pieces)', () => {
+    const placed = blocks.filter((b) => /\bplace=\{\{/.test(b));
+    expect(placed.length).toBeGreaterThanOrEqual(1);
+    expect(placed.some((b) => /context: null/.test(b) && /pieces: \[/.test(b))).toBe(true);
+  });
+
   it('every example typechecks under the workspace options', () => {
     expect(typecheck(files)).toEqual([]);
   }, 120_000);
