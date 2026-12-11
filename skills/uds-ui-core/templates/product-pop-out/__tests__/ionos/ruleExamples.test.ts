@@ -308,8 +308,11 @@ describe('Task 9k rulings in the rule', () => {
     expect(s3).toContain("The interaction is the one the copy's action names (an action no row fits: a press, labelled with the copy's verb as written);");
     // Illustration movements (Task 7 fix round 1, review Important 1): K1's guarantees hold for every copy with no action;
     // the claim card is the show moment only without a movement (precedence 4: a pure claim plays the movement it implies)
-    expect(s3).toContain('A copy that names no action the reader performs never gets a button, a cursor or a verb the copy does not say: with no `movement:` it is a show moment (the first row); with one, it plays the movement its claim implies (section 2).');
-    expect(flat).toContain("With a `movement:` no claim card: the movement its claim implies plays on that object, the claim its end state's pill (`protect`'s verdict, `grow`'s figure).");
+    // Task 10: the movement half sits in an `omit: hybrid` block of its own (a hybrid's codegen never reads it); the marker
+    // lines between are dropped by every reader
+    const read = s3.replace(/ ?<!-- \/?omit[^>]*--> ?/g, ' ');
+    expect(read).toContain('A copy that names no action the reader performs never gets a button, a cursor or a verb the copy does not say: with no `movement:` it is a show moment (the first row). With a `movement:` such a copy plays the movement its claim implies (section 2)');
+    expect(flat.replace(/ ?<!-- \/?omit[^>]*--> ?/g, ' ')).toContain("With a `movement:` no claim card: the movement its claim implies plays on that object, the claim its end state's pill (`protect`'s verdict, `grow`'s figure).");
     expect(flat).not.toContain('none fits: a press');
   });
   it('K1: the table\'s first row is the show moment: the claim card, the claim verbatim on the l pill, no cursor', () => {

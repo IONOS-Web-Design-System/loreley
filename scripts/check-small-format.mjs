@@ -625,6 +625,12 @@ const IONOS_MOTION_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format-motion.md
 // Final review I1b (2026-12-11): small-format.md 13,500 → 15,000 (measured 14,066 + 500 = 14,566, rounded up to the next
 // 500): section 4's "Key moment by movement" table, one row per key-moment movement keyed by its id (focus size and
 // centre, the context card's role, the floating piece), in the proportions table's shares-of-432 form. Motion rule unchanged.
+// Illustration movements, Task 10 (2026-12-11): the cut is per reader, not in the files — `<!-- omit: … -->` blocks and
+// agent-svc's per-movement slice (`check-movement-slices.mjs`) — so the files' bytes barely move: small-format.md 14,066 →
+// 14,081 (its sibling sentence and no-cue line out, its marker lines in), small-format-motion.md 8,498 → 8,498 (its press
+// without `act`'s row, the hybrid's interaction beat inlined). Measured + 500 lands in the same buckets: both caps stay.
+// What codegen and the planner read went down: the composed-size ceilings (agent-svc) and the planner sizes (the Task 10
+// report).
 const IONOS_BUDGETS = [[IONOS_RULE, 15000], [IONOS_MOTION_RULE, 8500]];
 for (const [file, max] of IONOS_BUDGETS) {
   if (!existsSync(file)) continue;
@@ -751,6 +757,10 @@ const IONOS_LARGE_FRONTMATTER =
 // 29,500 -> 30,000 (Task 7 fix round 1: with a movement a pure claim plays its movement, no claim card (section 2's claim
 // bullet, section 3's show sentence, section 10); the AI board types only the brief's words, by 60 %, else thinking lines;
 // the gather pieces take their box; measured 29,272 bytes + 500, rounded up to the next 500).
+// Task 10 (2026-12-11): 29,391 → 29,763 bytes (the `omit:` marker lines, the gather example's `### \`gather\`` heading;
+// the no-cue family line and the AI clause out). It fits 30,000; measured + 500 (30,263) would raise it, so it stays — the
+// bytes each reader gets went down (codegen: a movement's slice, a hybrid none of the movement text; the planner: none of
+// sections 4 and 5).
 const IONOS_LARGE_MAX_BYTES = 30000;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';
@@ -829,6 +839,10 @@ if (!existsSync(IONOS_LARGE_RULE)) {
 const MOVEMENTS_RULE = join(WIREFRAME_RULES, 'shared', 'movements.md');
 const MOVEMENTS_FRONTMATTER = '---\nstyles: [plain]\nstage: false\n---';
 // The controller's cap (Task 2); the rule aims at ≤ 10,000 so later wording keeps headroom.
+// Task 10 (2026-12-11): 11,163 → 11,313 chars (the Stills table split from the Movements table, the Recipes' `*every
+// movement*` row, the `omit:` marker lines; the Siblings section out). Same bucket: 12,000 stays. Each reader gets less:
+// codegen one movement's rows and one class's recipe cell (~3k), the planner no stills, words contract, guardrails or
+// recipes (~2.8k).
 const MOVEMENTS_MAX_CHARS = 12000;
 /** The twelve movement ids, final (user 2026-12-11), in this order. */
 const MOVEMENT_IDS = ['answer', 'find', 'write', 'set-up', 'spot', 'suggest', 'connect', 'gather', 'build', 'protect', 'grow', 'act'];
@@ -877,8 +891,11 @@ if (!existsSync(MOVEMENTS_RULE)) {
     fail('l', `${rel(MOVEMENTS_RULE)}:${text.slice(0, m.index).split('\n').length} carries hex ${m[0]} (a shared rule reaches every brand)`);
   }
   const wantCells = MOVEMENT_IDS.map((id) => `\`${id}\``);
-  for (const heading of ['Movements', 'Recipes']) {
-    const cells = tableCells(text, heading);
+  // Task 10: the Stills table (the end state per movement, codegen only) is keyed the same way; the Recipes table opens
+  // with one `*every movement*` row (each class's reading of its column), which agent-svc keeps for every movement.
+  for (const heading of ['Movements', 'Stills', 'Recipes']) {
+    const all = tableCells(text, heading);
+    const cells = heading === 'Recipes' && all?.[0] === '*every movement*' ? all.slice(1) : all;
     if (cells === null) fail('l', `${rel(MOVEMENTS_RULE)} lacks the heading "## ${heading}"`);
     else if (JSON.stringify(cells) !== JSON.stringify(wantCells)) {
       fail('l', `${rel(MOVEMENTS_RULE)}'s "## ${heading}" table's first column is ${JSON.stringify(cells)}, not the twelve movement ids, backticked, in order ${JSON.stringify(wantCells)}`);

@@ -1,17 +1,21 @@
 # Skills guards that need nothing but node and this repo. The other scripts/check-*.mjs guards read sibling
-# checkouts (image-svc, uds-moderator) and are run by hand; this one is self-contained, so it runs on every skills
-# change. scripts/check-codegen-omit.mjs: every <!-- codegen:omit --> block is well formed (agent-svc keeps a
-# malformed block's whole file in the codegen prompt, so a typo here silently undoes the context diet).
+# checkouts (image-svc, uds-moderator) and are run by hand; these are self-contained, so they run on every skills
+# change. scripts/check-codegen-omit.mjs: every <!-- codegen:omit --> and <!-- omit: … --> block is well formed (agent-svc
+# and the moderator keep a malformed block's whole file, so a typo here silently undoes the context diet).
+# scripts/check-movement-slices.mjs (illustration movements, Task 10): the per-movement tables and sections agent-svc cuts
+# by the brief's movement and class, and the ones the moderator reads for its planner line, keep the shape they read.
 name: skills-guards
 on:
   # The workflow's own path is in the filter so an edit to it re-runs it; workflow_dispatch runs it on demand.
   push:
     paths:
+      - 'scripts/check-movement-slices.mjs'
       - 'skills/**'
       - 'scripts/check-codegen-omit.mjs'
       - '.github/workflows/skills-guards.yml'
   pull_request:
     paths:
+      - 'scripts/check-movement-slices.mjs'
       - 'skills/**'
       - 'scripts/check-codegen-omit.mjs'
       - '.github/workflows/skills-guards.yml'
@@ -27,3 +31,12 @@ jobs:
       # The guard's own fixtures first: a guard that cannot fail is not a guard.
       - run: node scripts/check-codegen-omit.mjs --self-test
       - run: node scripts/check-codegen-omit.mjs --verbose
+  movement-slices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-movement-slices.mjs --self-test
+      - run: node scripts/check-movement-slices.mjs
