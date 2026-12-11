@@ -14,7 +14,7 @@ reconstruction), plain or with a hybrid photo. No product frame or skeleton page
 moment on a few IONOS pieces, as on the designer boards.
 `MomentLayout` owns the canvas (navy #0B2A63, or nothing when transparent), the z-order, the
 entrances and the cursor, and a default arrangement per canvas shape; you pick the layout and fill
-its slots (a movement may rearrange them: `place`, section 3).
+its slots (a movement rearranges them: `movement`, `place`, section 3).
 
 ## 2. How the copy becomes the moment
 
@@ -62,11 +62,12 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 | phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150 | — |
 | prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, as one site layout | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
-These positions and sizes are defaults a movement may override: `place` (fractions of the safe
-area, `{ x, y, w, h? }`) takes `focus` (moved or wider; MomentLayout keeps it ≥ 40 % of the width,
-on a tall canvas its slot ≥ 45 % of the height), `context` (`null`: none), `result` (its `y` is
-ignored: it hangs off the card) and `pieces` (extra cards, `[{ rect, node: (b) => …, enter? }]`: `gather`'s
-items, `connect`'s second service); at most three surfaces; prompt takes none.
+These positions and sizes are defaults: on floating elements pass the brief's `movement:` as
+`movement` (MomentLayout arranges the slots for it; its IONOS large recipe says what each holds).
+`place` (fractions of the safe area, `{ x, y, w, h? }`) overrides a slot: `focus` (moved or wider;
+MomentLayout keeps it ≥ 40 % of the width, on a tall canvas its slot ≥ 45 % of the height),
+`context` (`null`: none), `result` (its `y` is ignored: it hangs off the card) and `pieces` (extra
+cards, `[{ rect, node: (b) => …, enter? }]`: `gather`'s items); at most three surfaces; prompt takes none.
 
 - The window's only child is ONE layout from `./uds/ionos/siteLayouts`, by the brief's kind of site
   or app; no wrapper, padding or rows of your own:
@@ -257,7 +258,7 @@ const shown = interpolate(frame, [0.25 * d, 0.4 * d], [0, 1],
   marker="none" />
 ```
 
-A movement's own arrangement (`gather`): no context card; two item cards converge into the rows.
+A movement's arrangement (`gather`): `movement` puts the overview card right, no context card; two item cards converge into its rows.
 
 ```tsx
 // + ListRows: './uds/ionos/interactions'
@@ -266,12 +267,11 @@ const t = interpolate(useCurrentFrame(), [0.3 * d, 0.55 * d], [0, 1],
   { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 const items = [texts.itemA ?? '', texts.itemB ?? ''];
 const item = (i: number) => (b: { w: number }) => (
-  <div style={{ opacity: 1 - t, transform: `translateX(${(i ? -120 : 120) * t}px)` }}>
+  <div style={{ opacity: 1 - t, transform: `translateX(${(i ? 140 : 180) * t}px)` }}>
     <SubContentCard tone="light" width={b.w}><div style={{ fontSize: 15, fontWeight: 600 }}>{items[i]}</div></SubContentCard>
   </div>);
-<MomentLayout layout="floating" transparent={transparent} context={() => null}
-  place={{ context: null, focus: { x: 0.28, y: 0.15, w: 0.45 },
-    pieces: [{ rect: { x: 0, y: 0.1, w: 0.26 }, node: item(0) }, { rect: { x: 0.74, y: 0.55, w: 0.26 }, node: item(1) }] }}
+<MomentLayout layout="floating" movement="gather" transparent={transparent} context={() => null}
+  place={{ pieces: [{ rect: { x: 0.02, y: 0.12, w: 0.3 }, node: item(0) }, { rect: { x: 0.08, y: 0.58, w: 0.3 }, node: item(1) }] }}
   focus={(b) => (
     <FocusCard ai={false} width={b.w} height={b.h}>
       <HeadRow name={texts.overview ?? ''} line={texts.detail ?? ''} />
