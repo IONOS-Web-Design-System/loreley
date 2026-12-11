@@ -631,7 +631,10 @@ const IONOS_MOTION_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format-motion.md
 // without `act`'s row, the hybrid's interaction beat inlined). Measured + 500 lands in the same buckets: both caps stay.
 // What codegen and the planner read went down: the composed-size ceilings (agent-svc) and the planner sizes (the Task 10
 // report).
-const IONOS_BUDGETS = [[IONOS_RULE, 15000], [IONOS_MOTION_RULE, 8500]];
+// Task 10 fix round 1 (2026-12-11): small-format.md gains the key-moment table's `connect`, `gather` row (14,157 B, the same
+// bucket); small-format-motion.md's section 5 intro splits its hybrid-neutral beat from the movement's sentences, which go
+// in an `omit: hybrid` block (8,549 B): 8,500 -> 9,500 (measured + 500, rounded up to the next 500).
+const IONOS_BUDGETS = [[IONOS_RULE, 15000], [IONOS_MOTION_RULE, 9500]];
 for (const [file, max] of IONOS_BUDGETS) {
   if (!existsSync(file)) continue;
   const bytes = Buffer.byteLength(readFileSync(file, 'utf8'), 'utf8');

@@ -51,10 +51,13 @@ its parent `scale(1.3 * p)`, p 1 → 0.92 → 1. It never leaves: its tip rests 
 
 ## 5. Beats per movement
 
-Shares of the duration `D`; each beat's start is a constant in `T`. The family enters, then the
-movement (`shared/movements.md`: start → end, its IONOS small recipe) plays as the moment, 40–60%;
-hold. One started by a press: the cursor's press first (section 4, `T.press` 40%), then its
-moment 45–60%. In icon story a movement adds no piece: its beats (`connect`: its dot).
+Shares of the duration `D`; each beat's start is a constant in `T`. The family enters, then its
+moment plays, 40–60%; hold.
+<!-- omit: hybrid -->
+The moment is the movement's (`shared/movements.md`: start → end, its IONOS small recipe). One
+started by a press: the cursor's press first (section 4, `T.press` 40%), then its moment 45–60%. In
+icon story a movement adds no piece: its beats (`connect`: its dot).
+<!-- /omit -->
 
 | Family | Entrances |
 |---|---|

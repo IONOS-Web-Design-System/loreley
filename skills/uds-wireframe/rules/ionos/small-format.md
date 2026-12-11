@@ -52,6 +52,7 @@ Key moment by movement (the brief's `movement:`; it replaces the key moment's pr
 | `set-up` | 52% × 58% (225 × 251), 46% / 52% | none | the done word's `StatusPill` on the card's top-right corner |
 | `spot` | the lifted row, 66% × 22% (285 × 95), 58% / 70% | the list, 70% × 58% (302 × 251), top-left 8% / 8% | — |
 | `suggest` | 56% × 34% (242 × 147), 62% / 70% | the current item, 66% wide (285), top-left 8% / 10% | — |
+| `connect`, `gather` | the key moment above | the key moment above | — |
 | `build` | 66% × 48% (285 × 207), 54% / 62% | none | the request or picked chip, a pill 48% wide (207), top-left 10% / 12% |
 | `protect` | 60% × 36% (259 × 156), 50% / 44% | none | the verdict `StatusPill` with its shield, centred under the card (50% / 76%) |
 | `grow` | 72% × 36% (311 × 156), 50% / 56% | none | — |

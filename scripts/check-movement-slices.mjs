@@ -2,7 +2,8 @@
 /**
  * Guard — the per-movement text agent-svc and the moderator cut by the movement id still has the shape they read.
  *
- * WHY. Illustration movements, Task 10: agent-svc (`src/agents/movementSlice.ts`) inlines, of every `uds-wireframe` rule,
+ * WHY. Illustration movements, Task 10: agent-svc (`src/agents/movementSlice.ts`) inlines, of the `uds-wireframe` skill
+ * only (its SKILL.md and rules: the one skill that carries movement text; every other inlined skill is read unsliced),
  * only the brief's movement's row of each table whose header starts `| Movement |` (and of the Recipes table only this
  * render's class column), and only the brief's `### \`<id>\`` section; the moderator (`src/plan/movements.ts`) reads the
  * IONOS families from the Recipes and the context-free key moments from `ionos/small-format.md`'s "Key moment by
@@ -16,7 +17,9 @@
  *   2. Every `| Movement |` table under `skills/uds-wireframe/rules/` parses: a separator row; every row the header's width;
  *      every first cell one or more backticked known ids (a table with class columns may open with one
  *      `*every movement*` row); an id at most once per table.
- *   3. The movements rule's Movements, Stills and Recipes tables have one row for each of the twelve ids.
+ *   3. Every `| Movement |` table (the movements rule's Movements, Stills and Recipes, and every class rule's) has a row for
+ *      each of the twelve ids: agent-svc keeps a table that has no row for the brief's movement WHOLE and warns (fix
+ *      round 1: the IONOS small key-moment table had none for `connect`, `gather`).
  *   4. The Recipes header is `Movement` and exactly the four class columns agent-svc picks from (RECIPE_COLUMNS).
  *   5. Every IONOS small recipe cell opens with an IONOS small family (the moderator states it in the planner line).
  *   6. `rules/ionos/small-format.md`'s key-moment table has a `Context card` column with at least one `none`.
@@ -85,6 +88,12 @@ export function checkTable(rows, ids) {
     byRow.push({ ids: rowIds, cells: cs });
   });
   return { problems, header, byRow, seen };
+}
+
+/** Rules 2 and 3 for a table: it parses, and every id has a row. */
+export function checkCoverage(rows, ids) {
+  const r = checkTable(rows, ids);
+  return [...r.problems, ...(r.seen ? ids.filter((id) => !r.seen.has(id)).map((id) => `no row for \`${id}\``) : [])];
 }
 
 /** The section `## <heading>`'s text (to the next `## `), or null. */
@@ -166,6 +175,8 @@ const SELF_TEST = [
   ['rule 2: no separator', () => checkMovementsRule(DOC({ stills: STILLS().replace('|---|---|\n', '') })).problems.length, 1],
   ['rule 2: an every-movement row in a table without class columns', () => checkMovementsRule(DOC({ stills: STILLS().replace('|---|---|\n', `|---|---|\n| ${EVERY} | s |\n`) })).problems.length, 1],
   ['rule 3: a missing row', () => checkMovementsRule(DOC({ stills: STILLS(['answer', 'find']) })).problems.length, 1],
+  ['rule 3: a class rule\'s table missing a row', () => checkCoverage(KEY().split('\n'), IDS).length, 1],
+  ['rule 3: a class rule\'s table with every id (several in one row)', () => checkCoverage(`${KEY()}`.replace('| `write` |', '| `write`, `find` |').split('\n'), IDS).length, 0],
   ['rule 4: a renamed class column', () => checkMovementsRule(DOC({ recipes: RECIPES(undefined, ['IONOS small', 'IONOS large', 'Other, small', 'Other brands, large']) })).problems.length, 1],
   ['rule 5: an IONOS small cell with no family', () => checkMovementsRule(DOC({ recipes: RECIPES((i) => (i === 'write' ? 'the draft types' : `key moment: ${i}`)) })).problems.length, 1],
   ['rule 6: a key-moment table', () => checkKeyMoment(KEY(), IDS).length, 0],
@@ -208,7 +219,7 @@ for (const f of walk(RULES, [])) {
   for (const t of movementTables(text)) {
     tables += 1;
     if (f === MOVEMENTS_RULE) continue; // checked above, section by section
-    for (const p of checkTable(t.rows, mv.ids).problems) problems.push(`${SHOWN(f)}:${t.line}: ${p}`);
+    for (const p of checkCoverage(t.rows, mv.ids)) problems.push(`${SHOWN(f)}:${t.line}: ${p}`);
   }
   for (const p of checkSections(text, mv.ids)) problems.push(`${SHOWN(f)}: ${p}`);
 }
