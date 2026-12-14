@@ -41,7 +41,7 @@ Per-brand fonts/markets: see `rules/shared-brand-overview.md` (authoritative) an
 
 1. **`rules/ionos-identity-principles.md`** (IONOS only) — IONOS's brand philosophy: purposeful colour, the IONOS Blue anchor, restraint. Read it first for an IONOS asset; it does not apply to the other brands.
 2. **Brand-specific rule files** — Navigate via the table above for colors and typography.
-3. **IONOS and STRATO visual language**: read **`rules/ionos-strato-visual-language.md`** before any IONOS or STRATO design, prototype or product UI. It sets the platform theme (`comfortable` for e-commerce, `compact` otherwise), the app background, which surfaces containers may use, and that container layers are told apart by background colour, never borders and preferably not shadows.
+3. **IONOS and STRATO visual language**: read **`references/visual-language-ionos-strato.md`** before any IONOS or STRATO design, prototype or product UI.
 4. **AI feature color language**: read the active brand's file when building any AI affordance.
    - ionos: **`rules/ionos-ai-features.md`** (blue→magenta gradient, AI tokens, Button `ai` concept).
    - strato: **`rules/strato-ai-features.md`** (blue→cyan gradient with white label text, dark-blue text-gradient for secondary AI actions, yellow→orange thinking state). AI CTAs and AI icon actions come from the UDS kit (`KitButton concept="ai"`, `KitIconButton ai`); the hex values are for shapes you draw yourself.

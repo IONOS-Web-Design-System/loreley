@@ -8,7 +8,7 @@
 // Takes the skill's "Critical Rules" and "Theme Variants" sections word for word and drops
 // only the pointers to the skill's rules/ files, which do not exist in a design system.
 // Then adds the IONOS and STRATO visual language from
-// skills/uds-style-guide/rules/ionos-strato-visual-language.md, word for word.
+// skills/uds-style-guide/references/visual-language-ionos-strato.md, word for word.
 // Exits 1 if a section is missing or a rules/ pointer survives, so a change to the skill
 // that this script does not understand is caught instead of shipped.
 
@@ -60,20 +60,23 @@ function stripPointers(text) {
 }
 
 // The IONOS and STRATO visual language, from the style guide, word for word.
-// Its codegen:omit markers and title go; its ## sections become ### under this page's heading.
-const visualPath = join(pluginRoot, 'skills', 'uds-style-guide', 'rules', 'ionos-strato-visual-language.md');
+// Its title goes (and any codegen:omit marker lines); its ## sections become ### under this page's heading.
+// It lives under references/, not rules/, on purpose: uds-moderator's planner, agent-svc and image-svc read a skill's
+// SKILL.md and rules/ only, and this rule is for designs, prototypes and product UI, never a pipeline prompt
+// (scripts/design-system-release.test.mjs checks it).
+const visualPath = join(pluginRoot, 'skills', 'uds-style-guide', 'references', 'visual-language-ionos-strato.md');
 let visual;
 try {
   visual = readFileSync(visualPath, 'utf8');
 } catch {
-  fail('skills/uds-style-guide/rules/ionos-strato-visual-language.md not found');
+  fail('skills/uds-style-guide/references/visual-language-ionos-strato.md not found');
 }
 visual = visual
   .replace(/^<!-- \/?codegen:omit -->\n/gm, '')
   .replace(/^# .*\n+/, '')
   .replace(/^## /gm, '### ')
   .trim();
-if (!/^### /m.test(visual)) fail('ionos-strato-visual-language.md has no sections');
+if (!/^### /m.test(visual)) fail('visual-language-ionos-strato.md has no sections');
 
 const critical = stripPointers(section("Critical Rules")).trim();
 const themes = stripPointers(section("Theme Variants")).trim();

@@ -51,7 +51,7 @@ With no mode: if the organization already has a system with `uds-release.json`, 
 
 Every UDS system carries the plugin's usage rules, so anything built from it follows the same rules as code built with `uds-usage-best-practices`. The page is generated from the **installed plugin**, never taken from a release, so an older release still gets today's rules.
 
-1. Run `node <this skill's folder>/scripts/usage-page.mjs > <staging>/usage-best-practices.md`. It copies the usage skill's Critical Rules and Theme Variants word for word, dropping only the pointers to its `rules/` files, and adds the IONOS and STRATO visual language from `uds-style-guide` (`rules/ionos-strato-visual-language.md`) word for word. To change those rules, edit those files, never the page. If the script exits with an error, stop and report it.
+1. Run `node <this skill's folder>/scripts/usage-page.mjs > <staging>/usage-best-practices.md`. It copies the usage skill's Critical Rules and Theme Variants word for word, dropping only the pointers to its `rules/` files, and adds the IONOS and STRATO visual language from `uds-style-guide` (`references/visual-language-ionos-strato.md`) word for word. To change those rules, edit those files, never the page. If the script exits with an error, stop and report it.
 2. Send it at `project/usage-best-practices.md`. A re-run replaces it whole; edits made on the page are not kept.
 
 ### 3b. The README lines this plugin manages
