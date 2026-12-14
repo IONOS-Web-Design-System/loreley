@@ -28,6 +28,7 @@ import { momentFocusBand } from '../../ionos/MomentLayout';
 import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES, momentPlacement } from '../../ionos/momentGeometry';
 import { fits, textWidth } from '../../ionos/textFit';
 import { walk, type StyledEl } from './helpers';
+import { chromiumAvailable, layoutInChromium } from './chromium';
 
 // Fix wave W10 (ledger 18): the IONOS large rule's ```tsx examples are the most-copied code in three repos (codegen copies
 // them, agent-svc and the moderator quote their names), so they must typecheck against the shipped templates under the
@@ -623,4 +624,53 @@ describe('Task 15: set-up opens on the input the copy names', () => {
     expect(fits(textWidth(values[0]!, 13, 600), room(0.46 * 448))).toBe(false);
     expect(fits(textWidth('www.zahnarztpraxis-dr-wagner-koeln.de/abc', 13, 600), room(momentPlacement('floating', 1280, 549, undefined, 'set-up').arrangement.focus!.w))).toBe(false);
   });
+});
+
+// Task 17 fix round 1 (review I1 + controller ruling): the rule's gather example as codegen copies it, laid out by Chromium
+// (gated, chromium.ts) on the four wide and slim canvases at frames from the items' entrance to the rest: no visible item
+// (its opacity above 0) ever crosses the head row's box (disc, title, meta: [data-head-row]); every item starts inside the
+// canvas's safe area; at the rest the items are gone and the card is centred. On 720x1280 "Visitenkarten" covered "Alle
+// Kontakte" before the fix.
+describe.skipIf(!chromiumAvailable())('gather\'s example in Chromium: its items never cross the head row (CHROME_HEADLESS_SHELL, OVERPASS_DIR)', () => {
+  const blocks = ruleExamples(readFileSync(RULE, 'utf8'));
+  const at = blocks.findIndex((b) => b.includes('movement="gather"'));
+  const TEXTS = { overview: 'Alle Kontakte', detail: 'eine Übersicht', itemA: 'Outlook', itemB: 'Visitenkarten' };
+  type Box = { x: number; y: number; w: number; h: number };
+  const MEASURE = `const r=(e)=>{const b=e.getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height}};`
+    + `const items=[...document.querySelectorAll('div')].filter((d)=>d.style.zIndex==='6').map((d)=>{const k=d.firstElementChild;`
+    + `return{box:r(k),opacity:Number(getComputedStyle(d).opacity)*Number(getComputedStyle(k).opacity)}});`
+    + `let card=document.querySelector('[data-head-row]');while(card&&card.style.zIndex!=='2')card=card.parentElement;`
+    + `return{head:r(document.querySelector('[data-head-row]')),items,card:card?r(card):null};`;
+  const hits = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  it.each([[1280, 549], [1600, 640], [720, 1280], [600, 1200]] as const)('%ix%i', async (w, h) => {
+    expect(at).toBeGreaterThanOrEqual(0);
+    const Example = await runExample(wrapExample(blocks[at]!, at));
+    Object.assign(clock, { width: w, height: h, durationInFrames: 150 });
+    const scale = momentPlacement('floating', w, h, undefined, 'gather').scale;
+    const m = 16 * scale;
+    let visible = 0;
+    for (const frame of [15, 22, 30, 37, 45, 50, 55, 60, 65, 70, 75, 80, 85, 97, 110, 149]) {
+      clock.frame = frame;
+      const o = layoutInChromium<{ head: Box; items: Array<{ box: Box; opacity: number }>; card: Box | null }>(
+        renderToStaticMarkup(createElement(Example, { texts: TEXTS })), MEASURE);
+      expect(o.items, `frame ${frame}`).toHaveLength(2);
+      for (const [i, it] of o.items.entries()) {
+        if (it.opacity <= 0.01) continue;
+        visible += 1;
+        expect(hits(it.box, o.head), `frame ${frame}: item ${i} over the head row`).toBe(false);
+        if (frame === 45) { // t = 0: where the items start (their entrance done)
+          expect(it.box.x, `frame ${frame} item ${i}`).toBeGreaterThanOrEqual(m - 0.5);
+          expect(it.box.y).toBeGreaterThanOrEqual(m - 0.5);
+          expect(it.box.x + it.box.w).toBeLessThanOrEqual(w - m + 0.5);
+          expect(it.box.y + it.box.h).toBeLessThanOrEqual(h - m + 0.5);
+        }
+      }
+      if (frame >= 0.7 * 150) {
+        expect(o.items.every((it) => it.opacity <= 0.01), `frame ${frame}: the items gone at the rest`).toBe(true);
+        expect(Math.abs(o.card!.x - (w - o.card!.x - o.card!.w)), `frame ${frame}: the card centred`).toBeLessThanOrEqual(0.02 * w);
+        expect(Math.abs(o.card!.y - (h - o.card!.y - o.card!.h)), `frame ${frame}: the card centred`).toBeLessThanOrEqual(0.02 * h);
+      }
+    }
+    expect(visible).toBeGreaterThanOrEqual(16); // not vacuous: both items seen over several frames
+  }, 300_000);
 });

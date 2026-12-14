@@ -287,9 +287,12 @@ export function MomentLayout({
   // height (or without it when none is drawn) and the stacked context card's (their widths are the stack's, so the
   // estimates hold)
   const firstContextH = first.stack ? contextNodeHeight(context(box(first.stack.context))) : undefined;
+  // fix round 1 (I1): gather's items start below the lowest the head row reaches, its pill's own line included
+  const firstFocus = first.centred && focus && first.arrangement.focus ? first.arrangement.focus : undefined;
+  const firstHead = firstFocus && focus && first.pieces.length ? headRowShift(focus(box(firstFocus)), firstFocus.w) : 0;
   const { arrangement: a, context: contextRect, pieces, scale, offsetX, offsetY, stack } = first.centred
     ? momentPlacement(...placeArgs, {
-      result: firstResultNode ? firstResultH : 0, badge: !!(marker === 'badge' && badgeSrc),
+      result: firstResultNode ? firstResultH : 0, badge: !!(marker === 'badge' && badgeSrc), head: firstHead,
       ...(firstContextH === undefined ? {} : { context: firstContextH }),
     })
     : first;

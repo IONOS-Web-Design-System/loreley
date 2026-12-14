@@ -227,6 +227,8 @@ export const MOMENT_MOVEMENT_PLACE: Record<MomentMovement, MomentPreset | null> 
  *   badge stays on the board) and stays as wide as that allows — 262, or 236 for spot's, suggest's and protect's compact
  *   cards (a narrower card ellipsized protect's "Änderung geprüft" in the render proof) — and movements differ in the
  *   peek (90 / 116) and the context's width (221–300, spot's list).
+ * - gather (fix round 1): its items converge into the card and fade by its rest, so its group is the card (and its
+ *   result card); they start around it (`itemsAround`); its slim card is 262 like the stacks', so they start left of it.
  * - A result card under a stacked card starts 28 px inside its left edge (wide: clear of the context's edge under it;
  *   48 under a context peeking out below the card) or 30 px out (slim, as the approved tall board), never past the
  *   card's right edge; grow's hangs off to the right.
@@ -277,7 +279,7 @@ export const MOMENT_MOVEMENT_STACK: Record<StackedMovement, Record<'board' | 'ta
   },
   gather: {
     board: { focus: [270, 182], context: null, result: [0, 270] },
-    tall: { focus: [326, 320], context: null, result: [0, 272] },
+    tall: { focus: [262, 320], context: null, result: [0, 262] },
   },
   build: {
     board: { focus: [336, 147], context: [211, 92], at: 'upper', by: 60, result: [28, 270] },
@@ -349,6 +351,23 @@ const RESULT_OVERLAP_MAX = 20;
  *  it. A result card under a card with a context beside it starts at least this far inside the card's left edge. */
 const STACK_MIN_SLOT = 2 * 20 + 36 + 12 + 24;
 const STACK_RESULT_X = MOMENT_STACK_UNDER + 8;
+/** `FocusCard`'s padding and `HeadRow`'s height (board px; the template's, tested equal). */
+const CARD_PAD = 20;
+const HEAD_ROW = 36;
+/** Task 17 fix round 1: a converging item's box (`place.pieces` without its own `h`) on a wide or slim canvas — an item
+ *  card: `SubContentCard`'s padding and one line — and the gap between items and below the head row. */
+export const MOMENT_PIECE_H = 64;
+const PIECE_GAP = 8;
+/**
+ * Task 17 fix round 1 (controller ruling on I1): the lowest the focused card's head row (disc, title, meta) can reach, board
+ * px: the card hugs its content and grows about its slot's centre, so the head row sits lowest on the smallest card — its
+ * head row alone (and its pill's own line, `headShift`). Anything below it never covers the head row's words, however the
+ * card grows. MomentLayout's `focus` box `f`.
+ */
+export function momentHeadLowest(f: Rect, headShift = 0): number {
+  const smallest = 2 * CARD_PAD + HEAD_ROW + headShift;
+  return f.y + f.h / 2 - smallest / 2 + CARD_PAD + HEAD_ROW + headShift;
+}
 const union = (rs: readonly Rect[]): Rect => {
   const x = Math.min(...rs.map((r) => r.x)); const y = Math.min(...rs.map((r) => r.y));
   return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y };
@@ -356,13 +375,38 @@ const union = (rs: readonly Rect[]): Rect => {
 const shift = (r: Rect, dx: number, dy: number): Rect => ({ ...r, x: r.x + dx, y: r.y + dy });
 
 /**
+ * Task 17 fix round 1 (controller ruling on I1: on 720x1280 gather's "Visitenkarten" covered "Alle Kontakte"): converging
+ * items start around the card, inside the safe area and below the lowest its head row can reach (`momentHeadLowest`), so
+ * an item sliding into the card's rows (gather's example moves each right, `translateX`) never crosses the head row's
+ * words in any frame. Their order, widths and horizontal offsets are the composition's; the column of them ends
+ * `MOMENT_STACK_UNDER` inside the card's left edge (or at the safe area's left edge); they are `PIECE_GAP` apart, closer
+ * (overlapping, the later one on top) where the safe area's height is short (wide: about 54 px of 64).
+ */
+function itemsAround(items: readonly MomentPiece[], f: Rect, safe: Rect, headShift: number): Array<{ rect: Rect; q: MomentPiece }> {
+  if (!items.length) return [];
+  const boxes = items.map((q) => ({ q, x: q.rect.x * safe.w, y: q.rect.y * safe.h, w: Math.min(q.rect.w * safe.w, safe.w), h: q.rect.h === undefined ? MOMENT_PIECE_H : q.rect.h * safe.h }));
+  const order = [...boxes].sort((a, b) => a.y - b.y);
+  const left = Math.min(...boxes.map((b) => b.x));
+  const span = Math.max(...boxes.map((b) => b.x - left + b.w));
+  const x0 = clampTo(f.x + MOMENT_STACK_UNDER - span, safe.x, safe.x + safe.w - span);
+  const top = momentHeadLowest(f, headShift) + PIECE_GAP;
+  const bottom = safe.y + safe.h;
+  const tallest = Math.max(...boxes.map((b) => b.h));
+  const step = order.length > 1 ? Math.max(0, Math.min(tallest + PIECE_GAP, (bottom - top - order[order.length - 1]!.h) / (order.length - 1))) : 0;
+  return boxes.map((b) => {
+    const y = Math.min(top + order.indexOf(b) * step, bottom - b.h);
+    return { rect: { x: x0 + b.x - left, y, w: b.w, h: b.h }, q: b.q };
+  });
+}
+
+/**
  * Task 17 (spec Addendum C): a movement on a wide or slim canvas — ONE group (the focused card, its stacked context, its
- * result card, `place.pieces`), centred on the board. Sizes are the movement's stack (`MOMENT_MOVEMENT_STACK`) in board px,
+ * result card), centred on the board; gather's converging items start around it (`itemsAround`, fix round 1). Sizes are the movement's stack (`MOMENT_MOVEMENT_STACK`) in board px,
  * so every canvas of the family shows the same group, scaled; `place` fractions (pieces, a result) are of the board's safe
  * area. The focus floor still holds (wide: ≥ 40 % of the canvas width; slim: its slot ≥ 45 % of the height). The slot's
  * height is cut, about its centre, to the band the badge (unless `drawn.badge` is false), the result card (`drawn.result`:
  * its drawn height, 0 when none is drawn; default the table's) and the context's reach leave, so the card hugs its
- * content centred on it; a group whose height its `pieces` decide is nudged into that band instead. `drawn.context`: the
+ * content centred on it; a group whose height cannot clear the band is nudged into it instead. `drawn.context`: the
  * context card's drawn height (`contextNodeHeight`; default the stack's nominal one).
  */
 function stackPlacement(
@@ -398,23 +442,17 @@ function stackPlacement(
   const resultOf = (fh: number): Rect => ({ x: ownResult.x, y: fh + hang, w: Math.min(ownResult.w, safe.w), h: tr.h });
   const withResult = place?.result !== null && rh > 0;
   const fh0 = Math.max(own.focus[1], floorH);
-  // `pieces` (gather's items) where the composition put them, relative to the card; a group taller or wider than the
-  // safe area pulls them toward the card by the excess (the composition's fractions are a wide canvas's)
-  const pieces = (place?.pieces ?? []).map((q) => {
+  // `pieces` (gather's items). Fix round 1 (controller ruling on I1): they converge into the card and fade by its rest, so
+  // the group centred is what rests (the card, its result card); they start AROUND the card, placed after it
+  // (`itemsAround`). Beside a context (no movement draws both) they stay where the composition put them, in the group.
+  const around = !ctx;
+  const fixed = around ? [] : (place?.pieces ?? []).map((q) => {
     const pw = q.rect.w * safe.w;
     return { rect: { x: safe.x + q.rect.x * safe.w - fx, y: safe.y + q.rect.y * safe.h - fy, w: pw, h: q.rect.h === undefined ? pw / 2 : q.rect.h * safe.h }, q };
   });
-  const own0 = union([{ x: 0, y: 0, w: fw, h: fh0 }, ...(withResult ? [{ ...resultOf(fh0), h: rh }] : [])]);
-  const all0 = union([own0, ...pieces.map((p) => p.rect)]);
-  const pull = { x: Math.max(0, all0.w - safe.w), y: Math.max(0, all0.h - safe.h) };
-  for (const p of pieces) {
-    const toward = (v: number, lo: number, hi: number, by: number) => (v < lo ? Math.min(v + by, lo) : v > hi ? Math.max(v - by, hi) : v);
-    p.rect.x = toward(p.rect.x, own0.x, own0.x + own0.w - p.rect.w, pull.x);
-    p.rect.y = toward(p.rect.y, own0.y, own0.y + own0.h - p.rect.h, pull.y);
-  }
   const groupOf = (fh: number): Rect => union([
     { x: 0, y: 0, w: fw, h: fh }, ...(contextOf(fh) ? [contextOf(fh)!] : []),
-    ...(withResult ? [{ ...resultOf(fh), h: rh }] : []), ...pieces.map((p) => p.rect),
+    ...(withResult ? [{ ...resultOf(fh), h: rh }] : []), ...fixed.map((p) => p.rect),
   ]);
   /** The band the card's slot must lie in (board px: its top's least, its bottom's most): the board less its margin, the
    *  badge above it (unless `drawn.badge` is false), the drawn result card's hang and the stacked context's reach. */
@@ -442,7 +480,7 @@ function stackPlacement(
   }
   const g = groupOf(fh);
   const dx = (bw - g.w) / 2 - g.x;
-  // centred; a group the slot cannot clear the band in (pieces deciding its height) is nudged into it instead
+  // centred; a group the slot cannot clear the band in is nudged into it instead
   const band = bandOf(fh);
   const centredY = (bh - g.h) / 2 - g.y;
   const dy = centredY < band.top ? Math.min(band.top, band.bottom - fh)
@@ -453,18 +491,20 @@ function stackPlacement(
   const arrangement: PlacedArrangement = { ...table, focus, badge: badgeOf(focus) };
   if (context) arrangement.context = context; else delete arrangement.context;
   if (place?.result === null) delete arrangement.result; else arrangement.result = shift(resultOf(fh), dx, dy);
-  const placedPieces: PlacedPiece[] = pieces.map(({ rect, q }) => ({ rect: shift(rect, dx, dy), node: q.node, ...(q.enter === undefined ? {} : { enter: q.enter }) }));
+  const pieces = around ? itemsAround(place?.pieces ?? [], focus, safe, drawn?.head ?? 0) : fixed.map(({ rect, q }) => ({ rect: shift(rect, dx, dy), q }));
+  const placedPieces: PlacedPiece[] = pieces.map(({ rect, q }) => ({ rect, node: q.node, ...(q.enter === undefined ? {} : { enter: q.enter }) }));
   const stack: MomentStackPin | undefined = context && at ? { at, context } : undefined;
   return { family, arrangement, context, pieces: placedPieces, scale, offsetX, offsetY, stack, centred: true };
 }
 
+/** What MomentLayout draws of a centred group (Task 17): the result card's height (0: none), the stacked context card's
+ *  height, whether the badge is drawn, the focused card's head-row pill line (`headRowShift`: its pill on its own line).
+ *  Absent: the table's result, the stack's nominal context, the badge, no pill line. */
+export type MomentDrawn = { result?: number; context?: number; badge?: boolean; head?: number };
 /** `movement` (final review I1a): the movement's default arrangement (`momentMovementPlace`) under `place`. Task 17: on
  *  the board and tall families a movement (not `act`) on floating elements is placed as one centred group
  *  (`stackPlacement`) unless `place` gives the focus or the context a box of its own; `drawn` (`MomentDrawn`) says what
  *  MomentLayout draws there, so the group it draws is the one centred. */
-/** What MomentLayout draws of a centred group (Task 17): the result card's height (0: none), the stacked context card's
- *  height, whether the badge is drawn. Absent: the table's result, the stack's nominal context, the badge. */
-export type MomentDrawn = { result?: number; context?: number; badge?: boolean };
 export function momentPlacement(kind: MomentKind, w: number, h: number, place?: MomentPlace, movement?: MomentMovement, drawn?: MomentDrawn) {
   const family = momentFamily(w, h);
   const table = MOMENT_ARRANGEMENTS[kind][family];

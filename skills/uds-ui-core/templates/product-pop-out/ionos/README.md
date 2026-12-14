@@ -255,8 +255,8 @@ px) on every canvas shape (`momentClearance.test.ts`; Task 12 fix round 1, after
 cue).
 Wide and slim canvases (Task 17, spec Addendum C 2026-12-14: the user saw the movement presets push the cards to the
 1280×549 canvas's opposite edges): on the `board` (≥ 1.9 : 1) and `tall` families a movement (not `act`) on floating
-elements is ONE centred group — the focused card, its context card partly stacked behind it, its result card (and
-gather's `place.pieces`) — whose box is centred on the board, so the sides stay empty; 16:9, 4:3 and square keep the
+elements is ONE centred group — the focused card, its context card partly stacked behind it, its result card — whose
+box is centred on the board, so the sides stay empty; 16:9, 4:3 and square keep the
 presets, and the approved boards (no movement, `act`), frame, phone and prompt are unchanged. Each movement's stack
 (`MOMENT_MOVEMENT_STACK`, board px, the same on every canvas of the family) says where its context peeks out, always away
 from the badge: wide, beside the card's left edge (`upper` / `middle` / `lower`, its right edge `MOMENT_STACK_UNDER` (20,
@@ -267,7 +267,13 @@ MomentLayout pins the stacked context to the focused card's REAL box (inside the
 the edge its side rides (`momentStackReach`; the band keeps that room), and centres with the drawn heights
 (`resultNodeHeight`, `contextNodeHeight`), so the stack and the centring hold for any card height
 (`momentStack.test.ts`, with Chromium's own layout of the real markup). A composition's own `place.focus` or
-`place.context` box turns the stack off (today's placement).
+`place.context` box turns the stack off (today's placement). Gather's items (`place.pieces`) converge into the card and
+fade by the rest, so they are not in the centred group (fix round 1, controller ruling on review I1): they start around
+the card (`itemsAround`: the composition's order, widths and horizontal offsets; the column's right edge 20 px inside the
+card's left edge; `MOMENT_PIECE_H` high), inside the safe area and below the lowest the head row can reach
+(`momentHeadLowest`: the card grows about its slot's centre, so its head row sits lowest on a card of its head row alone,
+plus its pill's own line, which MomentLayout passes), so an item sliding right into the rows never crosses the head row's
+words in any frame (`momentStack.test.ts`; Chromium's layout of the rule's gather example in `ruleExamples.test.ts`).
 `FocusCard` is the boards' focused card: white, radius 16, padding 20, the AI glow (or the float shadow), the slot's
 width, its height hugging its content up to its `height`, or inside MomentLayout up to the band (`FocusLimit`); it clips
 only what is taller.

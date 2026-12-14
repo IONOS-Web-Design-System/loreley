@@ -29,12 +29,13 @@ import { svgData as phone } from '@ionos-web-design-system/icon/system/filled-ph
 import { MomentLayout, momentFocusBand } from '../../ionos/MomentLayout';
 import {
   MOMENT_ARRANGEMENTS, MOMENT_FLOOR_HEIGHT, MOMENT_FLOOR_WIDTH, MOMENT_GLOW_MARGIN, MOMENT_MOVEMENTS, MOMENT_MOVEMENT_PLACE,
-  MOMENT_SAFE_MARGIN, MOMENT_STACK_PEEK, MOMENT_STACK_UNDER, momentFamily, momentPlacement, type MomentKind,
-  type MomentMovement, type MomentPlace, type Rect,
+  MOMENT_PIECE_H, MOMENT_SAFE_MARGIN, MOMENT_STACK_PEEK, MOMENT_STACK_UNDER, momentFamily, momentHeadLowest, momentPlacement,
+  type MomentKind, type MomentMovement, type MomentPlace, type Rect,
 } from '../../ionos/momentGeometry';
+import { MOMENT_REST_FROM } from '../../ionos/MomentLayout';
 import { CONTEXT_CUE_BOX, SubContentCard, contextNodeHeight } from '../../ionos/SubContentCard';
-import { FocusCard } from '../../ionos/FocusCard';
-import { HeadRow } from '../../ionos/HeadRow';
+import { FOCUS_PADDING, FocusCard } from '../../ionos/FocusCard';
+import { HEAD_PILL_LINE, HEAD_ROW_HEIGHT, HeadRow } from '../../ionos/HeadRow';
 import { ResultCard, resultCardHeight } from '../../ionos/ResultCard';
 import { ListRows } from '../../ionos/interactions';
 import { walk, type StyledEl } from './helpers';
@@ -70,9 +71,9 @@ const union = (rs: Rect[]): Rect => {
 };
 type Placed = ReturnType<typeof momentPlacement>;
 const onCanvas = (p: Placed, r: Rect): Rect => ({ x: p.offsetX + r.x * p.scale, y: p.offsetY + r.y * p.scale, w: r.w * p.scale, h: r.h * p.scale });
-/** The group the brief centres: context ∪ focus ∪ result ∪ pieces (the badge is not counted). */
-const groupOf = (p: Placed): Rect => union([p.arrangement.focus!, p.context, p.arrangement.result, ...p.pieces.map((q) => q.rect)]
-  .filter((r): r is Rect => !!r));
+/** The group the brief centres: what rests — context ∪ focus ∪ result (the badge is not counted; fix round 1, controller
+ *  ruling on I1: gather's items fade by the rest, so they are not in it). */
+const groupOf = (p: Placed): Rect => union([p.arrangement.focus!, p.context, p.arrangement.result].filter((r): r is Rect => !!r));
 const cueOf = (c: Rect): Rect => ({ x: c.x + CONTEXT_CUE_BOX.x, y: c.y + CONTEXT_CUE_BOX.y, w: CONTEXT_CUE_BOX.w, h: CONTEXT_CUE_BOX.h });
 const badgeSweep = (f: Rect): Rect => grown({ x: f.x + f.w - 20, y: f.y - 20, w: 40, h: f.h / 2 + 40 }, M);
 
@@ -148,7 +149,8 @@ describe('movements still differ (each keeps its own peek corner, offset and car
     const f = p.arrangement.focus!; const c = p.context; const r = p.arrangement.result;
     return c
       ? { ctx: 1, peekX: f.x - c.x, peekY: f.y - c.y, cw: c.w, ch: c.h, fw: f.w }
-      : { ctx: 0, fw: f.w, fc: f.x + f.w / 2 - p.arrangement.board.w / 2, rx: r ? r.x - f.x : 0 };
+      // (gather's items, converging in from the left, are part of its clip: two more cards on screen)
+      : { ctx: 0, fw: f.w, fc: f.x + f.w / 2 - p.arrangement.board.w / 2, rx: r ? r.x - f.x : 0, items: p.pieces.length * 24 };
   };
   const STEP = 24; // board px: ~46 canvas px on 1280×549, ~43 on 720×1280
   test.each(STACKED)('on %ix%i every pair differs by at least 24 board px somewhere, or in having a context', (w, h) => {
@@ -215,6 +217,69 @@ describe('what stays as it was', () => {
       expect(own.stack).toBeUndefined();
       expect(own.context!.x).toBeGreaterThan(own.arrangement.focus!.x);
     }
+  });
+});
+
+// Fix round 1 (review I1 + controller ruling): gather's items converge into the card and fade by its rest. On a wide or
+// slim canvas the group centred is what rests (the card, its result); the items start around the card, inside the safe
+// area, and never cover the head row's words (disc, title, meta) in any frame — on 720x1280 "Visitenkarten" covered
+// "Alle Kontakte". Geometry here (every card height the card may hug, every frame of the rule example's motion); Chromium's
+// layout of the rule example itself is in ruleExamples.test.ts.
+describe('gather on wide and slim canvases: the card centred, the items around it, never over its head row', () => {
+  // the rule example's motion: t runs 0 → 1 over [from, to] of the clip, each item fades (1 − t) and moves right by its dx · t
+  const motion = /interpolate\(useCurrentFrame\(\), \[([\d.]+) \* d, ([\d.]+) \* d\]/.exec(gatherExample);
+  const dx = /translateX\(\$\{\(i \? (\d+) : (\d+)\) \* t\}px\)/.exec(gatherExample);
+  test('the example: its items fade out (1 − t) by 55 %, before the rest (70 %), each moving right 180 / 140 px', () => {
+    expect(gatherExample).toContain('opacity: 1 - t');
+    expect([Number(motion![1]), Number(motion![2])]).toEqual([0.3, 0.55]);
+    expect(Number(motion![2])).toBeLessThan(MOMENT_REST_FROM);
+    expect([Number(dx![2]), Number(dx![1])]).toEqual([180, 140]);
+    // the template's head-row metrics momentHeadLowest reads
+    expect([FOCUS_PADDING, HEAD_ROW_HEIGHT]).toEqual([20, 36]);
+  });
+  describe.each(STACKED)('%ix%i', (w, h) => {
+    const p = placed('gather', w, h);
+    const f = p.arrangement.focus!;
+    it('(a) what rests — the card and its result card — is centred to 2 % on both axes', () => {
+      const g = onCanvas(p, union([f, p.arrangement.result!]));
+      expect(Math.abs(g.x - (w - g.x - g.w))).toBeLessThanOrEqual(0.02 * w);
+      expect(Math.abs(g.y - (h - g.y - g.h))).toBeLessThanOrEqual(0.02 * h);
+    });
+    it('(b) every item starts inside the safe area, beside the card\'s left edge, in the composition\'s order', () => {
+      expect(p.pieces).toHaveLength(2);
+      const m = MOMENT_SAFE_MARGIN * p.scale;
+      for (const { rect } of p.pieces) {
+        const k = onCanvas(p, rect);
+        expect(k.x).toBeGreaterThanOrEqual(m - E); expect(k.x + k.w).toBeLessThanOrEqual(w - m + E);
+        expect(k.y).toBeGreaterThanOrEqual(m - E); expect(k.y + k.h).toBeLessThanOrEqual(h - m + E);
+        expect(rect.h).toBe(MOMENT_PIECE_H);
+        expect(rect.x).toBeLessThan(f.x); // it starts out left of the card and converges in
+      }
+      expect(p.pieces[0]!.rect.y).toBeLessThan(p.pieces[1]!.rect.y);
+    });
+    it('(c) no item ever crosses the head row\'s words: any card height the card may hug, any frame of the motion', () => {
+      const band = momentFocusBand(p.arrangement, { badge: GATHER_BADGE, result: false });
+      const centre = f.y + f.h / 2;
+      let checked = 0;
+      for (const pill of [0, HEAD_PILL_LINE]) {
+        const items = pill ? momentPlacement('floating', w, h, GATHER, 'gather', { badge: GATHER_BADGE, head: pill }).pieces : p.pieces;
+        for (let H = 2 * FOCUS_PADDING + HEAD_ROW_HEIGHT + pill; H <= band.bottom - band.top; H += 2) {
+          const top = Math.max(band.top, Math.min(centre - H / 2, band.bottom - H)); // centred on the slot, inside the band
+          const words = { x: f.x + FOCUS_PADDING, y: top + FOCUS_PADDING, w: f.w - 2 * FOCUS_PADDING, h: HEAD_ROW_HEIGHT + pill };
+          for (let t = 0; t < 1; t += 0.05) for (const [i, { rect }] of items.entries()) {
+            const moved = { ...rect, x: rect.x + [Number(dx![2]), Number(dx![1])][i]! * t };
+            expect(hits(moved, words), `item ${i} card ${H} t ${t.toFixed(2)} pill ${pill}`).toBe(false);
+            checked += 1;
+          }
+        }
+      }
+      expect(checked).toBeGreaterThan(400);
+      // not vacuous: the first item sits right under the lowest head row (its gap); 10 px higher would cross it
+      expect(p.pieces[0]!.rect.y - momentHeadLowest(f)).toBeCloseTo(8, 6);
+      const higher = { ...p.pieces[0]!.rect, y: p.pieces[0]!.rect.y - 10, x: p.pieces[0]!.rect.x + 180 * 0.5 };
+      const smallest = 2 * FOCUS_PADDING + HEAD_ROW_HEIGHT;
+      expect(hits(higher, { x: f.x + 20, y: centre - smallest / 2 + 20, w: f.w - 40, h: 36 })).toBe(true);
+    });
   });
 });
 
