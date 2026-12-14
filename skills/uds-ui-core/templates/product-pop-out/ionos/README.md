@@ -253,6 +253,21 @@ other layouts) the row is static. The movement presets (`MOMENT_MOVEMENT_PLACE`)
 focused card's badge, and the row's cue (`CONTEXT_CUE_BOX`) clear of the card's glow, by `MOMENT_GLOW_MARGIN` (24 board
 px) on every canvas shape (`momentClearance.test.ts`; Task 12 fix round 1, after the e2e `write` run's badge sat on the
 cue).
+Wide and slim canvases (Task 17, spec Addendum C 2026-12-14: the user saw the movement presets push the cards to the
+1280×549 canvas's opposite edges): on the `board` (≥ 1.9 : 1) and `tall` families a movement (not `act`) on floating
+elements is ONE centred group — the focused card, its context card partly stacked behind it, its result card (and
+gather's `place.pieces`) — whose box is centred on the board, so the sides stay empty; 16:9, 4:3 and square keep the
+presets, and the approved boards (no movement, `act`), frame, phone and prompt are unchanged. Each movement's stack
+(`MOMENT_MOVEMENT_STACK`, board px, the same on every canvas of the family) says where its context peeks out, always away
+from the badge: wide, beside the card's left edge (`upper` / `middle` / `lower`, its right edge `MOMENT_STACK_UNDER` (20,
+its padding) under the card, so the row is never covered); slim, `above` the card, left-aligned (its bottom 20 under the
+card's top, its left edge at least `MOMENT_STACK_PEEK` (90: the cue's 66 + the glow margin) out). `stackPlacement` sizes
+the group (the stack's sizes; the 40 % / 45 % floors still hold), cuts the slot to the band and centres it.
+MomentLayout pins the stacked context to the focused card's REAL box (inside the box that hugs the card, under it), at
+the edge its side rides (`momentStackReach`; the band keeps that room), and centres with the drawn heights
+(`resultNodeHeight`, `contextNodeHeight`), so the stack and the centring hold for any card height
+(`momentStack.test.ts`, with Chromium's own layout of the real markup). A composition's own `place.focus` or
+`place.context` box turns the stack off (today's placement).
 `FocusCard` is the boards' focused card: white, radius 16, padding 20, the AI glow (or the float shadow), the slot's
 width, its height hugging its content up to its `height`, or inside MomentLayout up to the band (`FocusLimit`); it clips
 only what is taller.

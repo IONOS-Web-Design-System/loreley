@@ -149,78 +149,148 @@ export type MomentMovement = typeof MOMENT_MOVEMENTS[number];
  *  `x` and `w` (it hangs off the card; it is drawn only when the composition passes `result`). */
 export type MomentPreset = {
   focus: Required<MomentRect>; context: Required<MomentRect> | null; result: { x: number; w: number };
-  /** A tall canvas's own arrangement where the transposed one would not read (a stack that must stay a stack), or
-   *  (Task 12 fix round 1) where the transposed context would reach under the focused card's badge. */
-  tall?: { focus: Required<MomentRect>; context: Required<MomentRect> | null };
   /** Task 15 fix round 1: a 4:3 or square canvas's own focus (the fourThree and square families, a 448 px safe width),
    *  where the wide canvases' share leaves the card too narrow for what it holds (set-up: a 28-character typed value). */
   square?: { focus: Required<MomentRect> };
 };
 /**
- * Illustration movements (final review I1a): each movement's default arrangement of the floating-elements layout, in
- * fractions of the safe area of a wide canvas (board, landscape, fourThree, square); a tall canvas takes it transposed
- * (x <-> y, w <-> h) and keeps the table's result. `null` (act): the board's own arrangement. An explicit `place` overrides
- * it key by key; the composition adds `pieces` (gather's items) through `place`. Frame, phone and prompt keep their
- * boards: the window or the phone is the named product.
+ * Illustration movements (final review I1a): each movement's default arrangement of the floating-elements layout on a
+ * 16:9, 4:3 or square canvas (the landscape, fourThree and square families), in fractions of the canvas's safe area. The
+ * wide (`board`) and slim (`tall`) families take the movement's stack instead (`MOMENT_MOVEMENT_STACK`, Task 17).
+ * `null` (act): the board's own arrangement. An explicit `place` overrides it key by key; the composition adds `pieces`
+ * (gather's items) through `place`. Frame, phone and prompt keep their boards: the window or the phone is the named
+ * product.
  */
 export const MOMENT_MOVEMENT_PLACE: Record<MomentMovement, MomentPreset | null> = {
   // the chat card on the right, the channel it arrives on low left
-  // (tall, Task 12 fix round 1: the transposed context, 0.36 high, reached under the badge; 0.26 holds the row)
-  answer: {
-    focus: { x: 0.44, y: 0.02, w: 0.54, h: 0.96 }, context: { x: 0.02, y: 0.56, w: 0.36, h: 0.4 }, result: { x: 0.44, w: 0.46 },
-    tall: { focus: { x: 0.02, y: 0.44, w: 0.96, h: 0.54 }, context: { x: 0.4, y: 0.02, w: 0.6, h: 0.26 } },
-  },
+  answer: { focus: { x: 0.44, y: 0.02, w: 0.54, h: 0.96 }, context: { x: 0.02, y: 0.56, w: 0.36, h: 0.4 }, result: { x: 0.44, w: 0.46 } },
   // one wide search card: the field over the rows it narrows; no context
   find: { focus: { x: 0.12, y: 0.02, w: 0.76, h: 0.96 }, context: null, result: { x: 0.16, w: 0.44 } },
   // the draft card large on the left, what it answers top right; Task 12 fix round 1 (e2e mv-p14b-ionos-b0eb13e3: the
   // badge and the AI glow over the context's cue): the card 0.58 -> 0.5 wide and the context from 0.6 to 0.62 (to the
-  // safe area's edge, its width kept), so the badge and its glow margin end before the context card; tall: the stack the
-  // transposition gave before (the context 0.36 high, its cue clear of the card's glow); Task 14 fix round 1 (F5): the tall
-  // context lower (0.62 -> 0.74, 0.24 high: the one-row card's 99 px fit), so a result card hanging off a card taller by a
-  // wrapped pill line never reaches it
-  write: {
-    focus: { x: 0.02, y: 0.04, w: 0.5, h: 0.92 }, context: { x: 0.62, y: 0.04, w: 0.38, h: 0.5 }, result: { x: 0.3, w: 0.46 },
-    tall: { focus: { x: 0.04, y: 0.02, w: 0.92, h: 0.5 }, context: { x: 0, y: 0.74, w: 0.6, h: 0.24 } },
-  },
+  // safe area's edge, its width kept), so the badge and its glow margin end before the context card
+  write: { focus: { x: 0.02, y: 0.04, w: 0.5, h: 0.92 }, context: { x: 0.62, y: 0.04, w: 0.38, h: 0.5 }, result: { x: 0.3, w: 0.46 } },
   // the checklist alone, centred; Task 15 fix round 1 (R2): its field shows a 28-character typed value whole — 0.46 -> 0.5
   // wide (1280x720's card 270 -> 293 px), and a 4:3 or square canvas's own 0.62 (206 -> 278 px)
   'set-up': {
     focus: { x: 0.25, y: 0.02, w: 0.5, h: 0.96 }, context: null, result: { x: 0.27, w: 0.46 },
     square: { focus: { x: 0.19, y: 0.02, w: 0.62, h: 0.96 } },
   },
-  // the list large on the left, the lifted row's card over its right edge (tall, Task 12 fix round 1: the list on top
-  // ends above the badge, three rows)
-  spot: {
-    focus: { x: 0.44, y: 0.2, w: 0.54, h: 0.6 }, context: { x: 0, y: 0.02, w: 0.52, h: 0.96 }, result: { x: 0.5, w: 0.46 },
-    tall: { focus: { x: 0.1, y: 0.44, w: 0.8, h: 0.54 }, context: { x: 0.02, y: 0, w: 0.96, h: 0.27 } },
-  },
+  // the list large on the left, the lifted row's card over its right edge
+  spot: { focus: { x: 0.44, y: 0.2, w: 0.54, h: 0.6 }, context: { x: 0, y: 0.02, w: 0.52, h: 0.96 }, result: { x: 0.5, w: 0.46 } },
   // the context top left, the step card low right (it slides in from the right)
   suggest: { focus: { x: 0.5, y: 0.36, w: 0.5, h: 0.64 }, context: { x: 0, y: 0, w: 0.46, h: 0.56 }, result: { x: 0.5, w: 0.44 } },
-  // two tiles side by side: one service in the context, the other in the card (tall, Task 12 fix round 1: the context on
-  // top ends above the badge)
-  connect: {
-    focus: { x: 0.52, y: 0.1, w: 0.46, h: 0.8 }, context: { x: 0.02, y: 0.3, w: 0.42, h: 0.4 }, result: { x: 0.52, w: 0.44 },
-    tall: { focus: { x: 0.1, y: 0.52, w: 0.8, h: 0.46 }, context: { x: 0.2, y: 0.02, w: 0.6, h: 0.34 } },
-  },
+  // two tiles side by side: one service in the context, the other in the card
+  connect: { focus: { x: 0.52, y: 0.1, w: 0.46, h: 0.8 }, context: { x: 0.02, y: 0.3, w: 0.42, h: 0.4 }, result: { x: 0.52, w: 0.44 } },
   // the overview card on the right, no context: the items converge into it from the left (the composition's pieces)
   gather: { focus: { x: 0.5, y: 0.06, w: 0.46, h: 0.88 }, context: null, result: { x: 0.5, w: 0.46 } },
   // the request or choice on top, the result wide below it (Task 12 fix round 1: the card from 0.26 to 0.38, so the
   // context's cue clears its glow; Task 14 fix round 1 (F5): to 0.42, so it still does when a wrapped pill makes the card
   // taller)
-  build: {
-    focus: { x: 0.14, y: 0.42, w: 0.72, h: 0.58 }, context: { x: 0.3, y: 0, w: 0.4, h: 0.3 }, result: { x: 0.18, w: 0.46 },
-    tall: { focus: { x: 0.05, y: 0.36, w: 0.9, h: 0.5 }, context: { x: 0.2, y: 0.1, w: 0.6, h: 0.22 } },
-  },
+  build: { focus: { x: 0.14, y: 0.42, w: 0.72, h: 0.58 }, context: { x: 0.3, y: 0, w: 0.4, h: 0.3 }, result: { x: 0.18, w: 0.46 } },
   // the change's card over the dim card behind it, centred; Task 12 fix round 1: the dim card shifts left and ends
   // before the card's top-right corner, so the badge and its glow margin never sit on it; Task 14 fix round 1 (F5): 0.06 ->
   // 0.04, so its cue clears the glow of a card a wrapped pill makes taller
-  protect: {
-    focus: { x: 0.25, y: 0.3, w: 0.5, h: 0.7 }, context: { x: 0.04, y: 0, w: 0.58, h: 0.5 }, result: { x: 0.25, w: 0.46 },
-    tall: { focus: { x: 0.1, y: 0.34, w: 0.8, h: 0.5 }, context: { x: 0.04, y: 0.1, w: 0.7, h: 0.3 } },
-  },
+  protect: { focus: { x: 0.25, y: 0.3, w: 0.5, h: 0.7 }, context: { x: 0.04, y: 0, w: 0.58, h: 0.5 }, result: { x: 0.25, w: 0.46 } },
   // the figure card left, no context; a result hangs off it to the right
   grow: { focus: { x: 0.04, y: 0.02, w: 0.56, h: 0.96 }, context: null, result: { x: 0.5, w: 0.46 } },
   act: null,
+};
+
+/**
+ * Task 17 (spec Addendum C 2026-12-14: "when the format is wide or slim, keep the content in the centre … the sub and
+ * focus cards partially stacked … leave the sides empty"). On the `board` (≥ 1.9 : 1) and `tall` families a movement's
+ * floating elements are ONE centred group: the focused card, the context card partly stacked behind it, the result card
+ * hanging off it (and gather's `pieces`); the group's box is centred on the board, which is centred on the canvas, so
+ * the sides stay empty. One step places every movement (`stackPlacement`); this table holds each movement's own stack:
+ * where its context peeks out of the card (`at`, `by`) and its cards' sizes, so siblings still differ.
+ *
+ * - `at`: where the context card peeks out, always away from the badge (the card's top-right corner). Wide: beside the
+ *   card's left edge — `upper` (its top `by` above the card's top), `middle` (centred on the card) or `lower` (its bottom
+ *   `by` below the card's bottom); its right edge runs `MOMENT_STACK_UNDER` under the card (its padding: the row is never
+ *   covered). Slim: `above` — its bottom edge `MOMENT_STACK_UNDER` under the card's top, its left edge `by` (≥
+ *   `MOMENT_STACK_PEEK`, so the cue clears the card's glow) left of the card's. MomentLayout pins the context to that edge
+ *   of the card's REAL box (the card hugs its content), so the stack holds for any card height.
+ * - Sizes in board px (wide: the 618 × 285 board, safe 586 × 253; slim: 400 × 600, safe 368 × 568): `focus` the card's
+ *   slot (width × height; the floors may grow it), `context` the context card's width and nominal height (one row or
+ *   option chips 92, the table's; three `ListRows` 154), `result` the result card's x off the card's left edge and its
+ *   width.
+ * - Wide keeps each movement's corner from its preset (answer's channel low left, write's and suggest's context above,
+ *   connect's beside the card's middle, spot's list top-aligned beside it), mirrored to the left where it was on the
+ *   badge's side; a context whose preset sat over the card (build's request on top, protect's dim card behind) peeks out
+ *   above or below it. `middle` only for a context no taller than the card (connect's one row): the card then decides the
+ *   group's reach, so it stays centred for any card height (a taller list rides the card's top instead). Sizes are the presets'
+ *   (fractions of the board's safe area), the context narrowed where the group would leave the sides < 45 board px
+ *   (spot, suggest, protect: 0.39–0.43) and build's card 0.72 → 0.57 (its 0.4 context at the row's minimum, 211).
+ *   Heights fit the board's band (the badge above, the result card's hang and the stacked context reserved).
+ * - Slim: every context above-left (spec: "above … left-aligned"); the card narrows by the peek (≤ 352 together, so the
+ *   badge stays on the board) and stays as wide as that allows — 262, or 236 for spot's, suggest's and protect's compact
+ *   cards (a narrower card ellipsized protect's "Änderung geprüft" in the render proof) — and movements differ in the
+ *   peek (90 / 116) and the context's width (221–300, spot's list).
+ * - A result card under a stacked card starts 28 px inside its left edge (wide: clear of the context's edge under it;
+ *   48 under a context peeking out below the card) or 30 px out (slim, as the approved tall board), never past the
+ *   card's right edge; grow's hangs off to the right.
+ */
+export type MomentStackAt = 'upper' | 'middle' | 'lower' | 'above';
+export type MomentStackPlace = {
+  focus: readonly [w: number, h: number];
+  context: readonly [w: number, h: number] | null;
+  at?: MomentStackAt; by?: number;
+  result: readonly [x: number, w: number];
+};
+/** A stacked context card, as MomentLayout pins it: its side and its box for a card exactly its slot's height. */
+export type MomentStackPin = { at: MomentStackAt; context: Rect };
+/** How far the stacked context's edge runs under the card: `SubContentCard`'s padding, so its row is never under it. */
+export const MOMENT_STACK_UNDER = 20;
+/** The least a slim stack's context peeks out left of the card: its cue's right edge (`CONTEXT_CUE_BOX`, 66) plus the
+ *  glow margin (`MOMENT_GLOW_MARGIN`, 24), so the cue never sits in the card's glow. */
+export const MOMENT_STACK_PEEK = 90;
+type StackedMovement = Exclude<MomentMovement, 'act'>;
+export const MOMENT_MOVEMENT_STACK: Record<StackedMovement, Record<'board' | 'tall', MomentStackPlace>> = {
+  answer: {
+    board: { focus: [316, 182], context: [211, 92], at: 'lower', by: 28, result: [48, 260] },
+    tall: { focus: [262, 320], context: [221, 92], at: 'above', by: 90, result: [-30, 272] },
+  },
+  find: {
+    board: { focus: [445, 182], context: null, result: [23, 258] },
+    tall: { focus: [353, 320], context: null, result: [0, 272] },
+  },
+  write: {
+    board: { focus: [293, 182], context: [223, 92], at: 'upper', by: 0, result: [28, 265] },
+    tall: { focus: [262, 320], context: [247, 92], at: 'above', by: 90, result: [-30, 272] },
+  },
+  'set-up': {
+    board: { focus: [293, 182], context: null, result: [12, 270] },
+    tall: { focus: [300, 320], context: null, result: [0, 272] },
+  },
+  spot: {
+    board: { focus: [316, 152], context: [231, 154], at: 'upper', by: 0, result: [28, 270] },
+    tall: { focus: [236, 320], context: [300, 154], at: 'above', by: 116, result: [-30, 266] },
+  },
+  suggest: {
+    board: { focus: [293, 162], context: [254, 92], at: 'upper', by: 60, result: [28, 265] },
+    tall: { focus: [236, 320], context: [221, 92], at: 'above', by: 116, result: [-30, 266] },
+  },
+  connect: {
+    board: { focus: [270, 182], context: [246, 92], at: 'middle', by: 0, result: [28, 242] },
+    tall: { focus: [262, 320], context: [273, 92], at: 'above', by: 90, result: [-30, 272] },
+  },
+  gather: {
+    board: { focus: [270, 182], context: null, result: [0, 270] },
+    tall: { focus: [326, 320], context: null, result: [0, 272] },
+  },
+  build: {
+    board: { focus: [336, 147], context: [211, 92], at: 'upper', by: 60, result: [28, 270] },
+    tall: { focus: [262, 320], context: [300, 92], at: 'above', by: 90, result: [-30, 272] },
+  },
+  protect: {
+    board: { focus: [293, 153], context: [254, 92], at: 'lower', by: 60, result: [48, 245] },
+    tall: { focus: [236, 320], context: [260, 92], at: 'above', by: 116, result: [-30, 266] },
+  },
+  grow: {
+    board: { focus: [328, 182], context: null, result: [270, 270] },
+    tall: { focus: [262, 320], context: null, result: [90, 262] },
+  },
 };
 
 /** On a tall canvas a transposed preset's focus and context are at least these shares of the safe width. */
@@ -232,12 +302,13 @@ const widen = (r: Required<MomentRect>, min: number): Required<MomentRect> => {
   const w = Math.max(r.w, min);
   return { ...r, x: Math.min(Math.max(r.x - (w - r.w) / 2, 0), 1 - w), w };
 };
-/** The movement's default `place` for this layout and canvas family, or undefined (no movement, `act`, not floating). */
+/** The movement's default `place` for this layout and canvas family, or undefined (no movement, `act`, not floating). On
+ *  the board and tall families `momentPlacement` places the movement's stack instead (`MOMENT_MOVEMENT_STACK`); only the
+ *  focus's position here (where a composition's `pieces` expect the card: gather's) reaches it. */
 export function momentMovementPlace(movement: MomentMovement | undefined, kind: MomentKind, family: MomentFamily): MomentPlace | undefined {
   const preset = movement && kind === 'floating' ? MOMENT_MOVEMENT_PLACE[movement] : undefined;
   if (!preset) return undefined;
   if (family === 'tall') {
-    if (preset.tall) return { focus: preset.tall.focus, context: preset.tall.context };
     // transposed; the cards keep a readable width (about their centres)
     return {
       focus: widen(transpose(preset.focus), MOMENT_TALL_FOCUS_WIDTH),
@@ -258,15 +329,154 @@ function mergePlace(preset: MomentPlace | undefined, place: MomentPlace | undefi
 const clampTo = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
 const centre = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
-/** `movement` (final review I1a): the movement's default arrangement (`momentMovementPlace`) under `place`. */
-export function momentPlacement(kind: MomentKind, w: number, h: number, place?: MomentPlace, movement?: MomentMovement) {
+/** How far a stacked context reaches past the focused card's top and bottom edges while it is pinned to them (board px,
+ *  for a card exactly its slot's height): `upper` and `above` ride the card's top edge, `lower` its bottom edge; `middle`
+ *  rides its centre, which a card growing about its slot never moves. MomentLayout's band keeps that room, so a taller
+ *  card never pushes its context off the board. */
+export function momentStackReach(pin: MomentStackPin, f: Rect): { above: number; below: number } {
+  const c = pin.context;
+  return {
+    above: pin.at === 'upper' || pin.at === 'above' ? Math.max(0, f.y - c.y) : 0,
+    below: pin.at === 'lower' ? Math.max(0, c.y + c.h - (f.y + f.h)) : 0,
+  };
+}
+
+/** The badge's overhang above the card (the table's), and the most a result card overlaps the card's lower edge
+ *  (`FocusCard`'s padding: MomentLayout's `resultOverlap` caps the table's 23 there), board px. */
+const BADGE_RISE = 20;
+const RESULT_OVERLAP_MAX = 20;
+/** The smallest focused card (its padding, the head row, the gap and a 24 px block): a stack's slot is never cut below
+ *  it. A result card under a card with a context beside it starts at least this far inside the card's left edge. */
+const STACK_MIN_SLOT = 2 * 20 + 36 + 12 + 24;
+const STACK_RESULT_X = MOMENT_STACK_UNDER + 8;
+const union = (rs: readonly Rect[]): Rect => {
+  const x = Math.min(...rs.map((r) => r.x)); const y = Math.min(...rs.map((r) => r.y));
+  return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y };
+};
+const shift = (r: Rect, dx: number, dy: number): Rect => ({ ...r, x: r.x + dx, y: r.y + dy });
+
+/**
+ * Task 17 (spec Addendum C): a movement on a wide or slim canvas — ONE group (the focused card, its stacked context, its
+ * result card, `place.pieces`), centred on the board. Sizes are the movement's stack (`MOMENT_MOVEMENT_STACK`) in board px,
+ * so every canvas of the family shows the same group, scaled; `place` fractions (pieces, a result) are of the board's safe
+ * area. The focus floor still holds (wide: ≥ 40 % of the canvas width; slim: its slot ≥ 45 % of the height). The slot's
+ * height is cut, about its centre, to the band the badge (unless `drawn.badge` is false), the result card (`drawn.result`:
+ * its drawn height, 0 when none is drawn; default the table's) and the context's reach leave, so the card hugs its
+ * content centred on it; a group whose height its `pieces` decide is nudged into that band instead. `drawn.context`: the
+ * context card's drawn height (`contextNodeHeight`; default the stack's nominal one).
+ */
+function stackPlacement(
+  family: 'board' | 'tall', w: number, h: number, scale: number, offsetX: number, offsetY: number,
+  movement: StackedMovement, place: MomentPlace | undefined, drawn: MomentDrawn | undefined,
+) {
+  const table = MOMENT_ARRANGEMENTS.floating[family];
+  const own = MOMENT_MOVEMENT_STACK[movement][family];
+  const bw = table.board.w; const bh = table.board.h; const m = MOMENT_SAFE_MARGIN;
+  const safe = { x: m, y: m, w: bw - 2 * m, h: bh - 2 * m };
+  // the card where the preset puts it (only `pieces` read it: gather's items converge into the card from there)
+  const start = momentMovementPlace(movement, 'floating', family)!.focus!;
+  const fx = safe.x + start.x * safe.w; const fy = safe.y + start.y * safe.h;
+  const fw = Math.min(family === 'tall' ? own.focus[0] : Math.max(own.focus[0], (MOMENT_FLOOR_WIDTH * w) / scale), safe.w);
+  const floorH = family === 'tall' ? (MOMENT_FLOOR_HEIGHT * h) / scale : 0;
+  const ctx = place?.context === null || !own.context ? null : { w: own.context[0], h: drawn?.context ?? own.context[1] };
+  const under = MOMENT_STACK_UNDER;
+  const by = own.by ?? 0;
+  const at = ctx ? own.at! : undefined;
+  // relative to the card's top-left: the context by its side, the result hanging off the card's bottom edge
+  const contextOf = (fh: number): Rect | null => {
+    if (!ctx) return null;
+    const x = at === 'above' ? -by : under - ctx.w;
+    const y = at === 'upper' ? -by : at === 'middle' ? (fh - ctx.h) / 2 : at === 'lower' ? fh + by - ctx.h : under - ctx.h;
+    return { x, y, w: ctx.w, h: ctx.h };
+  };
+  const tr = table.result!; const tf = table.focus!;
+  const hang = Math.max(tr.y - (tf.y + tf.h), -RESULT_OVERLAP_MAX);
+  const asked = place?.result ? { x: place.result.x * safe.w + safe.x - fx, w: place.result.w * safe.w } : { x: own.result[0], w: own.result[1] };
+  // beside the card, a context's edge runs under the card's lower-left: the result card starts clear of it
+  const ownResult = ctx && at !== 'above' ? { ...asked, x: Math.max(asked.x, STACK_RESULT_X) } : asked;
+  const rh = drawn?.result ?? tr.h;
+  const resultOf = (fh: number): Rect => ({ x: ownResult.x, y: fh + hang, w: Math.min(ownResult.w, safe.w), h: tr.h });
+  const withResult = place?.result !== null && rh > 0;
+  const fh0 = Math.max(own.focus[1], floorH);
+  // `pieces` (gather's items) where the composition put them, relative to the card; a group taller or wider than the
+  // safe area pulls them toward the card by the excess (the composition's fractions are a wide canvas's)
+  const pieces = (place?.pieces ?? []).map((q) => {
+    const pw = q.rect.w * safe.w;
+    return { rect: { x: safe.x + q.rect.x * safe.w - fx, y: safe.y + q.rect.y * safe.h - fy, w: pw, h: q.rect.h === undefined ? pw / 2 : q.rect.h * safe.h }, q };
+  });
+  const own0 = union([{ x: 0, y: 0, w: fw, h: fh0 }, ...(withResult ? [{ ...resultOf(fh0), h: rh }] : [])]);
+  const all0 = union([own0, ...pieces.map((p) => p.rect)]);
+  const pull = { x: Math.max(0, all0.w - safe.w), y: Math.max(0, all0.h - safe.h) };
+  for (const p of pieces) {
+    const toward = (v: number, lo: number, hi: number, by: number) => (v < lo ? Math.min(v + by, lo) : v > hi ? Math.max(v - by, hi) : v);
+    p.rect.x = toward(p.rect.x, own0.x, own0.x + own0.w - p.rect.w, pull.x);
+    p.rect.y = toward(p.rect.y, own0.y, own0.y + own0.h - p.rect.h, pull.y);
+  }
+  const groupOf = (fh: number): Rect => union([
+    { x: 0, y: 0, w: fw, h: fh }, ...(contextOf(fh) ? [contextOf(fh)!] : []),
+    ...(withResult ? [{ ...resultOf(fh), h: rh }] : []), ...pieces.map((p) => p.rect),
+  ]);
+  /** The band the card's slot must lie in (board px: its top's least, its bottom's most): the board less its margin, the
+   *  badge above it (unless `drawn.badge` is false), the drawn result card's hang and the stacked context's reach. */
+  const bandOf = (fh: number) => {
+    const c = contextOf(fh);
+    const reach = c && at ? momentStackReach({ at, context: c }, { x: 0, y: 0, w: fw, h: fh }) : { above: 0, below: 0 };
+    return { top: m + Math.max(drawn?.badge === false ? 0 : BADGE_RISE, reach.above), bottom: bh - m - Math.max(withResult ? rh + hang : 0, reach.below) };
+  };
+  /** How far the card, once the group is centred, passes that band. */
+  const overrun = (fh: number) => {
+    const g = groupOf(fh);
+    const top = (bh - g.h) / 2 - g.y;
+    const band = bandOf(fh);
+    return Math.max(0, band.top - top) + Math.max(0, top + fh - band.bottom);
+  };
+  // the slot's height: the movement's (at least the floor), cut to the tallest that fits the band — never below the floor
+  // or the smallest card; when even that cannot clear it (pieces reaching past), the tallest that does no worse
+  let fh = fh0;
+  const lowest = Math.min(fh0, Math.max(floorH, STACK_MIN_SLOT));
+  const target = overrun(lowest) + 1e-9;
+  if (overrun(fh) > target) {
+    let lo = lowest; let hi = fh;
+    for (let i = 0; i < 40; i += 1) { const mid = (lo + hi) / 2; if (overrun(mid) > target) hi = mid; else lo = mid; }
+    fh = lo;
+  }
+  const g = groupOf(fh);
+  const dx = (bw - g.w) / 2 - g.x;
+  // centred; a group the slot cannot clear the band in (pieces deciding its height) is nudged into it instead
+  const band = bandOf(fh);
+  const centredY = (bh - g.h) / 2 - g.y;
+  const dy = centredY < band.top ? Math.min(band.top, band.bottom - fh)
+    : centredY + fh > band.bottom ? Math.max(band.bottom - fh, band.top) : centredY;
+  const focus = { x: dx, y: dy, w: fw, h: fh };
+  const c = contextOf(fh);
+  const context = c ? shift(c, dx, dy) : null;
+  const arrangement: PlacedArrangement = { ...table, focus, badge: badgeOf(focus) };
+  if (context) arrangement.context = context; else delete arrangement.context;
+  if (place?.result === null) delete arrangement.result; else arrangement.result = shift(resultOf(fh), dx, dy);
+  const placedPieces: PlacedPiece[] = pieces.map(({ rect, q }) => ({ rect: shift(rect, dx, dy), node: q.node, ...(q.enter === undefined ? {} : { enter: q.enter }) }));
+  const stack: MomentStackPin | undefined = context && at ? { at, context } : undefined;
+  return { family, arrangement, context, pieces: placedPieces, scale, offsetX, offsetY, stack, centred: true };
+}
+
+/** `movement` (final review I1a): the movement's default arrangement (`momentMovementPlace`) under `place`. Task 17: on
+ *  the board and tall families a movement (not `act`) on floating elements is placed as one centred group
+ *  (`stackPlacement`) unless `place` gives the focus or the context a box of its own; `drawn` (`MomentDrawn`) says what
+ *  MomentLayout draws there, so the group it draws is the one centred. */
+/** What MomentLayout draws of a centred group (Task 17): the result card's height (0: none), the stacked context card's
+ *  height, whether the badge is drawn. Absent: the table's result, the stack's nominal context, the badge. */
+export type MomentDrawn = { result?: number; context?: number; badge?: boolean };
+export function momentPlacement(kind: MomentKind, w: number, h: number, place?: MomentPlace, movement?: MomentMovement, drawn?: MomentDrawn) {
   const family = momentFamily(w, h);
   const table = MOMENT_ARRANGEMENTS[kind][family];
   const scale = Math.min(w / table.board.w, h / table.board.h);
   const offsetX = (w - table.board.w * scale) / 2;
   const offsetY = (h - table.board.h * scale) / 2;
+  if (kind === 'floating' && (family === 'board' || family === 'tall') && movement && movement !== 'act' && !place?.focus && !place?.context) {
+    return stackPlacement(family, w, h, scale, offsetX, offsetY, movement, place, drawn);
+  }
   const p = mergePlace(momentMovementPlace(movement, kind, family), place);
-  if (!p) return { family, arrangement: table, context: table.context as Rect | null, pieces: [] as PlacedPiece[], scale, offsetX, offsetY };
+  const none = { stack: undefined as MomentStackPin | undefined, centred: false };
+  if (!p) return { family, arrangement: table, context: table.context as Rect | null, pieces: [] as PlacedPiece[], scale, offsetX, offsetY, ...none };
 
   // the safe area in canvas px, then board px
   const m = MOMENT_SAFE_MARGIN * scale;
@@ -317,7 +527,7 @@ export function momentPlacement(kind: MomentKind, w: number, h: number, place?: 
   const pieces = (p.pieces ?? []).map((q) => ({
     rect: fit(toBoard(q.rect, (q.rect.w * sw) / scale / 2)), node: q.node, ...(q.enter === undefined ? {} : { enter: q.enter }),
   }));
-  return { family, arrangement, context, pieces, scale, offsetX, offsetY };
+  return { family, arrangement, context, pieces, scale, offsetX, offsetY, ...none };
 }
 
 export { FAMILIES as MOMENT_FAMILIES };

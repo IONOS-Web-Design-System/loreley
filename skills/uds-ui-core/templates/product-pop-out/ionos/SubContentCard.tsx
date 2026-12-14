@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { svgData as circleCheckmark } from '@ionos-web-design-system/icon/system/filled-circle-checkmark';
 import { FlatIcon } from '../promptWindow.icons';
+import { findElement } from './elementTree';
 import { copyLang, hyphenate } from './hyphenate';
+import { INTERACTION_METRICS, ListRows, OptionChips } from './interactions';
 import { ENTRANCE, SkeletonBar } from './parts';
-import { fits, textWidth, wordsFit } from './textFit';
+import { fits, lineCount, textWidth, wordsFit } from './textFit';
 import {
   FONT_FAMILY, INK, RADIUS_CARD, SUB_DARK, SUCCESS_INK, SURFACE_BASE, SURFACE_SUBTLE, TEXT_INVERT, TEXT_MUTED, TEXT_SUBTLE,
 } from './tokens';
@@ -117,6 +119,34 @@ function contextRow(tone: 'dark' | 'light', { icon, title, meta }: ContextRow, m
       </div>
     </div>
   );
+}
+
+/** The row's height in a card `width` wide: the disc, or the title's lines (as `contextRow` wraps them) over the meta,
+ *  whichever is taller; a missing title or meta is its bar (12 / 8). */
+function contextRowHeight({ title, meta }: ContextRow, width: number): number {
+  const column = width - 2 * PAD - DISC - ROW_GAP;
+  const lines = !title ? 0 : fits(textWidth(title, 15, 600), column) ? 1
+    : Math.min(CONTEXT_TITLE_LINES, lineCount(wordsFit(title, 15, 600, column) ? title : hyphenate(title, copyLang()), 15, 600, column));
+  return Math.max(DISC, (title ? lines * TITLE_LINE : 12) + WORDS_GAP + (meta ? META_LINE : 8));
+}
+
+/**
+ * Task 17 (spec Addendum C): the height (board px) of the `SubContentCard` a MomentLayout `context` callback returned —
+ * its padding and its row, or its one `ListRows` (38 a row) or `OptionChips` (one line of chips) child — or undefined
+ * when there is none to read. MomentLayout centres a wide or slim canvas's group with it: the stacked context rides the
+ * focused card's edge, so its real height decides how far the group reaches (as `resultNodeHeight` does for the result).
+ */
+export function contextNodeHeight(node: ReactNode): number | undefined {
+  const hit = findElement(node, SubContentCard);
+  if (!hit) return undefined;
+  const p = hit.el.props as { width?: number; row?: ContextRow; children?: ReactNode };
+  const width = p.width ?? 260;
+  const kids = Children.toArray(p.children);
+  if (kids.length === 0) return p.row ? 2 * PAD + contextRowHeight(p.row, width) : undefined;
+  const only = kids.length === 1 && isValidElement(kids[0]) ? kids[0] : undefined;
+  if (only?.type === ListRows) return 2 * PAD + ((only.props as { rows?: unknown[] }).rows?.length ?? 0) * INTERACTION_METRICS.listRow;
+  if (only?.type === OptionChips) return 2 * PAD + INTERACTION_METRICS.chip;
+  return undefined;
 }
 
 /** `alignItems: 'stretch'`: a child with no width of its own fills the inner width (width − 40),

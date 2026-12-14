@@ -12,7 +12,8 @@ import { HEAD_PILL_LINE } from '../../ionos/HeadRow';
 import { resultCardHeight } from '../../ionos/ResultCard';
 import { momentFocusBand } from '../../ionos/MomentLayout';
 
-const SHAPES = [[1280, 549], [1280, 720], [1024, 768], [1080, 1080], [720, 1280]] as const;
+// Task 17 (spec Addendum C): plus the second wide and slim canvases the centred stack is placed on
+const SHAPES = [[1280, 549], [1600, 640], [1280, 720], [1024, 768], [1080, 1080], [720, 1280], [600, 1200]] as const;
 const PRESETS = MOMENT_MOVEMENTS.filter((m) => MOMENT_MOVEMENT_PLACE[m] !== null);
 const M = MOMENT_GLOW_MARGIN;
 const BADGE = 40; // the badge box (momentGeometry's badgeOf): 40 × 40, centred on the card's top-right corner

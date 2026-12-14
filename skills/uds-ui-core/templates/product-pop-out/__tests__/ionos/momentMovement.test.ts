@@ -90,7 +90,9 @@ describe('presets differ at a glance (no nudge of one composition)', () => {
       cx: c ? (c.x + c.w / 2) / b.w : 0, cy: c ? (c.y + c.h / 2) / b.h : 0, ch: c ? c.h / b.h : 0,
     };
   };
-  test.each([[1280, 549], [1280, 720]] as const)('every pair on %ix%i differs in its cards, size or position', (w, h) => {
+  // Task 17: a wide (board, 1280×549) or slim canvas places one centred stack per movement — their own signature and
+  // test are in momentStack.test.ts; 16:9 keeps these arrangements
+  test.each([[1280, 720]] as const)('every pair on %ix%i differs in its cards, size or position', (w, h) => {
     const all = [...PRESETS, 'act' as const];
     for (let i = 0; i < all.length; i += 1) for (let j = i + 1; j < all.length; j += 1) {
       const a = sig(all[i]!, w, h); const b = sig(all[j]!, w, h);
@@ -110,12 +112,13 @@ describe('momentMovementPlace', () => {
     }
     expect(momentMovementPlace(undefined, 'floating', 'board')).toBeUndefined();
   });
-  test('a tall canvas takes the preset transposed (or its own tall one), the cards readable', () => {
+  // Task 17: the tall family places the movement's stack (momentStack.test.ts); the transposed preset only gives the start
+  // position a composition's pieces expect the card at (gather's), so the presets' own tall variants are gone
+  test('a tall canvas takes the preset transposed, the cards readable', () => {
     for (const mv of PRESETS) {
       const t = momentMovementPlace(mv, 'floating', 'tall')!;
       const wide = MOMENT_MOVEMENT_PLACE[mv]!;
       expect(t.result).toBeUndefined();
-      if (wide.tall) { expect(t.focus).toEqual(wide.tall.focus); expect(t.context).toEqual(wide.tall.context); continue; }
       expect(t.focus!.y).toBe(wide.focus.x); expect(t.focus!.h).toBe(wide.focus.w);
       expect(t.focus!.w).toBeGreaterThanOrEqual(0.8 - E);
       if (wide.context) {

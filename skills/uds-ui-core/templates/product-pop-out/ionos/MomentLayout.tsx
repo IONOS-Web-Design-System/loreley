@@ -14,10 +14,14 @@ import { Easing, Img, interpolate, useCurrentFrame, useVideoConfig } from 'remot
 import { PromptWindow } from '../PromptWindow';
 import { MomentCursor } from './MomentCursor';
 import type { CursorPoint, CursorRest } from './momentCursorMotion';
-import { MOMENT_SAFE_MARGIN, momentPlacement, type MomentArrangement, type MomentKind, type MomentMovement, type MomentPlace, type Rect } from './momentGeometry';
+import {
+  MOMENT_SAFE_MARGIN, momentPlacement, momentStackReach, type MomentArrangement, type MomentKind, type MomentMovement,
+  type MomentPlace, type MomentStackPin, type Rect,
+} from './momentGeometry';
 import { FOCUS_PADDING } from './FocusCard';
 import { HEAD_ROW_BOTTOM, headRowShift } from './HeadRow';
 import { resultNodeHeight } from './ResultCard';
+import { contextNodeHeight } from './SubContentCard';
 import { ENTRANCE } from './parts';
 import { FocusLimit, MOMENT_WINDOW_INSET, MomentNeutral, MomentRowMotion, WindowInset, type RowMotion } from './windowInset';
 
@@ -184,6 +188,22 @@ const hugging = (r: Rect, band: MomentFocusBand): CSSProperties => ({
 const attached = (at: CSSProperties, entrance: Entrance, zIndex: number): CSSProperties => ({
   position: 'absolute', ...at, zIndex, ...entered(entrance),
 });
+/**
+ * Task 17 (spec Addendum C): a stacked context card (a movement on a wide or slim canvas) is pinned to the focused card's
+ * REAL box, under it (z 1 < the card's 2), in the hugging box: the edge its side rides follows the card's real edge, so
+ * the stack and the centred group hold for any card height (the card hugs its content, centred on its slot). `upper`:
+ * its top at its offset from the card's top; `lower`: its bottom at its offset from the card's bottom; `middle`: its
+ * centre at its offset from the card's centre; `above`: its bottom `MOMENT_STACK_UNDER` under the card's top. Its height
+ * is its content's (a `SubContentCard` hugs), so its row is never under the card whatever its title's lines.
+ */
+const pinned = ({ at, context: c }: MomentStackPin, f: Rect, entrance: Entrance): CSSProperties => {
+  const rise = `translateY(${entrance.translateY}px) scale(${entrance.scale})`;
+  const base: CSSProperties = { position: 'absolute', left: c.x - f.x, width: c.w, zIndex: 1, opacity: entrance.opacity, transform: rise };
+  if (at === 'upper') return { ...base, top: c.y - f.y };
+  if (at === 'lower') return { ...base, bottom: f.y + f.h - (c.y + c.h) };
+  if (at === 'middle') return { ...base, top: `calc(50% + ${c.y + c.h / 2 - (f.y + f.h / 2)}px)`, transform: `translateY(-50%) ${rise}` };
+  return { ...base, bottom: `calc(100% - ${c.y + c.h - f.y}px)` };
+};
 
 const box = (r: Rect): MomentBox => ({ w: r.w, h: r.h });
 /** The cursor's layer is the hugging box: the card's top-left is its origin. */
@@ -199,12 +219,16 @@ export type MomentFocusBand = { top: number; bottom: number };
  * Task 9j J1: the band the focused card may fill: the board less its outer margin (`MOMENT_SAFE_MARGIN`), less the
  * badge's overhang above the card (the table's 20 px) when the badge is drawn and the result card's hang below it (its
  * height less its overlap of the card) when the result card is drawn, so both stay inside the margin too. The table's
- * slot lies inside it in every arrangement (tested).
+ * slot lies inside it in every arrangement (tested). Task 17: with a stacked context (`stack`, pinned to the card's edge)
+ * also its reach past the card's top or bottom edge (`momentStackReach`), so a taller card never pushes it off the board.
  */
-export function momentFocusBand(a: Pick<MomentArrangement, 'board' | 'focus' | 'result' | 'badge'>, drawn: { badge: boolean; result: boolean }): MomentFocusBand {
+export function momentFocusBand(
+  a: Pick<MomentArrangement, 'board' | 'focus' | 'result' | 'badge'>, drawn: { badge: boolean; result: boolean }, stack?: MomentStackPin,
+): MomentFocusBand {
   const f = a.focus!;
-  const above = drawn.badge && a.badge ? f.y - a.badge.y : 0;
-  const below = drawn.result && a.result ? a.result.h + resultOverlap(f, a.result) : 0;
+  const reach = stack ? momentStackReach(stack, f) : { above: 0, below: 0 };
+  const above = Math.max(drawn.badge && a.badge ? f.y - a.badge.y : 0, reach.above);
+  const below = Math.max(drawn.result && a.result ? a.result.h + resultOverlap(f, a.result) : 0, reach.below);
   return { top: MOMENT_SAFE_MARGIN + above, bottom: a.board.h - MOMENT_SAFE_MARGIN - below };
 }
 
@@ -251,20 +275,34 @@ export function MomentLayout({
 }) {
   const frame = useCurrentFrame();
   const { width, height, durationInFrames } = useVideoConfig();
-  const { arrangement: a, context: contextRect, pieces, scale, offsetX, offsetY } = momentPlacement(
-    layout, width, height, layout === 'prompt' ? undefined : place, layout === 'prompt' ? undefined : movement,
-  );
-  const e = momentEntrance(layout, frame, durationInFrames, still);
-  const exit = momentLoopExit(frame, durationInFrames, loop, still);
   const isPrompt = layout === 'prompt';
+  const placeArgs = [layout, width, height, isPrompt ? undefined : place, isPrompt ? undefined : movement] as const;
+  const first = momentPlacement(...placeArgs);
   // Task 14 fix round 1 (F4): a ResultCard whose title or subtitle takes two lines is taller than the slot's 54; the band
   // reserves its real height below the focused card (the same estimate the card wraps by), so it stays inside the board.
-  const resultNode = !isPrompt && focus && a.result && result ? result(box(a.result)) : null;
+  const resultFor = (r: Rect | undefined) => (!isPrompt && focus && r && result ? result(box(r)) : null);
+  const firstResultNode = resultFor(first.arrangement.result);
+  const firstResultH = Math.max(first.arrangement.result?.h ?? 0, resultNodeHeight(firstResultNode) ?? 0);
+  // Task 17: a centred group (a movement on a wide or slim canvas) is centred as drawn: with the result card's real
+  // height (or without it when none is drawn) and the stacked context card's (their widths are the stack's, so the
+  // estimates hold)
+  const firstContextH = first.stack ? contextNodeHeight(context(box(first.stack.context))) : undefined;
+  const { arrangement: a, context: contextRect, pieces, scale, offsetX, offsetY, stack } = first.centred
+    ? momentPlacement(...placeArgs, {
+      result: firstResultNode ? firstResultH : 0, badge: !!(marker === 'badge' && badgeSrc),
+      ...(firstContextH === undefined ? {} : { context: firstContextH }),
+    })
+    : first;
+  const resultNode = first.centred ? resultFor(a.result) : firstResultNode;
   const resultH = Math.max(a.result?.h ?? 0, resultNodeHeight(resultNode) ?? 0);
+  const e = momentEntrance(layout, frame, durationInFrames, still);
+  const exit = momentLoopExit(frame, durationInFrames, loop, still);
   const withResult = !!(a.result && result);
   const withBadge = !!(a.badge && marker === 'badge' && badgeSrc);
   const f = !isPrompt && focus ? a.focus : undefined;
-  const band = f ? momentFocusBand(a.result && resultH > a.result.h ? { ...a, result: { ...a.result, h: resultH } } : a, { badge: withBadge, result: withResult }) : undefined;
+  // the stacked context rides the card (pinned in its hugging box); without a focused card it stays on the board
+  const pin = f && stack ? stack : undefined;
+  const band = f ? momentFocusBand(a.result && resultH > a.result.h ? { ...a, result: { ...a.result, h: resultH } } : a, { badge: withBadge, result: withResult }, pin) : undefined;
   // A slot reaching past the band (a movement's arrangement or `place`; a table slot never does): its part inside it.
   const s = f && band && (f.y < band.top || f.y + f.h > band.bottom)
     ? { y: Math.max(f.y, band.top), h: Math.max(0, Math.min(f.y + f.h, band.bottom) - Math.max(f.y, band.top)) }
@@ -282,6 +320,15 @@ export function MomentLayout({
   const below = <P extends { y: number }>(p: P): P => (p.y >= HEAD_ROW_BOTTOM ? { ...p, y: p.y + shift } : p);
   const points = cursor && shift ? cursor.points.map(below) : cursor?.points;
   const rest = cursor?.rest && shift ? below(cursor.rest) : cursor?.rest;
+  const contextBody = contextRect ? (
+    <WindowInset.Provider value={MOMENT_WINDOW_INSET}>
+      <MomentNeutral.Provider value>
+        <MomentRowMotion.Provider value={layout === 'floating' ? momentRowMotion(frame, durationInFrames, still, movement) : undefined}>
+          {context(box(contextRect))}
+        </MomentRowMotion.Provider>
+      </MomentNeutral.Provider>
+    </WindowInset.Provider>
+  ) : null;
   return (
     <div style={{
       position: 'absolute', left: 0, top: 0, width, height, background: transparent ? 'transparent' : MOMENT_CANVAS,
@@ -294,22 +341,14 @@ export function MomentLayout({
       }}>
         {/* A BrowserWindow or plain AppWindow in the context slot insets its content by itself (T12 F7); a window's
             placeholders there are neutral grey (Task 9j fix, `MomentNeutral`); on floating elements a SubContentCard
-            row there runs its cue and settle (Task 12, `MomentRowMotion`). */}
-        {contextRect ? (
-          <div style={slot(contextRect, e.context, 1)}>
-            <WindowInset.Provider value={MOMENT_WINDOW_INSET}>
-              <MomentNeutral.Provider value>
-                <MomentRowMotion.Provider value={layout === 'floating' ? momentRowMotion(frame, durationInFrames, still, movement) : undefined}>
-                  {context(box(contextRect))}
-                </MomentRowMotion.Provider>
-              </MomentNeutral.Provider>
-            </WindowInset.Provider>
-          </div>
-        ) : null}
+            row there runs its cue and settle (Task 12, `MomentRowMotion`). A stacked context (Task 17) is drawn in the
+            focused card's box instead, pinned to its edge (below). */}
+        {contextRect && !pin ? <div style={slot(contextRect, e.context, 1)}>{contextBody}</div> : null}
         {f && band && focusMax !== undefined && focus ? (
           <div style={focusArea(f, band)}>
             <div style={spacer(u, shrinkAbove)} />
             <div style={hugging(f, band)}>
+              {pin ? <div style={pinned(pin, f, e.context)}>{contextBody}</div> : null}
               <div style={{ position: 'relative', zIndex: 2, ...entered(e.focus) }}>
                 <FocusLimit.Provider value={focusMax}>{focusNode}</FocusLimit.Provider>
               </div>
