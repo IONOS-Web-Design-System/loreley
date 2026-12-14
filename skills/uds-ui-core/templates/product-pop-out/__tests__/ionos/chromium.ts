@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,7 +13,27 @@ import { pathToFileURL } from 'node:url';
  */
 export const CHROME = process.env.CHROME_HEADLESS_SHELL;
 export const FONTS = process.env.OVERPASS_DIR;
-export const chromiumAvailable = (): boolean => !!CHROME && !!FONTS;
+/** The font files the page loads from OVERPASS_DIR. */
+export const OVERPASS_FILES = ['Overpass-Regular.woff2', 'Overpass-SemiBold.woff2'] as const;
+/**
+ * Whether the Chromium layout tests can run. Locally, without both variables, they skip. Task 17 fix round 1 (review I2):
+ * they are the only guard for "text never clips" and the stacked context's real layout, so under CI (`CI` set, as GitHub
+ * Actions does) a missing or broken browser or font throws instead — the test file fails loudly rather than skipping
+ * (`.github/workflows/templates-ci.yml` installs both, pinned).
+ */
+export function chromiumAvailable(): boolean {
+  const missing = [
+    !CHROME ? 'CHROME_HEADLESS_SHELL is not set' : !existsSync(CHROME) ? `CHROME_HEADLESS_SHELL (${CHROME}) does not exist` : '',
+    !FONTS ? 'OVERPASS_DIR is not set' : OVERPASS_FILES.filter((f) => !existsSync(join(FONTS, f))).map((f) => `OVERPASS_DIR has no ${f}`).join('; '),
+  ].filter(Boolean);
+  if (!missing.length) return true;
+  if (process.env.CI) {
+    throw new Error(`CI: the Chromium layout tests cannot run — ${missing.join('; ')}. They are the only guard for "text never `
+      + 'clips" and the stacked context\'s real layout, so CI must not skip them: install chrome-headless-shell and the Overpass '
+      + '400/600 woff2 files and export both variables (see .github/workflows/templates-ci.yml).');
+  }
+  return false;
+}
 
 export function layoutInChromium<T>(markup: string, measure: string): T {
   const dir = mkdtempSync(join(tmpdir(), 'tpl-layout-'));

@@ -51,7 +51,32 @@ jobs:
 
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
+
+      # The Chromium layout tests (`__tests__/ionos/chromium.ts`) are the only guard for "text never clips" and the IONOS
+      # large stacked context's real layout; without a browser and the Overpass fonts they would skip. This installs both
+      # at pinned versions — a chrome-headless-shell build, and @fontsource/overpass's 400 and 600 woff2 files renamed to
+      # the names the helper loads — outside the checkout, and hands their paths to `npm test`. Under CI the helper fails
+      # (it does not skip) when either is missing, so a broken install shows up as a red check.
+      - name: Install the layout tests' Chromium and Overpass fonts
+        id: layout
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          npx --yes @puppeteer/browsers@3.2.7 install chrome-headless-shell@158.0.8127.107 --path "$RUNNER_TEMP/browsers" | tail -n 1 > shell.txt
+          shell="$(awk '{print $2}' shell.txt)"
+          test -x "$shell"
+          npm pack @fontsource/overpass@5.3.0 --silent > /dev/null
+          tar -xzf fontsource-overpass-5.3.0.tgz package/files/overpass-latin-400-normal.woff2 package/files/overpass-latin-600-normal.woff2
+          mkdir -p "$RUNNER_TEMP/overpass"
+          cp package/files/overpass-latin-400-normal.woff2 "$RUNNER_TEMP/overpass/Overpass-Regular.woff2"
+          cp package/files/overpass-latin-600-normal.woff2 "$RUNNER_TEMP/overpass/Overpass-SemiBold.woff2"
+          echo "chrome=$shell" >> "$GITHUB_OUTPUT"
+          echo "fonts=$RUNNER_TEMP/overpass" >> "$GITHUB_OUTPUT"
+
       - run: npm test
+        env:
+          CHROME_HEADLESS_SHELL: ${{ steps.layout.outputs.chrome }}
+          OVERPASS_DIR: ${{ steps.layout.outputs.fonts }}
 
       # Always, including after a failure above — the file holds a live credential.
       - name: Remove the credentials file
