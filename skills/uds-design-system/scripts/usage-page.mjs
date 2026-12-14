@@ -78,7 +78,7 @@ if (!/^### /m.test(visual)) fail('ionos-strato-visual-language.md has no section
 const critical = stripPointers(section("Critical Rules")).trim();
 const themes = stripPointers(section("Theme Variants")).trim();
 
-const page = `<!-- Generated from the uds-orchestrator plugin v${version} (skills/uds-usage-best-practices and the uds-style-guide IONOS and STRATO visual language). Re-run /uds-design-system to update; edits made here are overwritten. -->
+const page = `<!-- Generated from the uds-orchestrator plugin v${version} (skills/uds-usage-best-practices and the uds-style-guide IONOS and STRATO visual language). Re-run /design-system update to refresh it; edits made here are overwritten. -->
 # Usage best practices
 
 Follow these rules whenever you build with UDS components, in a design, a deck, a prototype or code. For IONOS and STRATO, also follow the brand visual language below. They come from the UDS team's usage guide. Each component's own guidelines page in this system has its props and examples.

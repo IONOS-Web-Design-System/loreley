@@ -64,7 +64,7 @@ claude --plugin-dir /path/to/uds-orchestrator
 | `/uds-figma-build <figma-url>` | Build UDS React code from a Figma design URL |
 | `/uds-verify <figma-url>` | Verify implementation against a Figma design |
 | `/uds-component <name>` | Quick component reference lookup |
-| `/uds-design-system [export.zip]` | Set up or update the UDS design system in your Claude organization |
+| `/design-system [setup\|update\|check] [release.zip]` | Set up, update or audit the UDS design system in your Claude organization from a UDS release |
 
 ### Examples
 
@@ -74,7 +74,8 @@ claude --plugin-dir /path/to/uds-orchestrator
 /uds-figma-build https://figma.com/design/ABC123/MyDesign?node-id=1-2
 /uds-verify https://figma.com/design/ABC123/MyDesign?node-id=1-2
 /uds-component button
-/uds-design-system ~/Downloads/IONOS\ Universal\ Design\ System.zip
+/design-system setup ~/Downloads/uds-design-system-0.32.0.zip
+/design-system check
 ```
 
 ## Skills
@@ -102,15 +103,16 @@ Project scaffolding and configuration. Activates when setting up a new UDS proje
 
 ### uds-design-system
 
-Sets up UDS as a Claude design system (the artifact Claude designs, decks and prototypes are built with) in your own Claude organization, or updates one. Activates when you ask to install, import or update the UDS design system in Claude.
+Sets up UDS as a Claude design system (the artifact Claude designs, decks and prototypes are built with) in your own Claude organization, updates it, or audits it. Run it with `/design-system`, or ask to install, import, update or check the UDS design system in Claude.
 
-- From a design-system export ZIP: no repository, npm or registry access needed. Download the ZIP from [Google Drive](https://drive.google.com/file/d/1dQkBAv-2qECQxmXalSQfHKOuhIHCGUSP/view?usp=drive_link). Access is on request: use "Request access" in Drive, or write to bowei.xiao@ionos.com. The ZIP is deliberately not stored in this public repository, because it contains licensed font files and the compiled internal component library.
-- From the UDS source, for people with access to the internal repository.
-- Adds a "Usage best practices" page generated from `uds-usage-best-practices` (its critical rules and theme variants) and the IONOS and STRATO visual language in `uds-style-guide`, and points the system's README to it, so designs, decks and prototypes built from the system follow the same rules as code. Re-running it refreshes the page from the installed plugin.
-- Teams in another Claude organization build their own copy from the same export or source, with the usage page embedded and the plugin recommended.
-- Checks the compiled stylesheet's shadows (`scripts/check-shadows.mjs`): Tailwind's shadow scale, the UDS `shadow-top-*`/`shadow-bottom-*` utilities and their state variants, which a Storybook scrape drops.
-- Ends with how to share it and make it your organization's default design system.
-- Requires Claude Code signed in with a claude.ai account whose organization has design systems turned on.
+- **From a UDS release**: no repository, npm or registry access needed, so it works in any organization. The UDS team publishes one ZIP per UDS version, `uds-design-system-<version>.zip`, with a `.sha256` file to verify the download, in its [release folder](https://drive.google.com/drive/folders/1SIgBVjAqMUDDo5sXNWYgQqp4coHKXQAh). Access is on request from bowei.xiao@ionos.com. Releases are deliberately not stored in this public repository, because they contain the compiled internal component library.
+- **Verified before import** (`scripts/check-release.mjs`): every file against `release.json`'s checksums, the index against the asset files, and the shadow set.
+- **Versioned and audited**: each system keeps `uds-release.json`, the installed version with a history of every setup, update and font change. `/design-system check` reports what changed on the page since, and `update` asks before overwriting those changes or installing an older release.
+- **Fonts are not shipped**, because several UDS brand fonts are licensed. The command lists the exact font files each organization adds itself, and confirms they match the UDS team's files.
+- **Rules embedded**: a "Usage best practices" page generated from the installed plugin (`uds-usage-best-practices` critical rules and theme variants, and the IONOS and STRATO visual language in `uds-style-guide`), and README lines pointing to it and to the public UDS Storybook and its MCP server.
+- **UDS team**: `sync` refreshes the team's system from the internal source (full shadow set checked with `scripts/check-shadows.mjs`), and `release` packs it into a release (`scripts/build-release.mjs`). The format is in `skills/uds-design-system/references/release-format.md`.
+- Ends with how to share the system, make it the organization's default, and add the plugin and the Storybook MCP server for code.
+- Requires a session signed in with a claude.ai account whose organization has design systems turned on.
 
 ### vercel-react-best-practices
 
