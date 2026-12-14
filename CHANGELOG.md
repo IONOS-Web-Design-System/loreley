@@ -1,5 +1,53 @@
 # Changelog
 
+## [3.13.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.12.0...v3.13.0) (2026-12-14)
+
+
+### Features
+
+* **ionos:** text that never clips — the template's HeadRow, a two-line result subtitle and context title, copy-true control labels ([1b66cf8](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/1b66cf80b0e40615ce381320bfa41697ce5ce126))
+* **ionos:** the context card's row — an accessible icon, the context's words, a quiet cue and settle ([4ce4157](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4ce4157b07aee7ba2c510945254ed8b8c7f61e8f))
+* **movements:** set-up opens on the input the copy names — its value types into a TextField, then the steps tick ([267f067](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/267f067908a094bca9045403ab2e147b1e66bd40))
+* **movements:** wide and slim canvases keep one centred, partly stacked group — the context rides the card's edge, the sides stay empty ([2d0265d](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2d0265d7b3d412a66689d59a735a12ac3ee7f82d))
+* **remotion:** the motion and text-rendering rule is an animation's (`motion: [animation]`) ([3af03e9](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/3af03e9406b7e5f1c88564754b454ae9b852511e))
+* **templates:** MomentLayout `movement` — a default floating arrangement per movement; pieces, contexts and a re-anchored result stay on the board; the floor grows away from the context ([30f996f](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/30f996fb8ab930d7169265507302b5379759514c))
+* **templates:** MomentLayout place override (focus/context/result rects, drops, floating pieces) and the focus canvas floor ([5caec6f](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/5caec6f5432e3c52ce997fc4c8d690506761cfd5))
+* **wireframe:** IONOS large — pass the brief's movement as `movement`; the gather example uses it ([2348265](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2348265f2e1b592c4abbb04b299b5d568ccc4563))
+* **wireframe:** IONOS large movements — the families stay, the movement fills them; place, beats per movement, words in the sentence ([4c82fee](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4c82fee0a6fab9a16b6f7605246aeb6512940297))
+* **wireframe:** IONOS small — a numeric "Key moment by movement" table; cap 13,500 → 15,000 by the formula ([6c9bdd7](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/6c9bdd730e95f2c5d5d2b645f9dbd4ef45c70327))
+* **wireframe:** IONOS small and large rules cut per reader — hybrids read no movement text, the planner no code ([b42dd93](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/b42dd93768f8b22b5a03c38576b94c791a467b5d))
+* **wireframe:** IONOS small movements — the families stay, the movement fills them; beats per movement; the AI default goes ([561419e](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/561419e7e18e95f176d5e8c9be460bd0df6b0ccf))
+* **wireframe:** movements — the words contract for codegen, each movement's words in order, its arrangement per class; no copy verb, no button ([88d7a36](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/88d7a36422b6361060ed54d8c82d6e6c5b08632d))
+* **wireframe:** movements rule cut per reader — `omit:` blocks, a Stills table, a per-class every-movement row ([7a5b94d](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/7a5b94d37de1f7234f7af64fccc56b4cf5464e21))
+* **wireframe:** non-IONOS movements — the small sentence names movement and words, a technique per movement, the words exception, siblings share the look ([09936aa](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/09936aa30644a2f61dd09e1221354545a3312ad4))
+* **wireframe:** shared movements rule — twelve movements every low-fidelity illustration draws from ([bc17328](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/bc17328f7fa461fa6931c6803d5e2b5081349b37))
+
+
+### Bug Fixes
+
+* **ci:** launch the layout tests' Chrome with --no-sandbox — ubuntu-24.04 runners abort its sandbox with SIGTRAP ([da1f58a](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/da1f58a03e9eef8ce343309d25b3454689500f8f))
+* **ionos:** `end` stays in the head row; the result title wraps and its card is reserved; the clearance holds with a taller card ([55bbd89](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/55bbd894c69bb292f5fb22638fb1c333b6a28b1b))
+* **ionos:** a context title takes a third line before it is cut; the planner's title ≤ 3 words and ≤ ~20 characters ([4ef9fe3](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4ef9fe3a6651a8cf3d95fc4e2b8f9a232cf50964))
+* **ionos:** no settle check on `protect`'s context card either ([7e2eb50](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/7e2eb50ef4fd48ca328e6f9756ed571db2a0a87e))
+* **ionos:** the context card clears the badge and the glow; an icon row is always `row`, its glyph plain ([6cbca18](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/6cbca18dfda07667f58492a80557a843d59b12c4))
+* **moderator-skill:** enrichment and parsing no longer restate the movement sentences, siblings or words ([097fab6](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/097fab6f88dfb84192d4042f70b63e28198f1205))
+* **moderator-skill:** human-interactive's AI-window prompt example is a slot, not "Frau Weber" ([ae7b821](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/ae7b821fca175374063553935c397558ecb9ee04))
+* **movements:** a converging item on a wide or slim canvas is at least 160 px wide, so its word never runs past its card ([8e9fcf1](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/8e9fcf130d04fa3fee8511e41210373c2bc75de7))
+* **movements:** a set-up with a typed input takes no result card; its value ≤ ~28 characters fits the field; one home per set-up fact ([95aea9b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/95aea9bda440180cfc869dad05978eb11523d12d))
+* **movements:** gather on wide and slim canvases centres what rests; its items start around the card, below the lowest its head row reaches ([5ad4de8](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/5ad4de87b9d721ca5ad239cd05c310f397138eba))
+* **templates:** place focus override re-anchors the default result, clamps to the board, drops the ghost context box; pins the tall slot floor ([3c60a84](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/3c60a84613d8beb025b80fe7ac6c6b92068fd0df))
+* **wireframe:** every movement table has a row for every id; IONOS small motion's movement sentences are `omit: hybrid` ([36d6fc5](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/36d6fc51fc8a360c09d525f048435f132a5d6679))
+* **wireframe:** IONOS large movements fix round 1 — a claim plays its movement, the AI board types only the brief's words, pieces take their box ([8217e12](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/8217e12cf1b9b0dbb00a9a5ce05d0789a1206c8a))
+* **wireframe:** IONOS small movements fix round 1 — connect in a key moment, a hybrid keeps its board beats, write's AI branch, no literal sample words ([c3900e7](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/c3900e7db6dfe7635b3955cf9eef4053fd390413))
+* **wireframe:** movements fix round 1 — a movement's rows are allowed, find has no cursor, the movement's technique wins, words are not labels ([0c7f69d](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/0c7f69da81ed26feeca636e850fa7e44a8423b76))
+* **wireframe:** movements rule keeps its own limits — two converging items, labels from `labels:`, no quoted done word ([91dee84](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/91dee842669f8a5fab1f6bdc997641c0086864c5))
+
+
+### Miscellaneous
+
+* **check:** guards for the per-reader cut — `omit:` markers, the per-movement tables, CI ([b3cc90b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/b3cc90b5474d1e6bc1bf56c66d970cf1fd6cd4c7))
+* **check:** mirror agent-svc's `stage` scope key in ruleScope() ([77d8a3b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/77d8a3bbb430ba96c08c284b171024f6cad6d1b7))
+
 ## [3.12.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.11.0...v3.12.0) (2026-12-10)
 
 
