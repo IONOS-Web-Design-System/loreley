@@ -138,15 +138,15 @@ Keep these UDS choices, so every team's system matches the reference one:
 
 Every UDS design system carries the plugin's usage rules, so designs, decks and prototypes built from it follow the same rules as code built with `uds-usage-best-practices`. Agents that build from a design system read its `README.md` first, so the README points to the page.
 
-1. **Generate the page.** Run `node <this skill's folder>/scripts/usage-page.mjs > <your folder>/project/usage-best-practices.md`. The script copies the skill's Critical Rules and Theme Variants sections word for word and drops only the pointers to its `rules/` files. If it exits with an error, stop and report the error. Never write or patch the page by hand.
+1. **Generate the page.** Run `node <this skill's folder>/scripts/usage-page.mjs > <your folder>/project/usage-best-practices.md`. The script copies the skill's Critical Rules and Theme Variants sections word for word, dropping only the pointers to its `rules/` files, and adds the IONOS and STRATO visual language from `uds-style-guide` (`rules/ionos-strato-visual-language.md`) word for word. To change those brand rules, edit that file, never the page. If it exits with an error, stop and report the error. Never write or patch the page by hand.
 2. **Send it** at `project/usage-best-practices.md`. It is generated: a re-run replaces it whole, and edits made on the page are not kept.
 3. **Point the README to it.** Start from the README as it is now (from the export, the source build, or the system's current one when updating). Directly under its `## Rules for building with UDS` heading, the first paragraph must be exactly this line, followed by a blank line:
 
    ```
-   Before you build, read `project/usage-best-practices.md` (Usage best practices): the full ALWAYS and NEVER rules for UDS components, the ButtonIcon vs icon-only Button decision tree, and the theme variants.
+   Before you build, read `project/usage-best-practices.md` (Usage best practices): the full ALWAYS and NEVER rules for UDS components, the ButtonIcon vs icon-only Button decision tree, the theme variants, and the IONOS and STRATO visual language (platform theme, backgrounds, no borders between containers).
    ```
 
-   Add it if it is missing and never add it twice. If the README has no such heading, put the line at the end of its first section. Change nothing else in the README.
+   Add it if it is missing and never add it twice. Replace an older line that points to `project/usage-best-practices.md` with this one. If the README has no such heading, put the line at the end of its first section. Change nothing else in the README.
 
 ## 5. Tell the person, in plain words
 
@@ -156,7 +156,7 @@ Every UDS design system carries the plugin's usage rules, so designs, decks and 
   2. An Owner opens Settings → Design systems, then the system's menu, then **Set as default**.
   3. New designs, decks and documents then start with UDS.
 - That the brand is picked with the three switches the system's README explains.
-- That the system includes the UDS usage best practices, so anything built from it follows them.
+- That the system includes the UDS usage best practices and the IONOS and STRATO visual language, so anything built from it follows them.
 - If shadows did not pass the check in section 3 step 1, which shadow classes are missing (a design that uses them gets no shadow) and that rebuilding from the source (section 4) fixes it.
 - For a team in another organization (section 2b): that the plugin is the best way to get the same rules in code, with the two install lines, and that their own Owner sets the default.
 - How to update later: get a fresh export, or re-run this from the source, and ask Claude to update the existing UDS design system.

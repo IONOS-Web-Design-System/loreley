@@ -7,6 +7,8 @@
 //
 // Takes the skill's "Critical Rules" and "Theme Variants" sections word for word and drops
 // only the pointers to the skill's rules/ files, which do not exist in a design system.
+// Then adds the IONOS and STRATO visual language from
+// skills/uds-style-guide/rules/ionos-strato-visual-language.md, word for word.
 // Exits 1 if a section is missing or a rules/ pointer survives, so a change to the skill
 // that this script does not understand is caught instead of shipped.
 
@@ -57,13 +59,29 @@ function stripPointers(text) {
     .replace(/\n{3,}/g, '\n\n');
 }
 
+// The IONOS and STRATO visual language, from the style guide, word for word.
+// Its codegen:omit markers and title go; its ## sections become ### under this page's heading.
+const visualPath = join(pluginRoot, 'skills', 'uds-style-guide', 'rules', 'ionos-strato-visual-language.md');
+let visual;
+try {
+  visual = readFileSync(visualPath, 'utf8');
+} catch {
+  fail('skills/uds-style-guide/rules/ionos-strato-visual-language.md not found');
+}
+visual = visual
+  .replace(/^<!-- \/?codegen:omit -->\n/gm, '')
+  .replace(/^# .*\n+/, '')
+  .replace(/^## /gm, '### ')
+  .trim();
+if (!/^### /m.test(visual)) fail('ionos-strato-visual-language.md has no sections');
+
 const critical = stripPointers(section("Critical Rules")).trim();
 const themes = stripPointers(section("Theme Variants")).trim();
 
-const page = `<!-- Generated from the uds-orchestrator plugin v${version} (skills/uds-usage-best-practices). Re-run /uds-design-system to update; edits made here are overwritten. -->
+const page = `<!-- Generated from the uds-orchestrator plugin v${version} (skills/uds-usage-best-practices and the uds-style-guide IONOS and STRATO visual language). Re-run /uds-design-system to update; edits made here are overwritten. -->
 # Usage best practices
 
-Follow these rules whenever you build with UDS components, in a design, a deck, a prototype or code. They come from the UDS team's usage guide. Each component's own guidelines page in this system has its props and examples.
+Follow these rules whenever you build with UDS components, in a design, a deck, a prototype or code. For IONOS and STRATO, also follow the brand visual language below. They come from the UDS team's usage guide. Each component's own guidelines page in this system has its props and examples.
 
 For code, the uds-orchestrator Claude plugin loads these rules with a rule file per component, plus project setup, Figma-to-code and verification. Install it in Claude Code with \`/plugin marketplace add IONOS-Web-Design-System/uds-orchestrator\`, then \`/plugin install uds-orchestrator@ionos-uds\`.
 
@@ -74,6 +92,10 @@ ${critical}
 ## Theme variants
 
 ${themes}
+
+## IONOS and STRATO visual language
+
+${visual}
 `;
 
 const left = page.match(/rules\/[\w.-]+/g);

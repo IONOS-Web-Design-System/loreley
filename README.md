@@ -106,7 +106,7 @@ Sets up UDS as a Claude design system (the artifact Claude designs, decks and pr
 
 - From a design-system export ZIP: no repository, npm or registry access needed. Download the ZIP from [Google Drive](https://drive.google.com/file/d/1dQkBAv-2qECQxmXalSQfHKOuhIHCGUSP/view?usp=drive_link). Access is on request: use "Request access" in Drive, or write to bowei.xiao@ionos.com. The ZIP is deliberately not stored in this public repository, because it contains licensed font files and the compiled internal component library.
 - From the UDS source, for people with access to the internal repository.
-- Adds a "Usage best practices" page generated from `uds-usage-best-practices` (its critical rules and theme variants), and points the system's README to it, so designs, decks and prototypes built from the system follow the same rules as code. Re-running it refreshes the page from the installed plugin.
+- Adds a "Usage best practices" page generated from `uds-usage-best-practices` (its critical rules and theme variants) and the IONOS and STRATO visual language in `uds-style-guide`, and points the system's README to it, so designs, decks and prototypes built from the system follow the same rules as code. Re-running it refreshes the page from the installed plugin.
 - Teams in another Claude organization build their own copy from the same export or source, with the usage page embedded and the plugin recommended.
 - Checks the compiled stylesheet's shadows (`scripts/check-shadows.mjs`): Tailwind's shadow scale, the UDS `shadow-top-*`/`shadow-bottom-*` utilities and their state variants, which a Storybook scrape drops.
 - Ends with how to share it and make it your organization's default design system.
