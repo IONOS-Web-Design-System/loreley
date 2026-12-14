@@ -11,8 +11,8 @@ import { walk, type StyledEl } from './helpers';
 // Fix wave W10 (ledger 18): the IONOS large rule's ```tsx examples are the most-copied code in three repos (codegen copies
 // them, agent-svc and the moderator quote their names), so they must typecheck against the shipped templates under the
 // render workspace's compiler options (agent-svc `template/remotion-starter/tsconfig.json`: strict, Bundler,
-// isolatedModules). Each example is wrapped the way codegen writes a composition: the imports its names need, the
-// composition's own `HeadRow`/`IconRow` typed strictly, `texts: Record<string, string>`, the lines before
+// isolatedModules). Each example is wrapped the way codegen writes a composition: the imports its names need (and, Task 12,
+// its own icon import), the composition's own `HeadRow` typed strictly, `texts: Record<string, string>`, the lines before
 // `<MomentLayout` as the body and the JSX as the return. The files are virtual, placed beside the templates, so the real
 // modules resolve; nothing is written to disk.
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -43,6 +43,8 @@ export function wrapExample(block: string, i: number): string {
   const at = lines.findIndex((l) => l.startsWith('<MomentLayout'));
   if (at < 0) throw new Error(`example ${i + 1} has no <MomentLayout`);
   const body = lines.slice(0, at).filter((l) => !l.startsWith('import ') && !l.startsWith('//'));
+  // Task 12: an example's own icon import (the context row's `icon`, an svgData glyph) is kept, hoisted with the rest
+  const icons = lines.filter((l) => /^import \{ svgData as \w+ \} from '@ionos-web-design-system\/icon\/system\/[\w-]+';$/.test(l));
   const jsx = lines.slice(at).join('\n').trimEnd();
   const used = (n: string) => new RegExp(`\\b${n}\\b`).test(block);
   const own = (n: string) => existsSync(join(IONOS, `${n}.tsx`)) && exportsOf(n).includes(n);
@@ -54,11 +56,11 @@ export function wrapExample(block: string, i: number): string {
     `import { ${REMOTION.filter(used).join(', ')} } from 'remotion';`,
     ...pieces.map((n) => `import { ${n} } from '../ionos/${n}';`),
     ...Object.entries(named).filter(([n]) => used(n)).map(([n, f]) => `import { ${n} } from '../ionos/${f}';`),
+    ...icons,
     `import type { ReactNode } from 'react';`,
   ];
   return `${imports.join('\n')}
 function HeadRow({ name, line, pill }: { name: string; line: string; pill?: ReactNode }) { return <div>{name}{line}{pill}</div>; }
-function IconRow() { return <div />; }
 export function Example${i + 1}({ texts, transparent }: { texts: Record<string, string>; transparent?: boolean }) {
 ${body.join('\n')}
   return (
@@ -124,6 +126,21 @@ describe('the large rule\'s TSX examples typecheck against the templates (fix wa
     expect(board).toContain('draft.slice(0, Math.round(fade * draft.length))');
     const gather = blocks.find((b) => /\bplace=\{\{/.test(b))!;
     expect(gather).toMatch(/\(b: \{ w: number \}\) => \([\s\S]*<SubContentCard tone="light" width=\{b\.w\}>/);
+  });
+
+  // Task 12 (spec addendum 2026-12-14, the user's review of mv-p14-ionos-3cfee1fe: a white glyph on the light card): every
+  // floating example's context card is the template's row — its icon an svgData glyph the template colours, its title and
+  // meta the sentence's context words from `texts` — never a row of codegen's own, an icon colour or the default bars.
+  it('the floating examples\' context card passes `row` (the template draws and colours it), never an own row or colour', () => {
+    const floating = blocks.filter((b) => b.includes('layout="floating"') && /context=\{\(b\) => <SubContentCard\b/.test(b));
+    expect(floating.length).toBeGreaterThanOrEqual(3);
+    for (const b of floating) {
+      expect(b).toContain('context={(b) => <SubContentCard tone="light" width={b.w} row={{ icon, title: texts.contextTitle, meta: texts.contextMeta }} />}');
+      expect(b).toMatch(/^import \{ svgData as icon \} from '@ionos-web-design-system\/icon\/system\/filled-[\w-]+';$/m);
+      expect(b).not.toMatch(/\bIconRow\b|colou?r[=:]/);
+    }
+    // no example anywhere draws a context row of its own any more
+    for (const b of blocks) expect(b).not.toMatch(/\bIconRow\b/);
   });
 
   it('every example typechecks under the workspace options', () => {

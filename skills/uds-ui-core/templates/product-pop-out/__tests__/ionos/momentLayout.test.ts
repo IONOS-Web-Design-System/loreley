@@ -23,7 +23,7 @@ import {
 import { MOMENT_ARRANGEMENTS, MOMENT_SAFE_MARGIN, PHONE_ASPECT, momentPlacement, type MomentKind, type Rect } from '../../ionos/momentGeometry';
 import { AI_THINKING_FROM, aiResultWindow } from '../../ionos/parts';
 import { PromptWindow } from '../../PromptWindow';
-import { FocusLimit, MomentNeutral, WindowInset } from '../../ionos/windowInset';
+import { FocusLimit, MomentNeutral, MomentRowMotion, WindowInset } from '../../ionos/windowInset';
 import { FOCUS_PADDING, FocusCard } from '../../ionos/FocusCard';
 import { MomentCursor } from '../../ionos/MomentCursor';
 import { kids, resolveFlex, walk, type StyledEl } from './helpers';
@@ -43,9 +43,9 @@ const tree = (p: Props) => MomentLayout(p) as StyledEl;
 const html = (p: Props) => renderToStaticMarkup(createElement(MomentLayout, { ...p, badgeSrc: undefined }));
 /** The board div: the root's only child. */
 const board = (root: StyledEl) => kids(root)[0]!;
-/** The slot wrapper holding the element `<i id>` (the context slot's content sits inside the window-inset provider and,
- *  Task 9j fix, the neutral-placeholder provider; both render no markup). */
-const PROVIDERS: unknown[] = [WindowInset.Provider, MomentNeutral.Provider, FocusLimit.Provider];
+/** The slot wrapper holding the element `<i id>` (the context slot's content sits inside the window-inset provider,
+ *  Task 9j fix, the neutral-placeholder provider and, Task 12, the context row's motion; none renders markup). */
+const PROVIDERS: unknown[] = [WindowInset.Provider, MomentNeutral.Provider, MomentRowMotion.Provider, FocusLimit.Provider];
 const holds = (n: StyledEl, id: string): boolean =>
   kids(n).some((k) => (k.type === 'i' && k.props.id === id) || (PROVIDERS.includes(k.type) && holds(k, id)));
 const wrapperOf = (root: StyledEl, id: string) =>

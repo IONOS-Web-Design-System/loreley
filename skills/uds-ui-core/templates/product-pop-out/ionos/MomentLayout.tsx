@@ -17,7 +17,7 @@ import type { CursorPoint, CursorRest } from './momentCursorMotion';
 import { MOMENT_SAFE_MARGIN, momentPlacement, type MomentArrangement, type MomentKind, type MomentMovement, type MomentPlace, type Rect } from './momentGeometry';
 import { FOCUS_PADDING } from './FocusCard';
 import { ENTRANCE } from './parts';
-import { FocusLimit, MOMENT_WINDOW_INSET, MomentNeutral, WindowInset } from './windowInset';
+import { FocusLimit, MOMENT_WINDOW_INSET, MomentNeutral, MomentRowMotion, WindowInset, type RowMotion } from './windowInset';
 
 /** The boards' navy: the canvas of every opaque IONOS large low render. */
 export const MOMENT_CANVAS = '#0B2A63';
@@ -118,6 +118,24 @@ export function momentLoopExit(frame: number, durationInFrames: number, loop: bo
   if (frame <= from) return 1;
   if (frame >= end) return 0;
   return 1 - LOOP_EXIT(interpolate(frame, [from, end], [0, 1], clamp));
+}
+
+/** Task 12 (spec addendum 2026-12-14): the context row's cue, as shares of the clip: one soft pulse ring from its icon
+ *  disc, where the moment starts. Its settle (the check badge on the disc) rides the result window (`MOMENT_TIMING`). */
+export const MOMENT_ROW_CUE = [0.15, 0.35] as const;
+const ROW_SETTLED: RowMotion = Object.freeze({ cue: 0, settle: 1 });
+const ROW_QUIET: RowMotion = Object.freeze({ cue: 0, settle: 0 });
+
+/** The context row's motion at `frame` (floating elements; `SubContentCard`'s `row` draws it): `cue` runs 0 → 1 across
+ *  `MOMENT_ROW_CUE` and is 0 outside it (no ring); `settle` enters with the result window (60–70 %), on the entrance
+ *  curve, and is 1 from the Hold and on a still, for every movement but `grow` (its context is the before figure: the
+ *  focus moment does not handle it), where it stays 0. */
+export function momentRowMotion(frame: number, durationInFrames: number, still = false, movement?: MomentMovement): RowMotion {
+  const settles = movement !== 'grow';
+  if (still || frame >= MOMENT_REST_FROM * durationInFrames) return settles ? ROW_SETTLED : ROW_QUIET;
+  const [from, to] = MOMENT_ROW_CUE;
+  const t = (frame - from * durationInFrames) / ((to - from) * durationInFrames);
+  return { cue: t > 0 && t < 1 ? t : 0, settle: settles ? entering(frame, durationInFrames, MOMENT_TIMING.result) : 0 };
 }
 
 /** An entrance as style: its opacity and its rise/scale. */
@@ -258,11 +276,16 @@ export function MomentLayout({
         transform: `scale(${scale})`, transformOrigin: '0 0', ...(exit === null ? {} : { opacity: exit }),
       }}>
         {/* A BrowserWindow or plain AppWindow in the context slot insets its content by itself (T12 F7); a window's
-            placeholders there are neutral grey (Task 9j fix, `MomentNeutral`). */}
+            placeholders there are neutral grey (Task 9j fix, `MomentNeutral`); on floating elements a SubContentCard
+            row there runs its cue and settle (Task 12, `MomentRowMotion`). */}
         {contextRect ? (
           <div style={slot(contextRect, e.context, 1)}>
             <WindowInset.Provider value={MOMENT_WINDOW_INSET}>
-              <MomentNeutral.Provider value>{context(box(contextRect))}</MomentNeutral.Provider>
+              <MomentNeutral.Provider value>
+                <MomentRowMotion.Provider value={layout === 'floating' ? momentRowMotion(frame, durationInFrames, still, movement) : undefined}>
+                  {context(box(contextRect))}
+                </MomentRowMotion.Provider>
+              </MomentNeutral.Provider>
             </WindowInset.Provider>
           </div>
         ) : null}

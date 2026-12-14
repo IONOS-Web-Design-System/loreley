@@ -37,3 +37,14 @@ export const useFocusLimit = (): number | undefined => useContext(FocusLimit);
 export const MomentNeutral = createContext(false);
 /** Whether the piece this is called from sits in a MomentLayout board. */
 export const useMomentNeutral = (): boolean => useContext(MomentNeutral);
+
+/**
+ * Task 12 (spec addendum 2026-12-14): the context card's quiet motion, which `MomentLayout` runs on floating elements
+ * (`momentRowMotion`): `cue` 0..1 through the one soft pulse ring from the row's icon disc (0 outside its window: no
+ * ring), `settle` 0..1 the check badge settling on the disc (0: none, 1: settled). `SubContentCard`'s `row` reads it;
+ * everywhere else `undefined` and the row is static (IONOS small, a `place` piece, the other layouts).
+ */
+export type RowMotion = { cue: number; settle: number };
+export const MomentRowMotion = createContext<RowMotion | undefined>(undefined);
+/** The row motion of the context slot this is called from (MomentLayout's floating elements), else `undefined`. */
+export const useMomentRowMotion = (): RowMotion | undefined => useContext(MomentRowMotion);

@@ -634,6 +634,7 @@ const IONOS_MOTION_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format-motion.md
 // Task 10 fix round 1 (2026-12-11): small-format.md gains the key-moment table's `connect`, `gather` row (14,157 B, the same
 // bucket); small-format-motion.md's section 5 intro splits its hybrid-neutral beat from the movement's sentences, which go
 // in an `omit: hybrid` block (8,549 B): 8,500 -> 9,500 (measured + 500, rounded up to the next 500).
+// Task 12 (2026-12-14): small-format.md's pieces table names SubContentCard's `row` (14,290 B, the same bucket).
 const IONOS_BUDGETS = [[IONOS_RULE, 15000], [IONOS_MOTION_RULE, 9500]];
 for (const [file, max] of IONOS_BUDGETS) {
   if (!existsSync(file)) continue;
@@ -764,7 +765,10 @@ const IONOS_LARGE_FRONTMATTER =
 // the no-cue family line and the AI clause out). It fits 30,000; measured + 500 (30,263) would raise it, so it stays — the
 // bytes each reader gets went down (codegen: a movement's slice, a hybrid none of the movement text; the planner: none of
 // sections 4 and 5).
-const IONOS_LARGE_MAX_BYTES = 30000;
+// 30,000 -> 31,500 (Task 12, spec addendum 2026-12-14: the floating context is the template's `row` with the sentence's
+// context words, its quiet motion, the floating examples' icon imports and `row`, section 10's context card grammar and the
+// board example's context card; measured 30,797 bytes + 500, rounded up to the next 500).
+const IONOS_LARGE_MAX_BYTES = 31500;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';
 // Illustration movements (2026-12-11, Task 7): the sentence names the movement and its words before the labels (the

@@ -1,0 +1,225 @@
+import { describe, it, expect, vi } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+// Task 12 (spec addendum 2026-12-14, the user's review of mv-p14-ionos-3cfee1fe): the context card's row. (1) Its icon
+// was codegen's white glyph on the light card (#FFFFFF on #F4F7FA, about 1.1:1); the template now draws the row and
+// colours the icon by the card's tone, never the caller. (2) The context card says where the moment starts with real
+// words and its own quiet motion: one soft pulse ring from the icon disc inside 15–35 %, a check badge settling on the
+// disc with the result window (60–70 %, not on `grow`); nothing else on the card moves; a still is the settled state.
+const clock = vi.hoisted(() => ({ frame: 0, durationInFrames: 150, fps: 30, width: 1280, height: 549 }));
+vi.mock('remotion', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('remotion')>()),
+  useCurrentFrame: () => clock.frame,
+  useVideoConfig: () => ({
+    width: clock.width, height: clock.height, fps: clock.fps, durationInFrames: clock.durationInFrames, id: 'test',
+    defaultProps: {}, props: {}, defaultCodec: null, defaultOutName: null, defaultVideoImageFormat: null,
+    defaultPixelFormat: null, defaultProResProfile: null,
+  }),
+}));
+
+import { svgData as phone } from '@ionos-web-design-system/icon/system/filled-phone';
+import { CONTEXT_ROW, SubContentCard } from '../../ionos/SubContentCard';
+import { MOMENT_REST_FROM, MOMENT_ROW_CUE, MOMENT_TIMING, MomentLayout, momentRowMotion } from '../../ionos/MomentLayout';
+import { MOMENT_MOVEMENTS, type MomentMovement } from '../../ionos/momentGeometry';
+import { FlatIcon } from '../../promptWindow.icons';
+import { SkeletonBar } from '../../ionos/parts';
+import { SUB_DARK, SURFACE_SUBTLE } from '../../ionos/tokens';
+import { visible, walk, type StyledEl } from './helpers';
+
+/** WCAG 2.x relative luminance of a `#RRGGBB` colour. */
+const luminance = (hex: string) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+};
+/** WCAG contrast ratio of two `#RRGGBB` colours. */
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+const style = (el: StyledEl) => (el.props.style ?? {}) as Record<string, unknown>;
+const ofType = (root: unknown, type: unknown) => walk(root).filter((n) => n.type === type);
+const texts = (root: unknown) =>
+  walk(root).flatMap((n) => (typeof n.props.children === 'string' ? [visible(n.props.children)] : []));
+const TONES = ['light', 'dark'] as const;
+const ROW = { icon: phone, title: 'Eingehender Anruf', meta: 'Marie Becker' };
+
+describe('the contrast checker is not vacuous', () => {
+  it('reads the WCAG ratios: black on white 21, the evidence run\'s white glyph on the light card under 3', () => {
+    expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
+    expect(contrast('#FFFFFF', SURFACE_SUBTLE)).toBeLessThan(1.2);
+  });
+});
+
+describe('SubContentCard row: the template draws it, the icon in the tone\'s accessible colour', () => {
+  it.each(TONES)('%s: the icon is at least 3:1 against the card fill and its disc, computed from the drawn colours', (tone) => {
+    const card = SubContentCard({ tone, width: 260, row: ROW }) as StyledEl;
+    const fill = style(card).backgroundColor as string;
+    expect(fill).toBe(tone === 'light' ? SURFACE_SUBTLE : SUB_DARK);
+    const [icon] = ofType(card, FlatIcon).filter((n) => n.props.svg === phone);
+    expect(icon, 'the row icon').toBeDefined();
+    const colour = icon!.props.colour as string;
+    expect(colour).toBe(CONTEXT_ROW[tone].icon);
+    const disc = walk(card).find((n) => style(n).width === 36 && style(n).borderRadius === 999 && walk(n).includes(icon!))!;
+    expect(disc, 'the 36px disc').toBeDefined();
+    expect(style(disc).backgroundColor).toBe(CONTEXT_ROW[tone].disc);
+    expect(contrast(colour, fill), `${tone} icon on the card`).toBeGreaterThanOrEqual(3);
+    expect(contrast(colour, CONTEXT_ROW[tone].disc), `${tone} icon on its disc`).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(TONES)('%s: the title and meta are real text, ≥ 4.5:1 on the card; the title ≥ 14px', (tone) => {
+    const card = SubContentCard({ tone, row: ROW }) as StyledEl;
+    expect(texts(card)).toEqual(['Eingehender Anruf', 'Marie Becker']);
+    expect(ofType(card, SkeletonBar)).toHaveLength(0);
+    const fill = style(card).backgroundColor as string;
+    const title = walk(card).find((n) => n.props.children === ROW.title)!;
+    const meta = walk(card).find((n) => n.props.children === ROW.meta)!;
+    expect(style(title).color).toBe(CONTEXT_ROW[tone].title);
+    expect(style(meta).color).toBe(CONTEXT_ROW[tone].meta);
+    expect(style(title).fontSize as number).toBeGreaterThanOrEqual(14);
+    for (const el of [title, meta]) {
+      expect(contrast(style(el).color as string, fill)).toBeGreaterThanOrEqual(4.5);
+      // one line each: a long context ellipsizes inside the card, never wraps out of the 92px box
+      expect(style(el)).toMatchObject({ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' });
+    }
+  });
+
+  it('no row text: the icon beside two skeleton bars in the card\'s tone (today\'s icon + bars); a missing part is its bar', () => {
+    for (const tone of TONES) {
+      const bare = SubContentCard({ tone, row: { icon: phone } }) as StyledEl;
+      expect(texts(bare)).toEqual([]);
+      const bars = ofType(bare, SkeletonBar);
+      expect(bars.map((b) => b.props.height ?? 8)).toEqual([12, 8]);
+      expect(bars.every((b) => b.props.tone === tone)).toBe(true);
+      expect(ofType(bare, FlatIcon).some((n) => n.props.svg === phone && n.props.colour === CONTEXT_ROW[tone].icon)).toBe(true);
+    }
+    const titleOnly = SubContentCard({ tone: 'light', row: { icon: phone, title: 'Website' } }) as StyledEl;
+    expect(texts(titleOnly)).toEqual(['Website']);
+    expect(ofType(titleOnly, SkeletonBar).map((b) => b.props.height ?? 8)).toEqual([8]);
+    const metaOnly = SubContentCard({ tone: 'light', row: { icon: phone, meta: 'praxis-weber.de' } }) as StyledEl;
+    expect(texts(metaOnly)).toEqual(['praxis-weber.de']);
+    expect(ofType(metaOnly, SkeletonBar).map((b) => b.props.height ?? 8)).toEqual([12]);
+  });
+
+  it('children still win over the row; no row and no children: the default four bars, as before', () => {
+    const own = SubContentCard({ tone: 'light', row: ROW, children: createElement('i', null, 'mine') }) as StyledEl;
+    expect(texts(own)).toEqual(['mine']);
+    expect(ofType(own, FlatIcon)).toHaveLength(0);
+    expect(ofType(SubContentCard({ tone: 'light' }), SkeletonBar).map((b) => b.props.width)).toEqual([140, 220, 200, 170]);
+  });
+
+  it('outside MomentLayout (IONOS small, a piece) the row is static: no cue ring, no check badge', () => {
+    const html = renderToStaticMarkup(createElement(SubContentCard, { tone: 'light', row: ROW }));
+    expect(html).not.toContain('data-context-cue');
+    expect(html).not.toContain('data-context-settle');
+    expect(html).toContain('Eingehender Anruf');
+  });
+});
+
+describe('momentRowMotion: the context row\'s cue and settle on the clip', () => {
+  const D = 150;
+  const [cueFrom, cueTo] = MOMENT_ROW_CUE;
+  it('the cue window is 15–35 %, the settle the result window (60–70 %)', () => {
+    expect(MOMENT_ROW_CUE).toEqual([0.15, 0.35]);
+    expect(MOMENT_TIMING.result).toEqual([0.6, 0.7]);
+  });
+  it('the cue is 0 (no ring) before 15 % and from 35 %, between 0 and 1 inside', () => {
+    for (let f = 0; f < D; f++) {
+      const { cue } = momentRowMotion(f, D, false, 'answer');
+      if (f <= cueFrom * D || f >= cueTo * D) expect(cue, `frame ${f}`).toBe(0);
+      else expect(cue > 0 && cue < 1, `frame ${f}: ${cue}`).toBe(true);
+    }
+  });
+  it('the settle is 0 before 60 %, rises in the result window, is 1 from 70 % and on a still', () => {
+    for (let f = 0; f < D; f++) {
+      const { settle } = momentRowMotion(f, D, false, 'answer');
+      if (f <= MOMENT_TIMING.result[0] * D) expect(settle, `frame ${f}`).toBe(0);
+      if (f >= MOMENT_TIMING.result[1] * D) expect(settle, `frame ${f}`).toBe(1);
+    }
+    expect(momentRowMotion(100, D, false, 'answer').settle).toBeGreaterThan(0);
+    expect(momentRowMotion(100, D, false, 'answer').settle).toBeLessThan(1);
+    expect(momentRowMotion(0, D, true, 'answer')).toEqual({ cue: 0, settle: 1 });
+    expect(MOMENT_REST_FROM).toBe(0.7);
+  });
+  it('every movement but grow settles; grow never does; no movement settles too', () => {
+    for (const m of MOMENT_MOVEMENTS as readonly MomentMovement[]) {
+      expect(momentRowMotion(D - 1, D, false, m).settle, m).toBe(m === 'grow' ? 0 : 1);
+      expect(momentRowMotion(0, D, true, m).settle, `${m} still`).toBe(m === 'grow' ? 0 : 1);
+      // the cue plays on every movement
+      expect(momentRowMotion(Math.round(0.25 * D), D, false, m).cue, m).toBeGreaterThan(0);
+    }
+    expect(momentRowMotion(D - 1, D, false, undefined).settle).toBe(1);
+  });
+});
+
+describe('MomentLayout runs the cue and settle on the context card\'s row', () => {
+  const D = clock.durationInFrames;
+  const render = (frame: number, extra: Record<string, unknown> = {}, layout: 'floating' | 'frame' = 'floating') => {
+    clock.frame = frame;
+    return renderToStaticMarkup(createElement(MomentLayout, {
+      layout, marker: 'none', movement: 'answer',
+      context: (b: { w: number }) => createElement(SubContentCard, { tone: 'light', width: b.w, row: ROW }),
+      focus: () => createElement('i', { id: 'focus' }), ...extra,
+    } as never));
+  };
+  /** The ring's opacity in the markup, or null when no ring is drawn. */
+  const ring = (html: string) => {
+    const m = /<div data-context-cue="true" style="([^"]*)"/.exec(html);
+    if (!m) return null;
+    return Number(/opacity:([\d.e-]+)/.exec(m[1]!)?.[1] ?? 1);
+  };
+  const badge = (html: string) => html.includes('data-context-settle');
+
+  it('the cue ring is invisible before 15 % and after 35 %, a soft ring (≤ 0.35 opacity) inside', () => {
+    let peak = 0;
+    for (let f = 0; f < D; f++) {
+      const r = ring(render(f));
+      if (f <= 0.15 * D || f >= 0.35 * D) expect(r === null || r === 0, `frame ${f}: ${r}`).toBe(true);
+      else { expect(r, `frame ${f}`).not.toBeNull(); peak = Math.max(peak, r!); }
+    }
+    expect(peak).toBeGreaterThan(0.1);
+    expect(peak).toBeLessThanOrEqual(0.35);
+  });
+
+  // render proof (2026-12-14): a 14 px ring crossed the title's first letter; it stays inside the row's 12 px gap
+  it('the ring never reaches the words: it spreads less than the row\'s gap, inside the card\'s padding', () => {
+    for (let f = 23; f < 53; f++) {
+      const m = /<div data-context-cue="true" style="[^"]*left:(-?[\d.e-]+)px/.exec(render(f));
+      expect(m, `frame ${f}`).not.toBeNull();
+      expect(-Number(m![1]), `frame ${f}`).toBeLessThan(12);
+    }
+  });
+
+  it('the check badge is absent before 60 % and present at rest and on a still; never on grow', () => {
+    for (const f of [0, 20, 45, 60, 89]) expect(badge(render(f)), `frame ${f}`).toBe(false);
+    for (const f of [105, 120, 149]) expect(badge(render(f)), `frame ${f}`).toBe(true);
+    expect(badge(render(0, { still: true }))).toBe(true);
+    expect(ring(render(Math.round(0.25 * D), { still: true }))).toBeNull();
+    for (const f of [0, 37, 105, 149]) expect(badge(render(f, { movement: 'grow', place: { context: { x: 0, y: 0, w: 0.4 } } })), `grow@${f}`).toBe(false);
+    expect(badge(render(0, { movement: 'grow', still: true, place: { context: { x: 0, y: 0, w: 0.4 } } }))).toBe(false);
+  });
+
+  it('nothing else on the context card moves: at 25 % and at rest the card differs only by the ring and the badge', () => {
+    const strip = (html: string) => html
+      .replace(/<div data-context-cue="true"[^>]*><\/div>/g, '')
+      .replace(/<div data-context-settle="true"[\s\S]*?<\/div><\/div>/g, '');
+    // 30 %: inside the cue, every entrance but the context's own cue at rest (the focused card landed at 25 %)
+    const cue = render(Math.round(0.3 * D));
+    const rest = render(120);
+    expect(ring(cue)).not.toBeNull();
+    expect(badge(rest)).toBe(true);
+    expect(strip(cue)).toBe(strip(rest));
+    // the strip is not vacuous: it removed something from each
+    expect(strip(cue)).not.toBe(cue);
+    expect(strip(rest)).not.toBe(rest);
+  });
+
+  it('the main frame (no context card row by design) gets no row motion', () => {
+    for (const f of [37, 120]) {
+      const html = render(f, {}, 'frame');
+      expect(ring(html)).toBeNull();
+      expect(badge(html)).toBe(false);
+    }
+  });
+});

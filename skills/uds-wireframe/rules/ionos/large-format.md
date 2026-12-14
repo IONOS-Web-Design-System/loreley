@@ -62,11 +62,15 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 
 | Layout → prop | `context` (behind) | `focus` (in front) | Also |
 |---|---|---|---|
-| floating elements → `layout="floating"` | `SubContentCard tone="light"` holding ONE row: a 24px filled icon beside two `SkeletonBar`s (`tone="light"`); never its default four bars (too tall for the 92px box) | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) only when the sentence names the result card |
+| floating elements → `layout="floating"` | `SubContentCard tone="light" row={{ icon, title, meta }}`: ONE row the template draws and colours (`icon` a filled glyph's svgData, never a colour); never its default four bars (too tall for the 92px box) | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) only when the sentence names the result card |
 | main frame → `layout="frame"` | `BrowserWindow` (`url` = the copy's domain, else one matching the focused card) or `AppWindow` (`productName` = the product the copy names), holding one site layout | `FocusCard`, 335 × 206 | — |
 | phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150 | — |
 | prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, as one site layout | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
+<!-- omit: planner, hybrid -->
+`row`'s `title` / `meta`: the sentence's `the context card "<title>" / "<meta>"` (`texts.*`); none
+quoted: bars.
+<!-- /omit -->
 <!-- omit: hybrid -->
 These positions and sizes are defaults: on floating elements pass the brief's `movement:` as
 `movement` (MomentLayout arranges the slots for it; its IONOS large recipe says what each holds).
@@ -178,6 +182,7 @@ The root is the composition setup's `data-brand` wrapper and `ThemeProvider`, ho
 
 ```tsx
 import { Easing, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { svgData as icon } from '@ionos-web-design-system/icon/system/filled-envelope';
 // MomentLayout, FocusCard, SubContentCard, InlineAiThinking, StatusPill, ResultCard: './uds/ionos/<Name>'; AiTextLines: './uds/ionos/parts'
 // `write` with words (`texts.draft`): thinking lines, its first line typed by 60 %, then AiTextLines; none: thinking only
 const frame = useCurrentFrame();
@@ -187,7 +192,7 @@ const fade = interpolate(frame, [0.45 * d, 0.6 * d], [0, 1],
 const draft = Array.from(texts.draft ?? '');
 const typed = draft.slice(0, Math.round(fade * draft.length)).join('');
 <MomentLayout layout="floating" transparent={transparent}
-  context={(b) => <SubContentCard tone="light" width={b.w}><IconRow /></SubContentCard>}
+  context={(b) => <SubContentCard tone="light" width={b.w} row={{ icon, title: texts.contextTitle, meta: texts.contextMeta }} />}
   focus={(b) => (
     <FocusCard ai width={b.w} height={b.h}>
       <HeadRow name={texts.contact ?? ''} line={texts.address ?? ''} pill={texts.status ? (
@@ -204,7 +209,7 @@ const typed = draft.slice(0, Math.round(fade * draft.length)).join('');
   marker="badge" badgeSrc={staticFile('ai-badge-l-aus.png')} />
 ```
 
-`HeadRow`, `IconRow`: your own components (section 3's rows). Every visible word comes from
+`HeadRow`: your own component (section 3's head row). Every visible word comes from
 `texts.*`, sample content too, so a market re-render translates it. A still: `still` on
 `MomentLayout` and `useMomentCursor(points, true)`, and `shimmer={0}` on `InlineAiThinking` and an AI
 `ChatBubble`.
@@ -233,12 +238,13 @@ const shown = Easing.bezier(0.16, 1, 0.3, 1)(Math.min(1, (btn?.since ?? 0) / 8))
 A select box: its menu in `focusOverlay`, past the card's edge.
 
 ```tsx
+import { svgData as icon } from '@ionos-web-design-system/icon/system/filled-calendar';
 // + SelectField, MenuList: './uds/ionos/interactions'
 const pts = [{ x: 150, y: 86, at: 0.3, act: 'click' }, { x: 120, y: 148, at: 0.45, act: 'click' }] as const;
 const [field, pick] = useMomentCursor(pts);
 const open = pick?.done ? 0 : Math.min(1, (field?.since ?? 0) / 6);
 <MomentLayout layout="floating" transparent={transparent}
-  context={(b) => <SubContentCard tone="light" width={b.w}><IconRow /></SubContentCard>}
+  context={(b) => <SubContentCard tone="light" width={b.w} row={{ icon, title: texts.contextTitle, meta: texts.contextMeta }} />}
   focus={(b) => (
     <FocusCard ai={false} width={b.w} height={b.h}>
       <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} />
@@ -257,12 +263,13 @@ const open = pick?.done ? 0 : Math.min(1, (field?.since ?? 0) / 6);
 A show moment (the copy names no action, no `movement:`): the claim card, no button and no cursor.
 
 ```tsx
+import { svgData as icon } from '@ionos-web-design-system/icon/system/filled-globe';
 const frame = useCurrentFrame();
 const { durationInFrames: d } = useVideoConfig();
 const shown = interpolate(frame, [0.25 * d, 0.4 * d], [0, 1],
   { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 <MomentLayout layout="floating" transparent={transparent}
-  context={(b) => <SubContentCard tone="light" width={b.w}><IconRow /></SubContentCard>}
+  context={(b) => <SubContentCard tone="light" width={b.w} row={{ icon, title: texts.contextTitle, meta: texts.contextMeta }} />}
   focus={(b) => (
     <FocusCard ai={false} width={b.w} height={b.h}>
       <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} />
@@ -316,6 +323,8 @@ from 70 %; here it replaces the shared motion rule's beats. Only the moment move
   faster: done by 60 %), rows narrow or lift, checks tick 5–8 frames apart, cards converge, the figure
   counts up; `answer`'s AI `ChatBubble` thinks and streams by itself. No CSS animation, entrance,
   loop or exit of your own.
+- The context card's row animates itself (a ring 15–35 %, a check 60–70 %): add nothing to the
+  context card.
 <!-- /omit -->
 <!-- omit: planner, with-movement -->
 - No `movement:` (a hybrid): the AI pieces on their own clocks (`InlineAiThinking` writes on
@@ -422,6 +431,11 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
 - `<focus>`: the focused card by its quoted title, with its pill and block (prompt: the pill and its
   request). `<context>`: the light card; the browser window and its domain or the product's app
   window (a plain `AppWindow`, no `layout`), as its section 3 layout; or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
+<!-- codegen:omit -->
+- The light card: `the context card "<title>" / "<meta>"`, where the moment starts (the incoming call,
+  the list being searched, the site being read, the old figure), the copy's words, each ≤ 4 words,
+  never a generic inbox; a hybrid: the photo, no words.
+<!-- /codegen:omit -->
 - `<what acts>`: AI work as the AI block or bubble; a brand moment as section 3's interaction and the
   control's quoted label: the cursor presses the "<the copy's verb>" button, picks "<an option>" in
   the select box; a show moment as the claim card showing "<the copy's claim>" (no `movement:`); a
@@ -435,6 +449,6 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
 Examples (the boards): each `<…>` is a slot this brief's copy fills; sample names come from the plan's
 SAMPLE NAMES, never from an example.
 
-- **765:6226** (an AI mail assistant with a count) → IONOS large moment (floating elements): the "<a sender's name>" mail card with the "<the copy's status>" pill, an AI block and the ai-badge over a light inbox card with the result card "<the copy's count phrase>" / "<its second clause>"; the moment: the AI block starts the draft, its first line types, then the count lands below it (AI); movement: write; words: "<the draft's first words>"; labels: <the copy's status>, <the copy's count phrase>, <its second clause>.
+- **765:6226** (an AI mail assistant with a count) → IONOS large moment (floating elements): the "<a sender's name>" mail card with the "<the copy's status>" pill, an AI block and the ai-badge over the context card "<the mail it answers>" / "<its subject>" with the result card "<the copy's count phrase>" / "<its second clause>"; the moment: the AI block starts the draft, its first line types, then the count lands below it (AI); movement: write; words: "<the draft's first words>"; labels: <the copy's status>, <the copy's count phrase>, <its second clause>.
 - **765:6210** (an AI chat on a café's website) → IONOS large moment (main frame): the "<the café's name>" chat card with the visitor's bubble "<a short question>", the AI reply "<a one-line answer>" and the ai-badge over the browser window <the café's domain> as a website with the café's photo; the moment: the AI bubble thinks, then streams its reply (AI); movement: answer; words: "<the question / the reply's first words>"; labels: none.
 <!-- /codegen:omit -->

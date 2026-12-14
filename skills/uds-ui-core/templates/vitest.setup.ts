@@ -15,5 +15,7 @@ vi.mock('./product-pop-out/ionos/windowInset', async (importOriginal) => {
     useBleedInset: () => (internals?.H ? real.useBleedInset() : 0),
     // Task 9j fix: FocusCard's limit and the windows' neutral placeholders (MomentLayout's contexts), default outside
     useFocusLimit: () => (internals?.H ? real.useFocusLimit() : undefined),
-    useMomentNeutral: () => (internals?.H ? real.useMomentNeutral() : false) };
+    useMomentNeutral: () => (internals?.H ? real.useMomentNeutral() : false),
+    // Task 12: the context row's motion (MomentLayout's floating context slot), none outside
+    useMomentRowMotion: () => (internals?.H ? real.useMomentRowMotion() : undefined) };
 });
