@@ -55,19 +55,21 @@ export const fits = (width: number, room: number): boolean => width * FIT_SLACK 
 
 /**
  * Fix round 1 (Task 14, F4): the lines a wrapping label takes in `width` px, filled the way Chromium fills a line: greedy,
- * breaking at a space or at a soft hyphen (U+00AD, where `./hyphenate` allows one; a break there draws a hyphen), each
+ * breaking at a space, after a hard hyphen ("Praxis-/Website") or at a soft hyphen (U+00AD, where `./hyphenate` allows
+ * one; a break there draws a hyphen), each
  * line given `fits`' room. `hyphenated` is the label as the template draws it (with its soft hyphens). A piece wider than
  * the whole width counts the lines it is cut into (`overflowWrap: 'anywhere'`).
  */
 export function lineCount(hyphenated: string, size: number, weight: number, width: number): number {
   const w = (s: string) => textWidth(s, size, weight);
   const hyphen = w('‐');
-  // break opportunities: after a space (the space hangs) or at a soft hyphen (a hyphen is drawn)
+  // break opportunities: after a space (the space hangs), after a hard hyphen, or at a soft hyphen (a hyphen is drawn)
   const pieces: { text: string; soft: boolean }[] = [];
   let cur = '';
   for (const ch of hyphenated) {
     if (ch === '­') { pieces.push({ text: cur, soft: true }); cur = ''; }
     else if (ch === ' ') { pieces.push({ text: `${cur} `, soft: false }); cur = ''; }
+    else if ((ch === '-' || ch === '\u2010') && cur !== '') { pieces.push({ text: `${cur}${ch}`, soft: false }); cur = ''; }
     else cur += ch;
   }
   pieces.push({ text: cur, soft: false });

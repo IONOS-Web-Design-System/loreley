@@ -50,11 +50,16 @@ const ROW_GAP = 12;
 const TITLE_LINE = 19;
 const META_LINE = 15;
 const WORDS_GAP = 6;
+/** The most lines a wrapping title takes (fix round 1, controller ruling on I3: a third line before it is ever cut; the
+ *  planner keeps it ≤ 3 words and ≤ ~20 characters, so a typical title takes two). */
+export const CONTEXT_TITLE_LINES = 3;
 /** Task 14: the card's height with a two-line title (the disc on top): its padding, two title lines, the gap, the meta. */
 export const CONTEXT_TWO_LINE_HEIGHT = 2 * PAD + 2 * TITLE_LINE + WORDS_GAP + META_LINE;
-/** A two-line title: at most two lines, German-hyphenated like the other wrapping labels (`./hyphenate`). */
-const twoLines = {
-  maxWidth: '100%', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden',
+/** ... and with the most lines: the tallest one-row card (`momentClearance.test.ts` keeps it clear of the badge). */
+export const CONTEXT_MAX_ROW_HEIGHT = 2 * PAD + CONTEXT_TITLE_LINES * TITLE_LINE + WORDS_GAP + META_LINE;
+/** A wrapping title: at most CONTEXT_TITLE_LINES lines, German-hyphenated like the other wrapping labels (`./hyphenate`). */
+const wrapping = {
+  maxWidth: '100%', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: CONTEXT_TITLE_LINES, overflow: 'hidden',
   hyphens: 'manual', overflowWrap: 'anywhere',
 } as const;
 
@@ -64,8 +69,8 @@ const twoLines = {
  * disc carries the cue ring (only inside its window) and, once settling, the check badge on its lower-right edge;
  * nothing else moves. A plain function (not a component), so the card's element tree shows the row.
  * Task 14 (controller addition to spec Addendum B 2026-12-14: write's 170 px card showed "Terminan…"): the title is
- * whole. One wider than its column (the Overpass estimate, `textFit.ts`) takes two lines (hyphenated only when a word is
- * wider than the column), and the disc sits at
+ * whole. One wider than its column (the Overpass estimate, `textFit.ts`) wraps (hyphenated only when a word is wider than
+ * the column), up to three lines (fix round 1, controller ruling on I3), and the disc sits at
  * the row's top (where `CONTEXT_CUE_BOX` has it); one that fits keeps the one line above, the ellipsis only a backstop.
  */
 function contextRow(tone: 'dark' | 'light', { icon, title, meta }: ContextRow, motion: RowMotion | undefined, width: number) {
@@ -100,7 +105,7 @@ function contextRow(tone: 'dark' | 'light', { icon, title, meta }: ContextRow, m
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: WORDS_GAP, flex: 1, minWidth: 0 }}>
         {title && wraps ? (
-          <div lang={language} style={{ color: c.title, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: `${TITLE_LINE}px`, ...twoLines }}>
+          <div lang={language} style={{ color: c.title, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: `${TITLE_LINE}px`, ...wrapping }}>
             {wordsFit(title, 15, 600, width - 2 * PAD - DISC - ROW_GAP) ? title : hyphenate(title, language)}
           </div>
         ) : title ? (

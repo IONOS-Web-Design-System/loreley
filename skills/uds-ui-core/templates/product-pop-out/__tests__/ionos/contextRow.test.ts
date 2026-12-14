@@ -21,7 +21,11 @@ vi.mock('remotion', async (importOriginal) => ({
 }));
 
 import { svgData as phone } from '@ionos-web-design-system/icon/system/filled-phone';
-import { CONTEXT_ROW, CONTEXT_TWO_LINE_HEIGHT, SubContentCard } from '../../ionos/SubContentCard';
+import { CONTEXT_MAX_ROW_HEIGHT, CONTEXT_ROW, CONTEXT_TITLE_LINES, CONTEXT_TWO_LINE_HEIGHT, SubContentCard } from '../../ionos/SubContentCard';
+import { hyphenate } from '../../ionos/hyphenate';
+import { lineCount, wordsFit } from '../../ionos/textFit';
+import { MOMENT_ARRANGEMENTS, momentPlacement } from '../../ionos/momentGeometry';
+import { chromiumAvailable, layoutInChromium } from './chromium';
 import { MOMENT_REST_FROM, MOMENT_ROW_CUE, MOMENT_TIMING, MomentLayout, momentRowMotion } from '../../ionos/MomentLayout';
 import { MOMENT_MOVEMENTS, type MomentMovement } from '../../ionos/momentGeometry';
 import { FlatIcon } from '../../promptWindow.icons';
@@ -242,18 +246,20 @@ describe('Task 14: the context row\'s title is whole', () => {
     walk(card).find((n) => typeof n.props.children === 'string' && visible(n.props.children) === text)!;
   const rowOf = (card: StyledEl) => walk(card).find((n) => style(n).gap === 12 && style(n).display === 'flex' && style(n).minWidth === 0)!;
 
-  it('a title wider than its column (170 px card): two lines at most, hyphenated, the disc at the row\'s top', () => {
+  it('a title wider than its column (170 px card): it wraps (three lines at most), hyphenated, the disc at the row\'s top', () => {
     const card = SubContentCard({ tone: 'light', width: 170, row: NARROW }) as StyledEl;
     const t = titleOf(card, 'Terminanfrage');
-    expect(style(t)).toMatchObject({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', hyphens: 'manual', overflowWrap: 'anywhere', lineHeight: '19px' });
+    expect(style(t)).toMatchObject({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: CONTEXT_TITLE_LINES, overflow: 'hidden', hyphens: 'manual', overflowWrap: 'anywhere', lineHeight: '19px' });
+    expect(CONTEXT_TITLE_LINES).toBe(3);
     expect(style(t).whiteSpace).toBeUndefined();
     expect(style(t).textOverflow).toBeUndefined();
     expect(String(t.props.children)).toContain('­');
     expect(style(rowOf(card)).alignItems).toBe('flex-start');
     // the meta stays one line (its ellipsis, if any, is one the SVG export now draws)
     expect(style(titleOf(card, 'Frau Dr. Weber'))).toMatchObject({ whiteSpace: 'nowrap', textOverflow: 'ellipsis' });
-    // the card's height then: padding, two title lines, the gap and the meta line
+    // the card's height then: padding, two (at most three) title lines, the gap and the meta line
     expect(CONTEXT_TWO_LINE_HEIGHT).toBe(20 + 2 * 19 + 6 + 15 + 20);
+    expect(CONTEXT_MAX_ROW_HEIGHT).toBe(20 + 3 * 19 + 6 + 15 + 20);
   });
 
   it('a title that fits keeps today\'s row: one line with the ellipsis backstop, the disc centred', () => {
@@ -264,5 +270,69 @@ describe('Task 14: the context row\'s title is whole', () => {
     // the same word fits a wide card
     const wide = SubContentCard({ tone: 'light', width: 260, row: NARROW }) as StyledEl;
     expect(style(titleOf(wide, 'Terminanfrage')).whiteSpace).toBe('nowrap');
+  });
+});
+
+// Fix round 1, controller ruling on I3: a context title may take a third line before it is ever cut, and the planner keeps
+// it ≤ 3 words and ≤ ~20 characters, so a typical title takes two. No preset is widened (ruling), so the long 3-word title
+// the review tried, "Neue Terminanfrage Sprechstunde", needs a 190 px card for three lines: four presets on 4:3 and square
+// place a narrower one and cut it there (KNOWN_TOO_NARROW, reported to the controller); every other preset and the approved
+// board hold it whole. Checked by the estimate on every preset × the five shapes, and by Chromium.
+const SHAPES = [[1280, 549], [1280, 720], [1024, 768], [1080, 1080], [720, 1280]] as const;
+const LONGEST = 'Neue Terminanfrage Sprechstunde';
+/** Titles of ≤ 20 characters as the e2e plans wrote them (mv-p14b-: Terminanfrage, Hannah Schmitt, Praxis-Website). */
+const TYPICAL = ['Terminanfrage', 'Hannah Schmitt', 'Praxis-Website', 'Neue Bewerbung', 'Rückruf Praxis'];
+const column = (card: number) => card - 2 * 20 - 36 - 12;
+const shown = (t: string, col: number) => (wordsFit(t, 15, 600, col) ? t : hyphenate(t, 'de'));
+const lines = (t: string, card: number) => lineCount(shown(t, column(card)), 15, 600, column(card));
+/** Every context card a preset places on the five shapes, and the approved board's. */
+const CARDS = [
+  ...SHAPES.flatMap(([w, h]) => MOMENT_MOVEMENTS.flatMap((m) => {
+    const p = momentPlacement('floating', w, h, undefined, m);
+    return p.context ? [{ name: `${m} ${w}x${h}`, family: p.family, movement: m, w: p.context.w }] : [];
+  })),
+  ...Object.entries(MOMENT_ARRANGEMENTS.floating).map(([family, a]) => ({ name: `board ${family}`, family, movement: 'act', w: a.context.w })),
+];
+const KNOWN_TOO_NARROW = ['answer', 'write', 'build', 'connect'].flatMap((m) => [`${m} 1024x768`, `${m} 1080x1080`]);
+const NARROWEST = Math.min(...CARDS.map((c) => c.w));
+const NARROWEST_WHOLE = Math.min(...CARDS.filter((c) => !KNOWN_TOO_NARROW.includes(c.name)).map((c) => c.w));
+
+describe('a context title within three lines; the planner\'s ≤ 20 characters within two', () => {
+  it('the long 3-word title is whole (≤ 3 lines) in every context card but the four narrow presets on 4:3 and square', () => {
+    const cut = CARDS.filter((c) => lines(LONGEST, c.w) > CONTEXT_TITLE_LINES).map((c) => c.name);
+    expect(cut.sort()).toEqual([...KNOWN_TOO_NARROW].sort());
+    // the 190 px three lines need; the narrowest card that holds it
+    expect(lines(LONGEST, 190)).toBeLessThanOrEqual(3);
+    expect(lines(LONGEST, 189)).toBeGreaterThan(3);
+    expect(NARROWEST_WHOLE).toBeGreaterThanOrEqual(190);
+  });
+  it('typical ≤ 20-character titles take at most two lines on the narrowest card (161 px, answer on 4:3 and square)', () => {
+    expect(Math.round(NARROWEST)).toBe(161);
+    for (const t of TYPICAL) {
+      expect(t.length, t).toBeLessThanOrEqual(20);
+      expect(lines(t, NARROWEST), t).toBeLessThanOrEqual(2);
+    }
+  });
+});
+
+describe.skipIf(!chromiumAvailable())('context titles in Chromium (CHROME_HEADLESS_SHELL, OVERPASS_DIR)', () => {
+  /** The title's lines (its box / 19) and how much of it is cut (its scroll height past its box), in a card `width` wide. */
+  const measure = (title: string, width: number) => layoutInChromium<{ lines: number; cut: number }>(
+    renderToStaticMarkup(createElement(SubContentCard, { tone: 'light', width, row: { icon: phone, title, meta: 'Frau Dr. Weber' } })),
+    `const t=[...document.querySelectorAll('div')].find((d)=>d.childNodes.length===1&&d.firstChild.nodeType===3&&d.textContent.replace(/\u00AD/g,'')===${JSON.stringify(title)});`
+    + `return{lines:t.clientHeight/19,cut:t.scrollHeight-t.clientHeight};`,
+  );
+  it('"Neue Terminanfrage Sprechstunde" is whole within three lines on the narrowest card that holds it', () => {
+    const m = measure(LONGEST, NARROWEST_WHOLE);
+    expect(m.cut).toBe(0);
+    expect(m.lines).toBeLessThanOrEqual(3);
+  });
+  it('… and is cut on the 161 px card (a known narrow preset, reported)', () => {
+    expect(measure(LONGEST, NARROWEST).cut).toBeGreaterThan(0);
+  });
+  it.each(TYPICAL)('"%s" (≤ 20 characters) takes at most two lines on the narrowest card, whole', (t) => {
+    const m = measure(t, NARROWEST);
+    expect(m.cut).toBe(0);
+    expect(m.lines).toBeLessThanOrEqual(2);
   });
 });

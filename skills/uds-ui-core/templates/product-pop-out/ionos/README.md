@@ -238,8 +238,12 @@ card's one row, drawn by the template: a 36 px disc (white on the light card, in
 the tone's accessible colour (`CONTEXT_ROW`: slate `#2E4360` on light, white on dark, each ≥ 3:1 against the disc and
 the card fill; the caller never colours it), the title (15 px SemiBold) over the meta (12 px), each one line with an
 ellipsis, a `SkeletonBar` for a missing one. Task 14: a title wider than its column (the `textFit.ts` estimate; write's
-170 px card showed "Terminan…") takes two lines, hyphenated, the disc at the row's top; the card is then
-`CONTEXT_TWO_LINE_HEIGHT` (99 px) high and still clears the badge on every preset (`momentClearance.test.ts`). `momentRowMotion` runs its quiet motion: the cue, one soft pulse ring from
+170 px card showed "Terminan…") wraps, between its words or hyphenated when a word does not fit, up to three lines
+(`CONTEXT_TITLE_LINES`; fix round 1, controller ruling on I3: a third line before it is ever cut, the planner's title
+≤ 3 words and ≤ ~20 characters), the disc at the row's top; the card is then up to `CONTEXT_MAX_ROW_HEIGHT` (118 px) high
+and still clears the badge on every preset and shape (`momentClearance.test.ts`). No preset is widened: answer, write,
+build and connect on 4:3 and square place a card under 190 px, where a long 3-word title ("Neue Terminanfrage
+Sprechstunde") still takes more than three lines (`contextRow.test.ts`, KNOWN_TOO_NARROW). `momentRowMotion` runs its quiet motion: the cue, one soft pulse ring from
 the disc (the glyph's colour at ≤ 0.3 opacity, a raised sine, 10 px out, inside the row's gap) inside `MOMENT_ROW_CUE`
 (15–35 %), no ring outside it; the settle, a 16 px check badge on the disc's lower-right edge that scales from 0.6 and
 fades in with the result window (60–70 %), for every movement but `grow` and `protect` (`MOMENT_ROW_NO_SETTLE`:

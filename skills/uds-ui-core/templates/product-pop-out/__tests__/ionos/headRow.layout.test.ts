@@ -1,9 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FocusCard, FOCUS_PADDING } from '../../ionos/FocusCard';
@@ -11,6 +6,7 @@ import { HEAD_ROW_HEIGHT, HeadRow, headRow } from '../../ionos/HeadRow';
 import { MoreButton } from '../../ionos/interactions';
 import { textWidth } from '../../ionos/textFit';
 import { kids, resolveFlex, walk, type StyledEl } from './helpers';
+import { chromiumAvailable, layoutInChromium } from './chromium';
 
 // Task 14 fix round 1 (review I2): the head row's wrapping row dropped `end` (a dropdown's MoreButton) under the disc when
 // the title was long — reproduced in Chromium (260 px inner width, "Präsentation Kundenprojekt.pptx", a 32 px `end`, no
@@ -54,36 +50,20 @@ describe('`end` never leaves the head row', () => {
   });
 });
 
-// Chromium's own layout of the real markup: CHROME_HEADLESS_SHELL (a chrome-headless-shell binary) and OVERPASS_DIR (the
-// render workspace's public/fonts, with Overpass-Regular/SemiBold.woff2). Skipped without them.
-const CHROME = process.env.CHROME_HEADLESS_SHELL;
-const FONTS = process.env.OVERPASS_DIR;
+// Chromium's own layout of the real markup (gated: chromium.ts).
 type Box = { x: number; y: number; w: number; h: number };
-/** The markup in a 300 px FocusCard, laid out by Chromium: the head row's box, and each probe's box (by its id). */
+/** The markup in a 300 px FocusCard, laid out by Chromium: the head row's box, each probe's box (by its selector) and
+ *  whether the element holding `title` is cut (its scroll width past its box). */
 function chromium(node: ReturnType<typeof createElement>, probes: Record<string, string>, title: string): Record<string, Box> {
-  const dir = mkdtempSync(join(tmpdir(), 'headrow-'));
-  try {
-    const face = (w: number, f: string) => `@font-face{font-family:Overpass;font-weight:${w};src:url(${pathToFileURL(join(FONTS!, f)).href})}`;
-    const markup = renderToStaticMarkup(createElement(FocusCard, { ai: false, width: 300, height: 150 }, node));
-    const script = `document.fonts.ready.then(()=>{const r=(e)=>{const b=e.getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height}};`
-      + `const o={row:r(document.querySelector('[data-head-row]'))};const p=${JSON.stringify(probes)};`
-      + `for(const k in p){const e=document.querySelector(p[k]);if(e)o[k]=r(e);}`
-      + `const t=[...document.querySelectorAll('div')].find((d)=>d.childNodes.length===1&&d.firstChild.nodeType===3&&d.textContent===${JSON.stringify(title)});`
-      + `if(t)o.titleCut={w:t.scrollWidth-t.clientWidth,x:0,y:0,h:0};document.body.setAttribute('data-out',JSON.stringify(o));});`;
-    const html = `<!doctype html><html><head><style>${face(400, 'Overpass-Regular.woff2')}${face(600, 'Overpass-SemiBold.woff2')}body{margin:0}</style></head>`
-      + `<body>${markup}<script>${script}</script></body></html>`;
-    const file = join(dir, 'h.html');
-    writeFileSync(file, html);
-    const dom = execFileSync(CHROME!, ['--headless', '--disable-gpu', '--allow-file-access-from-files', '--virtual-time-budget=5000', '--dump-dom', pathToFileURL(file).href], { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'ignore'] });
-    const m = /data-out="([^"]*)"/.exec(dom);
-    if (!m) throw new Error('no layout record from Chromium');
-    return JSON.parse(m[1]!.replace(/&quot;/g, '"').replace(/&amp;/g, '&')) as Record<string, Box>;
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const markup = renderToStaticMarkup(createElement(FocusCard, { ai: false, width: 300, height: 150 }, node));
+  return layoutInChromium<Record<string, Box>>(markup, `const r=(e)=>{const b=e.getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height}};`
+    + `const o={row:r(document.querySelector('[data-head-row]'))};const p=${JSON.stringify(probes)};`
+    + `for(const k in p){const e=document.querySelector(p[k]);if(e)o[k]=r(e);}`
+    + `const t=[...document.querySelectorAll('div')].find((d)=>d.childNodes.length===1&&d.firstChild.nodeType===3&&d.textContent===${JSON.stringify(title)});`
+    + `if(t)o.titleCut={w:t.scrollWidth-t.clientWidth,x:0,y:0,h:0};return o;`);
 }
 
-describe.skipIf(!CHROME || !FONTS)('the head row in Chromium (CHROME_HEADLESS_SHELL, OVERPASS_DIR)', () => {
+describe.skipIf(!chromiumAvailable())('the head row in Chromium (CHROME_HEADLESS_SHELL, OVERPASS_DIR)', () => {
   const card = { x: FOCUS_PADDING, right: 300 - FOCUS_PADDING };
   it('the review\'s case: a long file name, a 32 px `end`, no pill — `end` at the row\'s right edge, on the 36 px head row', () => {
     const o = chromium(createElement(HeadRow, { title: FILE, line: 'Ordner Kunden', end: createElement('div', { id: 'end', style: { width: END_W, height: 22 } }) }), { end: '#end' }, FILE);

@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import {
   MOMENT_GLOW_MARGIN, MOMENT_MOVEMENTS, MOMENT_MOVEMENT_PLACE, momentPlacement, type MomentMovement, type Rect,
 } from '../../ionos/momentGeometry';
-import { CONTEXT_CUE_BOX, CONTEXT_TWO_LINE_HEIGHT } from '../../ionos/SubContentCard';
+import { CONTEXT_CUE_BOX, CONTEXT_MAX_ROW_HEIGHT } from '../../ionos/SubContentCard';
 import { HEAD_PILL_LINE } from '../../ionos/HeadRow';
 import { resultCardHeight } from '../../ionos/ResultCard';
 import { momentFocusBand } from '../../ionos/MomentLayout';
@@ -54,21 +54,21 @@ describe.each(SHAPES)('every movement preset on %ix%i', (w, h) => {
     const { f, c } = placed('act', w, h);
     expect(hits(c!, badgeSweep(f))).toBe(false);
   });
-  // Task 14: a context title too long for its column takes two lines and the card grows down from its slot's top, up
-  // to CONTEXT_TWO_LINE_HEIGHT; it still clears the badge
-  it.each([...PRESETS, 'act' as const])('%s: a two-line context title keeps the card clear of the badge', (mv) => {
+  // Task 14: a context title too long for its column wraps and the card grows down from its slot's top, up to
+  // CONTEXT_MAX_ROW_HEIGHT (three title lines: fix round 1, controller ruling on I3); it still clears the badge
+  it.each([...PRESETS, 'act' as const])('%s: a three-line context title keeps the card clear of the badge', (mv) => {
     const { f, c } = placed(mv, w, h);
     if (!c) return;
-    expect(hits({ ...c, h: Math.max(c.h, CONTEXT_TWO_LINE_HEIGHT) }, badgeSweep(f))).toBe(false);
+    expect(hits({ ...c, h: Math.max(c.h, CONTEXT_MAX_ROW_HEIGHT) }, badgeSweep(f))).toBe(false);
   });
   // Task 14 fix round 1 (F5): a head row whose pill takes its own line makes the focused card HEAD_PILL_LINE taller; the
   // card grows evenly about its slot's centre, so its top (and badge) can sit half of that higher, and its glow reaches
-  // that much further. The context card (one row: at most CONTEXT_TWO_LINE_HEIGHT, at its slot's top) clears both.
+  // that much further. The context card (one row: at most CONTEXT_MAX_ROW_HEIGHT, at its slot's top) clears both.
   // (act's board: the badge only, as above — its tall board's cue sits 14 px from the card by design, Task 12)
-  it.each([...PRESETS, 'act' as const])('%s: a focused card taller by a wrapped pill keeps the badge and its glow off the (two-line) context card', (mv) => {
+  it.each([...PRESETS, 'act' as const])('%s: a focused card taller by a wrapped pill keeps the badge and its glow off the (three-line) context card', (mv) => {
     const { f, c } = placed(mv, w, h);
     if (!c) return;
-    const ctx = { ...c, h: CONTEXT_TWO_LINE_HEIGHT };
+    const ctx = { ...c, h: CONTEXT_MAX_ROW_HEIGHT };
     const up = HEAD_PILL_LINE / 2;
     const sweep = grown({ x: f.x + f.w - BADGE / 2, y: f.y - up - BADGE / 2, w: BADGE, h: f.h / 2 + up + BADGE }, M);
     expect(hits(ctx, sweep), 'the context card under the raised badge').toBe(false);
@@ -79,7 +79,7 @@ describe.each(SHAPES)('every movement preset on %ix%i', (w, h) => {
   // real bottom — from the smallest card's (its padding, the head row, the gap and a 24 px block, centred on its slot) to
   // a card its slot's height plus the pill line's (centred: 16 px past the slot) — never reaches the context card (one
   // row, at its slot's top)
-  it.each(PRESETS)('%s: the tallest result card never reaches the (two-line) context card', (mv) => {
+  it.each(PRESETS)('%s: the tallest result card never reaches the (three-line) context card', (mv) => {
     const p = momentPlacement('floating', w, h, undefined, mv);
     const a = p.arrangement; const f = a.focus!; const c = p.context; const r = a.result;
     if (!c || !r) return;
@@ -91,6 +91,6 @@ describe.each(SHAPES)('every movement preset on %ix%i', (w, h) => {
     const bottom = Math.min(band.bottom, f.y + f.h + HEAD_PILL_LINE / 2) + overlap + rh;
     const sweep = { x: r.x, y: top, w: r.w, h: bottom - top };
     expect(rh).toBe(96);
-    expect(hits({ ...c, h: CONTEXT_TWO_LINE_HEIGHT }, sweep)).toBe(false);
+    expect(hits({ ...c, h: CONTEXT_MAX_ROW_HEIGHT }, sweep)).toBe(false);
   });
 });
