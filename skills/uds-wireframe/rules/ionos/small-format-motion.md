@@ -71,7 +71,7 @@ icon story a movement adds no piece: its beats (`connect`: its dot).
 | `act` | the cursor's travel ends at `T.press` 40% (floating pieces: 45%), presses 5% of `D`; the FIRST result pops where it lands (an appointment in the calendar card; floating pieces: the ai-badge on the top pill), further ones fade in 5–8 frames apart, no pop |
 | `find`, `write`, `build` | the query, the first line or the request types in (~2 frames a character); `find`: the other rows fade, the matches close up; `write`: then `AiTextLines` (AI) or bars grow in one after another (width-grown `div`s, overflow hidden); `build`: the result fills the card |
 | `answer` | the chat (below) |
-| `set-up` | `CheckRows` tick top to bottom, 5–8 frames apart; the done word's `StatusPill` lands last |
+| `set-up` | a named input's value types into its `TextField` first (~2 frames a character); then `CheckRows` tick top to bottom, 5–8 frames apart; the done word's `StatusPill` lands last |
 | `spot`, `suggest`, `gather` | one row lifts into the focused card, the focused card slides in, or the pills slide onto the overview card, 5–8 frames apart; its reason pill or button lands with it |
 | `connect` | icon story: its beats, then a dot runs along one connector, 50–60%; key moment: the joined service's data lands in the context card, the first item popping (an appointment in the calendar card), the rest fading in 5–8 frames apart |
 | `grow`, `protect` | the figure counts up beside its growing bar; the verdict `StatusPill` with a shield `icon` lands (icon story: no pill) |

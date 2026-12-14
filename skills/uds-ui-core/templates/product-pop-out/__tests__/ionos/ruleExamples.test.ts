@@ -2,10 +2,30 @@ import { existsSync, readFileSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { createElement, type ReactElement } from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+// Task 15: a rule example runs as a component on this clock (`runExample`); the other tests here call no hook.
+const clock = vi.hoisted(() => ({ frame: 0, durationInFrames: 150, fps: 30, width: 1280, height: 549 }));
+vi.mock('remotion', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('remotion')>()),
+  useCurrentFrame: () => clock.frame,
+  useVideoConfig: () => ({
+    width: clock.width, height: clock.height, fps: clock.fps, durationInFrames: clock.durationInFrames, id: 'test',
+    defaultProps: {}, props: {}, defaultCodec: null, defaultOutName: null, defaultVideoImageFormat: null,
+    defaultPixelFormat: null, defaultProResProfile: null,
+  }),
+}));
+
+import * as remotion from 'remotion';
 import { ChatBubble } from '../../ionos/ChatBubble';
 import { FocusCard, FOCUS_PADDING } from '../../ionos/FocusCard';
-import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES } from '../../ionos/momentGeometry';
+import { HEAD_PILL_LINE, HEAD_ROW_HEIGHT, HeadRow } from '../../ionos/HeadRow';
+import { CheckRows, INTERACTION_METRICS, TextField } from '../../ionos/interactions';
+import { momentFocusBand } from '../../ionos/MomentLayout';
+import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES, momentPlacement } from '../../ionos/momentGeometry';
 import { walk, type StyledEl } from './helpers';
 
 // Fix wave W10 (ledger 18): the IONOS large rule's ```tsx examples are the most-copied code in three repos (codegen copies
@@ -82,6 +102,24 @@ export function typecheck(files: Record<string, string>): string[] {
   return ts.getPreEmitDiagnostics(program)
     .filter((d) => !d.file || d.file.fileName in files) // the templates' own errors are templates' typecheck's job
     .map((d) => `${d.file ? `${d.file.fileName.slice(VIRTUAL_DIR.length + 1)}: ` : ''}${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`);
+}
+
+type ExampleComponent = (p: { texts: Record<string, string>; transparent?: boolean }) => ReactElement;
+/** Task 15: one wrapped example (`wrapExample`) as a component — transpiled to CommonJS and run against the real templates,
+ *  imported here, so they read this file's clock. Nothing is written to disk. */
+export async function runExample(src: string): Promise<ExampleComponent> {
+  const js = ts.transpileModule(src, { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true,
+  } }).outputText;
+  const mods: Record<string, unknown> = { remotion, 'react/jsx-runtime': jsxRuntime };
+  for (const [, id] of js.matchAll(/require\("([^"]+)"\)/g)) {
+    if (id! in mods) continue;
+    const local = id!.startsWith('../ionos/') ? join(IONOS, `${id!.slice('../ionos/'.length)}.tsx`) : null;
+    mods[id!] = await import(local && existsSync(local) ? local : id!);
+  }
+  const exports: Record<string, unknown> = {};
+  new Function('require', 'exports', js)((id: string) => mods[id], exports);
+  return Object.values(exports).find((v) => typeof v === 'function') as ExampleComponent;
 }
 
 describe('the large rule\'s TSX examples typecheck against the templates (fix wave W10, ledger 18)', () => {
@@ -416,5 +454,149 @@ describe('Task 12 fix round 1: an icon row is always `row`, its glyph plain', ()
     const icons = blocks.flatMap((b) => [...b.matchAll(/^import \{ svgData as icon \} from '[^']+';$/gm)].map((m) => m[0]));
     expect(icons.length).toBeGreaterThanOrEqual(3);
     for (const i of icons) expect(AI_ICON.test(i), i).toBe(false);
+  });
+});
+
+// Task 15 (spec Addendum B 2026-12-14, item 2; prod a11cef04 typed the URL its copy names, "Einfach Website-URL eingeben",
+// the branch drew the ticks only): set-up opens on the input the copy names. Its value types into a TextField in the
+// focused card, the steps tick under it, the done word lands as the pill; no input named: today's checklist alone.
+describe('Task 15: set-up opens on the input the copy names', () => {
+  const WIREFRAME = resolve(TEMPLATES, '../../../uds-wireframe/rules');
+  const rule = readFileSync(RULE, 'utf8');
+  const movements = readFileSync(join(WIREFRAME, 'shared', 'movements.md'), 'utf8');
+  const smallMotion = readFileSync(join(WIREFRAME, 'ionos', 'small-format-motion.md'), 'utf8');
+  /** `id`'s row of the first `| Movement |` table under `## <heading>`, by column name. */
+  const row = (text: string, heading: string, id: string): Record<string, string> => {
+    const lines = text.slice(text.indexOf(`\n## ${heading}\n`)).split('\n');
+    const head = lines.findIndex((l) => l.startsWith('| Movement |'));
+    const cells = (l: string) => l.trim().slice(1, -1).split('|').map((c) => c.trim());
+    const names = cells(lines[head]!);
+    const mine = lines.slice(head + 2).find((l) => l.startsWith(`| \`${id}\` |`));
+    return mine ? Object.fromEntries(cells(mine).map((c, i) => [names[i]!, c])) : {};
+  };
+  const blocks = ruleExamples(rule);
+  const at = blocks.findIndex((b) => b.includes('movement="set-up"'));
+  const example = blocks[at] ?? '';
+  const TEXTS = {
+    item: 'Einrichtung', detail: 'Praxis Dr. Schmidt', input: 'praxis-dr-schmidt.de',
+    stepA: 'Leistungen erfasst', stepB: 'Öffnungszeiten erfasst', status: 'Bereit',
+  };
+
+  it('the movements row (every brand\'s planner): the named input types into a field first, its value the first word; none named: the checklist alone', () => {
+    const r = row(movements, 'Movements', 'set-up');
+    expect(Object.keys(r)).toHaveLength(4);
+    expect(r['Start → end']).toBe("the input the copy names (a URL, a domain, a name) types into a field above a short checklist; none named: the checklist alone → the checklist ticks itself, ends on the copy's done word, in its language");
+    expect(r['Real words (`words:`, in this order)']).toBe("the input's value first when the copy names one (then 2 steps), else 2–3 steps; then the done word last (one check row per step; the input is its field, the done word the pill, never a row)");
+    // brand-neutral: every brand's planner reads it; no template piece, no brand
+    for (const c of Object.values(r)) expect(c).not.toMatch(/`[A-Z]\w+`|IONOS|STRATO|TextField|focus/);
+    expect(row(movements, 'Stills', 'set-up').Still).toBe('the input\'s value in its field above the list (when the copy names one), the list ticked, its last tick mid-way');
+  });
+
+  it('the recipes: IONOS large and small type the named input into a TextField first, then the CheckRows tick; other brands keep theirs', () => {
+    const r = row(movements, 'Recipes', 'set-up');
+    expect(r['IONOS large']).toBe("no context: in the `FocusCard`, a named input's value types into a `TextField`, then `CheckRows` (2–3) tick themselves under it, no cursor; the done word as `StatusPill`");
+    expect(r['IONOS small']).toBe("key moment: in the focused card, a named input's value types into a `TextField`, then `CheckRows` tick themselves under it, top to bottom; the done word as `StatusPill`");
+    // other brands: out of scope (spec Addendum B), their cells as before
+    expect(r['Other brands, small']).toBe('state, **station**: the step rows\' checks appear in turn, then the done word');
+    expect(r['Other brands, large']).toBe('floating, card at the frame\'s top-right corner: `KitCheckbox` rows flip in turn (state flip), `KitProgress` fills, the done word as `KitPill`');
+    expect(row(smallMotion, '5. Beats per movement', 'set-up')['The moment']).toBe("a named input's value types into its `TextField` first (~2 frames a character); then `CheckRows` tick top to bottom, 5–8 frames apart; the done word's `StatusPill` lands last");
+  });
+
+  it('the large rule: one `set-up` section, codegen\'s only; its example types the named input into a TextField before the CheckRows', () => {
+    const s = rule.indexOf('\n### `set-up`\n');
+    expect(s).toBeGreaterThan(0);
+    // inside an `omit: planner, hybrid` block: the planner never reads it, a hybrid keeps today's rules (agent-svc's slice
+    // also drops every per-movement section from a render that carries no movement)
+    expect(rule.lastIndexOf('<!-- omit: planner, hybrid -->', s)).toBeGreaterThan(rule.lastIndexOf('<!-- /omit -->', s));
+    expect(ruleExamples(rule.slice(s, rule.indexOf('<!-- /omit -->', s)))).toEqual([example]);
+    expect(example).toContain('<MomentLayout layout="floating" movement="set-up" transparent={transparent} context={() => null}');
+    const card = example.slice(example.indexOf('<FocusCard'), example.indexOf('</FocusCard>'));
+    expect(card).toMatch(/\{texts\.input \? <TextField value=\{/);
+    expect(card.indexOf('<TextField')).toBeLessThan(card.indexOf('<CheckRows'));
+    // the find recipe's typing: no cursor, no click
+    for (const gone of ['cursor=', 'useMomentCursor', 'act:', 'SubContentCard']) expect(example, gone).not.toContain(gone);
+  });
+
+  it('rendered: the value types into the field first, then the steps tick under it, the done word lands last as the pill', async () => {
+    const Example = await runExample(wrapExample(example, at));
+    const d = clock.durationInFrames;
+    const card = (frame: number, texts: Record<string, string> = TEXTS) => {
+      clock.frame = frame;
+      const layout = Example({ texts }) as ReactElement<{ focus: (b: { w: number; h: number }) => ReactElement }>;
+      const nodes = walk(layout.props.focus({ w: 291, h: 243 }));
+      const index = (type: unknown) => nodes.findIndex((n) => n.type === type);
+      const field = nodes[index(TextField)]?.props as { value: string; caret?: boolean } | undefined;
+      const checks = nodes[index(CheckRows)]!.props as unknown as { rows: string[]; checked: boolean[] };
+      const pill = (nodes[index(HeadRow)]!.props as { pill?: { label: string; shown: number } }).pill;
+      return { field, checks, pill, fieldFirst: index(TextField) >= 0 && index(TextField) < index(CheckRows) };
+    };
+    const frames = Array.from({ length: d }, (_, f) => ({ f, ...card(f) }));
+    const whole = frames.find((x) => x.field!.value === TEXTS.input)!.f;
+    for (const x of frames) {
+      expect(x.fieldFirst, `frame ${x.f}`).toBe(true);
+      expect(TEXTS.input.startsWith(x.field!.value), `frame ${x.f}: "${x.field!.value}"`).toBe(true);
+      expect(x.checks.rows).toEqual([TEXTS.stepA, TEXTS.stepB]); // the input is its field, the done word the pill: no rows
+      // no tick before the value is whole; the ticks top to bottom; the pill only after the last
+      if (x.f < whole) expect(x.checks.checked.some(Boolean), `frame ${x.f}`).toBe(false);
+      expect(x.checks.checked).toEqual([...x.checks.checked].sort((a, b) => Number(b) - Number(a)));
+      if (!x.checks.checked.every(Boolean)) expect(x.pill!.shown, `frame ${x.f}`).toBe(0);
+    }
+    // the start is in place as the card lands (an empty field); it types 30–60 %, the pill landed by 60 %
+    expect(card(Math.round(0.25 * d)).field!.value).toBe('');
+    expect(whole).toBeGreaterThan(0.3 * d);
+    const ends = frames.find((x) => x.pill!.shown === 1)!.f;
+    expect(ends).toBeLessThanOrEqual(0.6 * d);
+    expect(card(d - 1)).toMatchObject({ field: { value: TEXTS.input }, checks: { checked: [true, true] }, pill: { label: 'Bereit', shown: 1 } });
+    // the ticks are 5–8 frames apart; the caret blinks while typing (15 frames on, 15 off) and is gone once it is whole
+    const tick = (i: number) => frames.find((x) => x.checks.checked[i])!.f;
+    expect(tick(1) - tick(0)).toBeGreaterThanOrEqual(5);
+    expect(tick(1) - tick(0)).toBeLessThanOrEqual(8);
+    const typing = frames.filter((x) => x.f < whole);
+    expect(new Set(typing.map((x) => !!x.field!.caret))).toEqual(new Set([true, false]));
+    // its blink starts with the typing: the caret shows while the characters appear (an off phase there hid it)
+    expect(typing.filter((x) => x.field!.value !== '').every((x) => x.field!.caret), 'the caret while it types').toBe(true);
+    expect(frames.filter((x) => x.f >= whole).every((x) => !x.field!.caret)).toBe(true);
+    // on the canvas: the value, then the steps under it, each once
+    clock.frame = d - 1;
+    const html = renderToStaticMarkup(createElement(Example, { texts: TEXTS }));
+    const pos = [TEXTS.input, TEXTS.stepA, TEXTS.stepB].map((w) => html.indexOf(w));
+    expect(pos.every((p) => p > 0)).toBe(true);
+    expect(pos).toEqual([...pos].sort((a, b) => a - b));
+    for (const w of Object.values(TEXTS)) expect(html.split(w).length - 1, w).toBe(1);
+    // no input named: today's checklist alone, ticking from 30 %
+    const { input: _input, ...plain } = TEXTS;
+    const none = Array.from({ length: d }, (_, f) => card(f, plain));
+    expect(none.every((x) => x.field === undefined)).toBe(true);
+    expect(none[d - 1]!.checks.checked).toEqual([true, true]);
+    const first = none.findIndex((x) => x.checks.checked[0]);
+    expect(first).toBeGreaterThan(0.3 * d);
+    expect(first).toBeLessThan(0.45 * d);
+  });
+
+  // The card grows by the field row (Task 14's rule: it hugs its content, nothing clips). Set-up's preset keeps no context,
+  // so the clearance checks have nothing to clear; what can go wrong is the card's height in its band. The head row, the
+  // field, its two steps (the words' cap with an input) under the block's gap: whole in set-up's band on every canvas
+  // shape, with or without the badge and its pill inline or on its own line; with a result card too when the pill is
+  // inline. The one shape that is short: the board family (≥ 1.9 : 1) with the badge, a result card and a wrapped pill.
+  it('the set-up card with a typed input fits its band on every canvas shape', () => {
+    const gap = (el: unknown) => Number(((el as StyledEl).props.style as Record<string, unknown>).gap);
+    const cardGap = gap(FocusCard({ ai: false, width: 300, height: 150 }));
+    const block = Number(/<div style=\{\{ display: 'flex', flexDirection: 'column', gap: (\d+) \}\}>\n\s*\{texts\.input \?/.exec(example)?.[1]);
+    expect([cardGap, block]).toEqual([12, 12]);
+    const M = INTERACTION_METRICS;
+    const height = (steps: number, wrapped: boolean) => 2 * FOCUS_PADDING + HEAD_ROW_HEIGHT + (wrapped ? HEAD_PILL_LINE : 0)
+      + cardGap + M.textField + block + steps * M.checkRow + (steps - 1) * M.checkGap;
+    expect([height(2, false), height(2, true)]).toEqual([190, 222]);
+    for (const [w, h] of [[1280, 549], [1280, 720], [1024, 768], [1080, 1080], [720, 1280]] as const) {
+      const p = momentPlacement('floating', w, h, undefined, 'set-up');
+      for (const badge of [false, true]) {
+        const band = (result: boolean) => { const b = momentFocusBand(p.arrangement, { badge, result }); return b.bottom - b.top; };
+        const name = `${w}x${h}${badge ? ' badge' : ''}`;
+        expect(height(2, true), name).toBeLessThanOrEqual(band(false));
+        expect(height(2, false), `${name} result`).toBeLessThanOrEqual(band(true));
+        if (p.family === 'board' && badge) expect([band(true), height(2, true) - band(true)], name).toEqual([199, 23]);
+        else expect(height(2, true), `${name} result`).toBeLessThanOrEqual(band(true) + FOCUS_PADDING);
+      }
+    }
   });
 });

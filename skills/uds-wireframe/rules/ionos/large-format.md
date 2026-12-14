@@ -307,6 +307,36 @@ const item = (i: number) => (b: { w: number }) => (
   marker="none" />
 ```
 <!-- /omit -->
+<!-- omit: planner, hybrid -->
+
+### `set-up`
+
+`movement="set-up"` drops the context card; a named input (the first `words:`) types into a `TextField` in the card, no
+cursor; then the steps tick under it, the done word the pill; none named: the steps alone.
+
+```tsx
+// + TextField, CheckRows: './uds/ionos/interactions'
+const frame = useCurrentFrame();
+const { durationInFrames: d } = useVideoConfig();
+const value = Array.from(texts.input ?? '');
+const n = Math.round(value.length * interpolate(frame, [0.3 * d, 0.42 * d], [0, 1],
+  { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+const steps = [texts.stepA, texts.stepB, texts.stepC].filter((s): s is string => !!s);
+const tick = (i: number) => (texts.input ? 0.45 : 0.3) * d + 6 * (i + 1);
+const shown = Math.min(1, Math.max(0, (frame - tick(steps.length - 1)) / 8));
+<MomentLayout layout="floating" movement="set-up" transparent={transparent} context={() => null}
+  focus={(b) => (
+    <FocusCard ai={false} width={b.w} height={b.h}>
+      <HeadRow title={texts.item ?? ''} line={texts.detail} pill={texts.status ? { label: texts.status, shown } : undefined} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {texts.input ? <TextField value={value.slice(0, n).join('')} caret={n < value.length && Math.floor((frame - 0.3 * d) / 15) % 2 === 0} /> : null}
+        <CheckRows rows={steps} checked={steps.map((_, i) => frame >= tick(i))} />
+      </div>
+    </FocusCard>
+  )}
+  marker="none" />
+```
+<!-- /omit -->
 
 ## 5. Motion
 
