@@ -2,32 +2,27 @@
 // Audits a live UDS design system against its version record (references/release-format.md).
 // Reads only checksums: nothing is downloaded.
 //
-// Usage: node audit-system.mjs --record <uds-release.json> --live <list.json>
-//   <list.json>: the artifact's list_files output saved as JSON, or {path: sha256}.
+// Usage: node audit-system.mjs --record <uds-release.json> --live <listing>
+//   <listing>: the system's file listing saved as a file, as the Artifact tool printed it (Claude Code's `list` with
+//   scope "files", checksum prefixes and all), claude.ai's `list_files` JSON, or a {path: sha256} map (lib parseLive).
 // Prints a JSON report. Exit 0 always when both inputs read; 2 when they don't.
 
-import { args, fail, isFont, isGenerated, readJson } from './lib.mjs';
+import { args, fail, isFont, isGenerated, readJson, readLive, sameSha } from './lib.mjs';
 
 const S = 'audit-system';
 const a = args(process.argv.slice(2));
-if (!a.record || !a.live) fail(S, 'usage: node audit-system.mjs --record <uds-release.json> --live <list.json>', 2);
+if (!a.record || !a.live) fail(S, 'usage: node audit-system.mjs --record <uds-release.json> --live <listing>', 2);
 const rec = readJson(a.record, S);
 if (rec.schema !== 1 || !rec.files || !rec.installed) fail(S, `${a.record} is not a uds-release.json this plugin reads`, 2);
 
-const raw = readJson(a.live, S);
-const live = {};
-if (Array.isArray(raw.files)) {
-  for (const f of raw.files) if (!f.of_type) live[f.path.replace(/^project\//, '')] = f.sha256 ?? null;
-} else {
-  for (const [p, s] of Object.entries(raw)) live[p.replace(/^project\//, '')] = s;
-}
+const live = readLive(a.live, S);
 
 const changed = [];
 const missing = [];
 let unchanged = 0;
 for (const [f, sum] of Object.entries(rec.files)) {
   if (!(f in live)) missing.push(f);
-  else if (live[f] && live[f] !== sum) changed.push(f);
+  else if (sameSha(live[f], sum) === false) changed.push(f);
   else unchanged++;
 }
 const added = Object.keys(live)
@@ -40,7 +35,7 @@ const fonts = (rec.fonts || []).map((f) => ({
   weight: f.weight,
   style: f.style,
   present: f.file in live,
-  matchesUds: f.file in live && f.sha256 && live[f.file] ? live[f.file] === f.sha256 : null,
+  matchesUds: f.file in live ? sameSha(live[f.file], f.sha256) : null,
 }));
 const last = rec.history?.[rec.history.length - 1] || null;
 

@@ -4,20 +4,20 @@
 // Usage:
 //   node release-record.mjs --action setup|update|fonts --by "<name>" \
 //     --release <unpacked>/release.json --release-sha256 <hex> \
-//     --staged <dir> [--previous <current uds-release.json>] [--live <list.json>] \
+//     --staged <dir> [--previous <current uds-release.json>] [--live <listing>] \
 //     [--checks '{"release":"pass","shadows":"pass"}'] > uds-release.json
 //
 // --staged  the folder holding the system exactly as sent (system root: README.md, tokens.json, …),
 //           including the plugin's README and usage page. Its checksums become the record's files.
-// --live    the system's files as the artifact serves them now (list_files output, or {path: sha256}),
+// --live    the system's file listing as the artifact serves it now, saved as a file (Claude Code's Artifact `list`
+//           with scope "files" as printed, claude.ai's `list_files` JSON, or {path: sha256}; lib parseLive),
 //           used to see which fonts the organization has added.
 // --previous the record being replaced. Its history is kept and grows by one entry.
 // For --action fonts, --release and --staged may be left out: the record's release and files stay.
 
-import { join, resolve } from 'node:path';
-import { args, compareVersions, fail, isFont, isGenerated, readJson, sha256File, walk } from './lib.mjs';
+import { dirname, join, resolve } from 'node:path';
+import { args, compareVersions, fail, isFont, isGenerated, readJson, readLive, sameSha, sha256File, walk } from './lib.mjs';
 import { readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const S = 'release-record';
@@ -31,17 +31,8 @@ const prev = a.previous ? readJson(a.previous, S) : null;
 if (a.action !== 'setup' && !prev) fail(S, `--action ${a.action} needs --previous (the current uds-release.json)`, 2);
 if (a.action === 'setup' && prev) fail(S, 'a setup starts a new record; for an existing system use --action update', 2);
 
-// The live system's files, normalised to system paths (no "project/" prefix).
-function liveFiles(path) {
-  if (!path) return null;
-  const raw = readJson(path, S);
-  const list = Array.isArray(raw.files) ? raw.files : null;
-  const map = {};
-  if (list) for (const f of list) { if (!f.of_type) map[f.path.replace(/^project\//, '')] = f.sha256 || null; }
-  else for (const [p, s] of Object.entries(raw)) map[p.replace(/^project\//, '')] = s;
-  return map;
-}
-const live = liveFiles(a.live);
+// The live system's files, as system paths (no "project/" prefix).
+const live = a.live ? readLive(a.live, S) : null;
 
 let installed;
 let files;
@@ -75,7 +66,7 @@ if (a.action === 'fonts') {
 // Fonts: which the organization has added, and whether each is the UDS team's file.
 const fontState = fonts.map((f) => {
   const have = live && f.file in live;
-  const same = have && f.sha256 && live[f.file] ? live[f.file] === f.sha256 : null;
+  const same = have ? sameSha(live[f.file], f.sha256) : null;
   return { file: f.file, present: Boolean(have), matchesUds: same };
 });
 const checks = a.checks ? JSON.parse(a.checks) : {};

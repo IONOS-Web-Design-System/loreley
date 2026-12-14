@@ -21,6 +21,57 @@ export function readJson(path, script) {
   }
 }
 
+// A design system's files as an Artifact tool lists them, read into {systemPath: sha256 | null}. Takes any of:
+//   - the file listing Claude Code's Artifact tool prints (`list`, scope "files"): one `- "<path>" … sha256 <hex>…`
+//     line per file, where the checksum is only a prefix;
+//   - claude.ai's `list_files` output as JSON ({files: [{path, sha256, of_type}]});
+//   - a {path: sha256} map.
+// A listing also holds the Design System type's own files (SKILL.md, index.html, artifact-type/…): when any path is
+// under project/, only those are the system's, and they come back without the project/ prefix.
+export function parseLive(text) {
+  const entries = [];
+  let raw = null;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    // Not JSON: Claude Code's listing.
+  }
+  if (raw && Array.isArray(raw.files)) {
+    for (const f of raw.files) if (!f.of_type) entries.push([f.path, f.sha256 ?? null]);
+  } else if (raw && typeof raw === 'object') {
+    entries.push(...Object.entries(raw));
+  } else {
+    for (const line of text.split('\n')) {
+      const m = /^\s*-\s+"([^"]+)"(.*)$/.exec(line);
+      if (m) entries.push([m[1], /\bsha256\s+([0-9a-f]{8,64})/i.exec(m[2])?.[1].toLowerCase() ?? null]);
+    }
+  }
+  const scoped = entries.some(([p]) => p.startsWith('project/'));
+  const live = {};
+  for (const [p, s] of entries) {
+    if (scoped && !p.startsWith('project/')) continue;
+    live[p.replace(/^project\//, '')] = s;
+  }
+  return live;
+}
+
+export function readLive(path, script) {
+  try {
+    return parseLive(readFileSync(path, 'utf8'));
+  } catch (e) {
+    fail(script, `cannot read the file listing ${path}: ${e.message}`, 2);
+  }
+}
+
+// Whether two checksums name the same file when either may be only a prefix (Claude Code lists 32 hex digits).
+// null when it cannot tell: a checksum is missing, or the shorter one is under 16 hex digits.
+export function sameSha(a, b) {
+  const hex = (s) => (typeof s === 'string' ? (/^[0-9a-f]+/i.exec(s)?.[0] ?? '').toLowerCase() : '');
+  const [x, y] = [hex(a), hex(b)].sort((p, q) => p.length - q.length);
+  if (x.length < 16) return null;
+  return y.startsWith(x);
+}
+
 // Every file under dir, as POSIX paths relative to dir, sorted. Skips nothing; callers filter.
 export function walk(dir) {
   const out = [];

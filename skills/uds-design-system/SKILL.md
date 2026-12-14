@@ -41,7 +41,12 @@ Say this plainly and stop.
 | `sync` | UDS team: refresh the team's own system from the internal source | `references/uds-team.md` |
 | `release` | UDS team: publish a release from the team's system | `references/uds-team.md` |
 
-With no mode: if the organization already has a system with `uds-release.json`, that is `update` when a ZIP was given and `check` otherwise; with no system, it is `setup`. To find the system, list artifacts of the Design System type and look for one holding `project/uds-release.json`.
+**Find the organization's UDS systems first**, for every mode: list the artifacts of the Design System type and, for each UDS-looking one, list its files. Two kinds count:
+
+- **A release install** holds `project/uds-release.json`.
+- **The UDS team's reference system** has no `uds-release.json`, and its `project/tokens.json` has `meta.source` "github" and `meta.repo` "IONOS-Web-Design-System/uds" (it is synced from the source). Release installs carry the same `meta`, so the missing record is what tells them apart.
+
+With no mode: a release install means `update` when a ZIP was given and `check` otherwise; nothing means `setup`. If the organization has the reference system and no release install, it already has UDS: never set up a second system next to it unasked. Say so with its link; it is kept current by the UDS team's `sync`. Run `setup` only if the person explicitly wants a separate copy, and `check` reports on the reference system as `references/check.md` says.
 
 `references/release-format.md` is the contract between the UDS team and everyone else: what a release holds, `release.json`, and the version record every system keeps. Read it before any mode.
 
@@ -84,6 +89,15 @@ Then say:
 ### 3d. The version record
 
 After every setup, update, or font change, write `project/uds-release.json` with `scripts/release-record.mjs` (its header has the arguments), as the last file before the index. Never write or edit it by hand, and never drop its history.
+
+### 3e. The file listing the scripts read
+
+`release-record.mjs --live` and `audit-system.mjs --live` read the system's files and checksums as the Artifact tool lists them. Never download the files to compute checksums; the listing is enough.
+
+- **Claude Code:** the Artifact tool's `list` with `url` the system and `scope: "files"`. Save its output to a file in your scratch folder exactly as printed, every line. The checksums there are only prefixes, and the type's own files (`SKILL.md`, `index.html`, `artifact-type/…`) are listed too; the scripts handle both.
+- **claude.ai:** `list_files` on the system, saved as JSON.
+
+Either file is the `<listing>` the references name. List again after the last file you send, so the listing shows the system as it now is.
 
 ## 4. Tell the person, in plain words
 

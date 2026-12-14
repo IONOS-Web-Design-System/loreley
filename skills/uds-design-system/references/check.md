@@ -2,11 +2,20 @@
 
 Read-only, except for recording fonts. Nothing is downloaded: the audit compares checksums.
 
-1. **Find the system**: the Design System artifact holding `project/uds-release.json`. If there is none, the system was not set up from a release (or there is no UDS system): say so, and offer `setup` with a release ZIP.
-2. **Read the record** (`project/uds-release.json`) and save the artifact's `list_files` output as JSON.
-3. **Audit.** Run `node <skill>/scripts/audit-system.mjs --record <record> --live <list.json>`.
-4. **Record fonts.** If the fonts present differ from the last history entry's count (fonts were added or removed on the page), write a new record with `release-record.mjs --action fonts --previous <record> --live <list.json>`, send it at `project/uds-release.json`, then write the index's `lastChange` (read right before, keep every key) with `via` "UDS fonts".
+1. **Find the system** as `SKILL.md` section 2 says. A release install goes on to step 2. The UDS team's reference system goes to "The reference system" below. With neither, there is no UDS system: say so, and offer `setup` with a release ZIP.
+2. **Read the record** (`project/uds-release.json`) and save the system's file listing (`SKILL.md` 3e).
+3. **Audit.** Run `node <skill>/scripts/audit-system.mjs --record <record> --live <listing>`.
+4. **Record fonts.** If the fonts present differ from the last history entry's count (fonts were added or removed on the page), write a new record with `release-record.mjs --action fonts --previous <record> --live <listing>`, send it at `project/uds-release.json`, then write the index's `lastChange` (read right before, keep every key) with `via` "UDS fonts".
 5. **Shadows.** If `components/bundle.css` changed on the page, read it and run `check-shadows.mjs` on it.
+
+## The reference system
+
+It has no record to compare with: it is the system releases are cut from, kept current by `sync`. Report instead:
+
+- the source it was synced from and when: `tokens.json` `meta.repo`, `meta.ref` and `meta.synced`;
+- the shadow check: read `components/bundle.css` and run `check-shadows.mjs` on it;
+- the fonts: each `tokens.json` `type.fonts[].file` that is not in the file listing (`SKILL.md` 3e);
+- anything that would stop a release (`references/uds-team.md`, release step 3), so the UDS team can clean it first.
 
 ## Tell the person, in plain words
 

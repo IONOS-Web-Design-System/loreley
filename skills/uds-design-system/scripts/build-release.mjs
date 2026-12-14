@@ -60,6 +60,16 @@ for (const f of ship) {
   if (statSync(join(sys, f)).size > 15 * 1024 * 1024) problems.push(`${f} is over the 15 MiB per-file limit of a design system`);
 }
 
+// A release goes to other organizations. Never in one: an agent-instruction file (a SKILL.md, under any suffix, that
+// agents there would read as instructions), or the reports the Design System page's converter leaves behind when it
+// migrates a system (MIGRATION-REPORT.md, migration-map.json). Remove them from the team's system, never the release.
+for (const f of ship) {
+  const name = basename(f);
+  if (/^skill([._-].*)?\.md$/i.test(name) || /^(migration-report\.md|migration-map\.json)$/i.test(name)) {
+    problems.push(`${f} is an agent-instruction file or a converter's report: remove it from the team's system`);
+  }
+}
+
 // The index, as a template with no upload ids. Every asset file has a record and every record a file.
 let index = all.includes('design-system.json') ? readJson(join(sys, 'design-system.json'), S) : null;
 if (!index) fail(S, 'design-system.json is missing: the release needs the index for title, namespace, libraries and asset groups');
