@@ -105,7 +105,7 @@ Project scaffolding and configuration. Activates when setting up a new UDS proje
 
 Sets up UDS as a Claude design system (the artifact Claude designs, decks and prototypes are built with) in your own Claude organization, updates it, or audits it. Run it with `/design-system`, or ask to install, import, update or check the UDS design system in Claude.
 
-- **From a UDS release**: no repository, npm or registry access needed, so it works in any organization. The UDS team publishes one ZIP per UDS version, `uds-design-system-<version>.zip`, with a `.sha256` file to verify the download, in its [release folder](https://drive.google.com/drive/folders/1SIgBVjAqMUDDo5sXNWYgQqp4coHKXQAh). Access is on request from bowei.xiao@ionos.com. Releases are deliberately not stored in this public repository, because they contain the compiled internal component library.
+- **From a UDS release**: no repository, npm or registry access needed, so it works in any organization. The UDS team publishes one ZIP per UDS version, `uds-design-system-<version>.zip`, with a `.sha256` file to verify the download, in its [release folder](https://drive.google.com/drive/folders/1hw_CmsiSm7I-agbsmSVHb0HI_bpg-oQG?usp=sharing). If the folder asks for access, request it from bowei.xiao@ionos.com. Releases are deliberately not stored in this public repository, because they contain the compiled internal component library.
 - **Verified before import** (`scripts/check-release.mjs`): every file against `release.json`'s checksums, the index against the asset files, and the shadow set.
 - **Versioned and audited**: each system keeps `uds-release.json`, the installed version with a history of every setup, update and font change. `/design-system check` reports what changed on the page since, and `update` asks before overwriting those changes or installing an older release.
 - **Fonts are not shipped**, because several UDS brand fonts are licensed. The command lists the exact font files each organization adds itself, and confirms they match the UDS team's files.
@@ -131,6 +131,10 @@ To authenticate:
 1. Claude Code will prompt for Figma authentication on first use
 2. Grant access to the Figma files you want to work with
 3. If auth expires, re-authenticate via Claude Code's MCP settings
+
+### UDS docs MCP
+
+Configured in this plugin's `.mcp.json` as `uds-docs`: the public MCP server for the [UDS Storybook](https://ionos-web-design-system.github.io/uds/storybook-react/), at `https://uds-docs-mcp.217-160-211-196.sslip.io/mcp`. It gives agents every component's stories, props and usage. No sign-in needed.
 
 ### Playwright MCP
 

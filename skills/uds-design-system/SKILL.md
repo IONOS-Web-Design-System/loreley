@@ -17,7 +17,7 @@ This skill gets UDS into a Claude organization as a **design system**: a shareab
 
 Two kinds of people use it:
 
-- **Everyone** sets up and updates their organization's system from a **UDS release**: a ZIP the UDS team publishes for each UDS version. No source code, repository or internal npm registry is needed. Releases are downloaded from the UDS team's release folder: https://drive.google.com/drive/folders/1SIgBVjAqMUDDo5sXNWYgQqp4coHKXQAh (access on request, from bowei.xiao@ionos.com).
+- **Everyone** sets up and updates their organization's system from a **UDS release**: a ZIP the UDS team publishes for each UDS version. No source code, repository or internal npm registry is needed. Releases are downloaded from the UDS team's release folder, where every release is published: https://drive.google.com/drive/folders/1hw_CmsiSm7I-agbsmSVHb0HI_bpg-oQG?usp=sharing (if it asks for access, request it from bowei.xiao@ionos.com).
 - **The UDS team** builds the system from the internal source and publishes each release.
 
 Many people who run this are not developers. Do the work yourself. Ask only the questions this skill names, never ask anyone to edit files or run commands, and never rebuild UDS from memory, screenshots or public websites.
@@ -96,7 +96,7 @@ After every setup, update, or font change, write `project/uds-release.json` with
 - That the brand is picked with the three switches the README explains, and that the system includes the usage best practices and the IONOS and STRATO visual language.
 - For code, the plugin and the Storybook:
   - In Claude Code: `/plugin marketplace add IONOS-Web-Design-System/uds-orchestrator`, then `/plugin install uds-orchestrator@ionos-uds`. To give the whole organization the plugin, an Owner adds it to the organization's plugins.
-  - The UDS Storybook's MCP server (`release.json` `storybook.mcp`) gives agents every component's stories and props. In Claude Code: `claude mcp add --transport http uds-storybook <mcp>`. In claude.ai, an Owner can add it as a custom connector.
+  - The UDS docs MCP server (`release.json` `storybook.mcp`) gives agents every component's stories, props and usage. With the plugin installed, Claude Code connects to it automatically as `uds-docs`. Without the plugin: `claude mcp add --transport http uds-docs <mcp>`. In claude.ai, an Owner can add it as a custom connector so design sessions can use it too.
   Offer these once, and install nothing without the person's go-ahead.
 - How to update later: download the newer release and run `/design-system update <zip>`.
 

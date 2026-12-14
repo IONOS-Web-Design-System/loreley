@@ -2,7 +2,13 @@
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["@playwright/mcp@latest"]
+      "args": [
+        "@playwright/mcp@latest"
+      ]
+    },
+    "uds-docs": {
+      "type": "http",
+      "url": "https://uds-docs-mcp.217-160-211-196.sslip.io/mcp"
     }
   }
 }

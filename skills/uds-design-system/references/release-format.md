@@ -4,7 +4,7 @@ The UDS team builds the design system once, from the internal source, and ships 
 
 ## What the UDS team publishes per release
 
-Two files, side by side in the release download location:
+Two files, side by side in the release folder (https://drive.google.com/drive/folders/1hw_CmsiSm7I-agbsmSVHb0HI_bpg-oQG?usp=sharing):
 
 | File | What it is |
 | --- | --- |
@@ -55,7 +55,7 @@ Never in a release:
     "package": "@ionos-web-design-system/react@0.32.0"
   },
   "builtWith": { "plugin": "uds-orchestrator", "version": "3.13.0" },
-  "storybook": { "url": "https://…", "mcp": "https://…/mcp" },
+  "storybook": { "url": "https://ionos-web-design-system.github.io/uds/storybook-react/", "mcp": "https://uds-docs-mcp.217-160-211-196.sslip.io/mcp" },
   "fonts": [
     { "file": "fonts/Overpass-Regular.woff2", "family": "Overpass", "weight": "400", "style": "normal", "sha256": "…" }
   ],
