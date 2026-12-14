@@ -357,6 +357,9 @@ const HEAD_ROW = 36;
 /** Task 17 fix round 1: a converging item's box (`place.pieces` without its own `h`) on a wide or slim canvas — an item
  *  card: `SubContentCard`'s padding and one line — and the gap between items and below the head row. */
 export const MOMENT_PIECE_H = 64;
+/** ... and its least width there (its padding and a ~14-character item word at 15 px SemiBold: the rule example's 0.3 of a
+ *  slim canvas's 368 px safe width, 110 px, let "Visitenkarten" run past the card's edge). */
+export const MOMENT_PIECE_MIN_W = 160;
 const PIECE_GAP = 8;
 /**
  * Task 17 fix round 1 (controller ruling on I1): the lowest the focused card's head row (disc, title, meta) can reach, board
@@ -378,13 +381,13 @@ const shift = (r: Rect, dx: number, dy: number): Rect => ({ ...r, x: r.x + dx, y
  * Task 17 fix round 1 (controller ruling on I1: on 720x1280 gather's "Visitenkarten" covered "Alle Kontakte"): converging
  * items start around the card, inside the safe area and below the lowest its head row can reach (`momentHeadLowest`), so
  * an item sliding into the card's rows (gather's example moves each right, `translateX`) never crosses the head row's
- * words in any frame. Their order, widths and horizontal offsets are the composition's; the column of them ends
+ * words in any frame. Their order, widths (at least `MOMENT_PIECE_MIN_W`) and horizontal offsets are the composition's; the column of them ends
  * `MOMENT_STACK_UNDER` inside the card's left edge (or at the safe area's left edge); they are `PIECE_GAP` apart, closer
  * (overlapping, the later one on top) where the safe area's height is short (wide: about 54 px of 64).
  */
 function itemsAround(items: readonly MomentPiece[], f: Rect, safe: Rect, headShift: number): Array<{ rect: Rect; q: MomentPiece }> {
   if (!items.length) return [];
-  const boxes = items.map((q) => ({ q, x: q.rect.x * safe.w, y: q.rect.y * safe.h, w: Math.min(q.rect.w * safe.w, safe.w), h: q.rect.h === undefined ? MOMENT_PIECE_H : q.rect.h * safe.h }));
+  const boxes = items.map((q) => ({ q, x: q.rect.x * safe.w, y: q.rect.y * safe.h, w: clampTo(q.rect.w * safe.w, MOMENT_PIECE_MIN_W, safe.w), h: q.rect.h === undefined ? MOMENT_PIECE_H : q.rect.h * safe.h }));
   const order = [...boxes].sort((a, b) => a.y - b.y);
   const left = Math.min(...boxes.map((b) => b.x));
   const span = Math.max(...boxes.map((b) => b.x - left + b.w));

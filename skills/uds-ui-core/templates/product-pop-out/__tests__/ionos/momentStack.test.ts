@@ -29,7 +29,7 @@ import { svgData as phone } from '@ionos-web-design-system/icon/system/filled-ph
 import { MomentLayout, momentFocusBand } from '../../ionos/MomentLayout';
 import {
   MOMENT_ARRANGEMENTS, MOMENT_FLOOR_HEIGHT, MOMENT_FLOOR_WIDTH, MOMENT_GLOW_MARGIN, MOMENT_MOVEMENTS, MOMENT_MOVEMENT_PLACE,
-  MOMENT_PIECE_H, MOMENT_SAFE_MARGIN, MOMENT_STACK_PEEK, MOMENT_STACK_UNDER, momentFamily, momentHeadLowest, momentPlacement,
+  MOMENT_PIECE_H, MOMENT_PIECE_MIN_W, MOMENT_SAFE_MARGIN, MOMENT_STACK_PEEK, MOMENT_STACK_UNDER, momentFamily, momentHeadLowest, momentPlacement,
   type MomentKind, type MomentMovement, type MomentPlace, type Rect,
 } from '../../ionos/momentGeometry';
 import { MOMENT_REST_FROM } from '../../ionos/MomentLayout';
@@ -253,6 +253,7 @@ describe('gather on wide and slim canvases: the card centred, the items around i
         expect(k.x).toBeGreaterThanOrEqual(m - E); expect(k.x + k.w).toBeLessThanOrEqual(w - m + E);
         expect(k.y).toBeGreaterThanOrEqual(m - E); expect(k.y + k.h).toBeLessThanOrEqual(h - m + E);
         expect(rect.h).toBe(MOMENT_PIECE_H);
+        expect(rect.w).toBeGreaterThanOrEqual(MOMENT_PIECE_MIN_W); // its words fit (the slim 0.3 was 110 px)
         expect(rect.x).toBeLessThan(f.x); // it starts out left of the card and converges in
       }
       expect(p.pieces[0]!.rect.y).toBeLessThan(p.pieces[1]!.rect.y);

@@ -636,9 +636,11 @@ describe.skipIf(!chromiumAvailable())('gather\'s example in Chromium: its items 
   const at = blocks.findIndex((b) => b.includes('movement="gather"'));
   const TEXTS = { overview: 'Alle Kontakte', detail: 'eine Übersicht', itemA: 'Outlook', itemB: 'Visitenkarten' };
   type Box = { x: number; y: number; w: number; h: number };
+  // (each item's word, too: whole inside its card — the slim 0.3-wide item ran "Visitenkarten" past its edge)
   const MEASURE = `const r=(e)=>{const b=e.getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height}};`
     + `const items=[...document.querySelectorAll('div')].filter((d)=>d.style.zIndex==='6').map((d)=>{const k=d.firstElementChild;`
-    + `return{box:r(k),opacity:Number(getComputedStyle(d).opacity)*Number(getComputedStyle(k).opacity)}});`
+    + `const word=[...k.querySelectorAll('div')].find((e)=>e.childNodes.length===1&&e.firstChild.nodeType===3);`
+    + `return{box:r(k),opacity:Number(getComputedStyle(d).opacity)*Number(getComputedStyle(k).opacity),cut:word?word.scrollWidth-word.clientWidth:-1}});`
     + `let card=document.querySelector('[data-head-row]');while(card&&card.style.zIndex!=='2')card=card.parentElement;`
     + `return{head:r(document.querySelector('[data-head-row]')),items,card:card?r(card):null};`;
   const hits = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -651,13 +653,14 @@ describe.skipIf(!chromiumAvailable())('gather\'s example in Chromium: its items 
     let visible = 0;
     for (const frame of [15, 22, 30, 37, 45, 50, 55, 60, 65, 70, 75, 80, 85, 97, 110, 149]) {
       clock.frame = frame;
-      const o = layoutInChromium<{ head: Box; items: Array<{ box: Box; opacity: number }>; card: Box | null }>(
+      const o = layoutInChromium<{ head: Box; items: Array<{ box: Box; opacity: number; cut: number }>; card: Box | null }>(
         renderToStaticMarkup(createElement(Example, { texts: TEXTS })), MEASURE);
       expect(o.items, `frame ${frame}`).toHaveLength(2);
       for (const [i, it] of o.items.entries()) {
         if (it.opacity <= 0.01) continue;
         visible += 1;
         expect(hits(it.box, o.head), `frame ${frame}: item ${i} over the head row`).toBe(false);
+        expect(it.cut, `frame ${frame}: item ${i}'s word past its card`).toBe(0);
         if (frame === 45) { // t = 0: where the items start (their entrance done)
           expect(it.box.x, `frame ${frame} item ${i}`).toBeGreaterThanOrEqual(m - 0.5);
           expect(it.box.y).toBeGreaterThanOrEqual(m - 0.5);
