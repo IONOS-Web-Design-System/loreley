@@ -125,13 +125,16 @@ export function momentLoopExit(frame: number, durationInFrames: number, loop: bo
 export const MOMENT_ROW_CUE = [0.15, 0.35] as const;
 const ROW_SETTLED: RowMotion = Object.freeze({ cue: 0, settle: 1 });
 const ROW_QUIET: RowMotion = Object.freeze({ cue: 0, settle: 0 });
+/** The movements whose context row never settles: `grow` (its context is the before figure: the focus moment does not
+ *  handle it) and `protect` (its context holds the incoming change, whose verdict may be "blocked": a check would
+ *  contradict it; controller ruling, Task 12 follow-up). Both keep the cue. */
+export const MOMENT_ROW_NO_SETTLE: readonly MomentMovement[] = Object.freeze(['grow', 'protect']);
 
 /** The context row's motion at `frame` (floating elements; `SubContentCard`'s `row` draws it): `cue` runs 0 → 1 across
  *  `MOMENT_ROW_CUE` and is 0 outside it (no ring); `settle` enters with the result window (60–70 %), on the entrance
- *  curve, and is 1 from the Hold and on a still, for every movement but `grow` (its context is the before figure: the
- *  focus moment does not handle it), where it stays 0. */
+ *  curve, and is 1 from the Hold and on a still, for every movement but `MOMENT_ROW_NO_SETTLE`'s, where it stays 0. */
 export function momentRowMotion(frame: number, durationInFrames: number, still = false, movement?: MomentMovement): RowMotion {
-  const settles = movement !== 'grow';
+  const settles = movement === undefined || !MOMENT_ROW_NO_SETTLE.includes(movement);
   if (still || frame >= MOMENT_REST_FROM * durationInFrames) return settles ? ROW_SETTLED : ROW_QUIET;
   const [from, to] = MOMENT_ROW_CUE;
   const t = (frame - from * durationInFrames) / ((to - from) * durationInFrames);

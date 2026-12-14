@@ -216,13 +216,15 @@ functions; `vitest.setup.ts` answers the hook with the default (0) when there is
 On floating elements the context slot also provides `MomentRowMotion` (Task 12, spec addendum 2026-12-14; the user's
 review of a white glyph on the light context card): `SubContentCard`'s `row` (`{ icon, title?, meta? }`) is the context
 card's one row, drawn by the template: a 36 px disc (white on the light card, ink on the dark) with the 20 px glyph in
-the tone's accessible colour (`CONTEXT_ROW`: slate `#2E4360` on light, white on dark, each ≥ 3:1 against the disc and the
-card fill; the caller never colours it), the title (15 px SemiBold) over the meta (12 px), each one line with an
+the tone's accessible colour (`CONTEXT_ROW`: slate `#2E4360` on light, white on dark, each ≥ 3:1 against the disc and
+the card fill; the caller never colours it), the title (15 px SemiBold) over the meta (12 px), each one line with an
 ellipsis, a `SkeletonBar` for a missing one. `momentRowMotion` runs its quiet motion: the cue, one soft pulse ring from
-the disc (the glyph's colour at ≤ 0.3 opacity, a raised sine, 10 px out, inside the row's gap) inside `MOMENT_ROW_CUE` (15–35 %), no ring
-outside it; the settle, a 16 px check badge on the disc's lower-right edge that scales from 0.6 and fades in with the
-result window (60–70 %), for every movement but `grow`; nothing else on the card moves; a still and the Hold show the
-settled state. Outside the floating context slot (IONOS small, a `place` piece, the other layouts) the row is static.
+the disc (the glyph's colour at ≤ 0.3 opacity, a raised sine, 10 px out, inside the row's gap) inside `MOMENT_ROW_CUE`
+(15–35 %), no ring outside it; the settle, a 16 px check badge on the disc's lower-right edge that scales from 0.6 and
+fades in with the result window (60–70 %), for every movement but `grow` and `protect` (`MOMENT_ROW_NO_SETTLE`:
+protect's context is the incoming change, whose verdict may be "blocked"; both keep the cue); nothing else on the card
+moves; a still and the Hold show the settled state. Outside the floating context slot (IONOS small, a `place` piece, the
+other layouts) the row is static.
 `FocusCard` is the boards' focused card: white, radius 16, padding 20, the AI glow (or the float shadow), the slot's
 width, its height hugging its content up to its `height`, or inside MomentLayout up to the band (`FocusLimit`); it clips
 only what is taller.

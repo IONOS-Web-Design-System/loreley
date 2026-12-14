@@ -6,7 +6,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 // was codegen's white glyph on the light card (#FFFFFF on #F4F7FA, about 1.1:1); the template now draws the row and
 // colours the icon by the card's tone, never the caller. (2) The context card says where the moment starts with real
 // words and its own quiet motion: one soft pulse ring from the icon disc inside 15–35 %, a check badge settling on the
-// disc with the result window (60–70 %, not on `grow`); nothing else on the card moves; a still is the settled state.
+// disc with the result window (60–70 %, not on `grow` or `protect`); nothing else on the card moves; a still is the
+// settled state. Controller ruling (Task 12 follow-up): protect's context holds the incoming change, whose verdict may be
+// "blocked", so a green check there would contradict it; protect keeps the cue.
 const clock = vi.hoisted(() => ({ frame: 0, durationInFrames: 150, fps: 30, width: 1280, height: 549 }));
 vi.mock('remotion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('remotion')>()),
@@ -142,10 +144,12 @@ describe('momentRowMotion: the context row\'s cue and settle on the clip', () =>
     expect(momentRowMotion(0, D, true, 'answer')).toEqual({ cue: 0, settle: 1 });
     expect(MOMENT_REST_FROM).toBe(0.7);
   });
-  it('every movement but grow settles; grow never does; no movement settles too', () => {
+  it('every movement but grow and protect settles; those two never do; no movement settles too', () => {
+    const none = (m: MomentMovement) => m === 'grow' || m === 'protect';
     for (const m of MOMENT_MOVEMENTS as readonly MomentMovement[]) {
-      expect(momentRowMotion(D - 1, D, false, m).settle, m).toBe(m === 'grow' ? 0 : 1);
-      expect(momentRowMotion(0, D, true, m).settle, `${m} still`).toBe(m === 'grow' ? 0 : 1);
+      expect(momentRowMotion(D - 1, D, false, m).settle, m).toBe(none(m) ? 0 : 1);
+      expect(momentRowMotion(0, D, true, m).settle, `${m} still`).toBe(none(m) ? 0 : 1);
+      for (let f = 0; f < D; f++) if (none(m)) expect(momentRowMotion(f, D, false, m).settle, `${m}@${f}`).toBe(0);
       // the cue plays on every movement
       expect(momentRowMotion(Math.round(0.25 * D), D, false, m).cue, m).toBeGreaterThan(0);
     }
@@ -191,13 +195,17 @@ describe('MomentLayout runs the cue and settle on the context card\'s row', () =
     }
   });
 
-  it('the check badge is absent before 60 % and present at rest and on a still; never on grow', () => {
+  it('the check badge is absent before 60 % and present at rest and on a still; never on grow or protect', () => {
     for (const f of [0, 20, 45, 60, 89]) expect(badge(render(f)), `frame ${f}`).toBe(false);
     for (const f of [105, 120, 149]) expect(badge(render(f)), `frame ${f}`).toBe(true);
     expect(badge(render(0, { still: true }))).toBe(true);
     expect(ring(render(Math.round(0.25 * D), { still: true }))).toBeNull();
     for (const f of [0, 37, 105, 149]) expect(badge(render(f, { movement: 'grow', place: { context: { x: 0, y: 0, w: 0.4 } } })), `grow@${f}`).toBe(false);
     expect(badge(render(0, { movement: 'grow', still: true, place: { context: { x: 0, y: 0, w: 0.4 } } }))).toBe(false);
+    // protect (its preset has a context card): no check at any frame or on a still, the cue ring still plays
+    for (const f of [0, 37, 95, 105, 149]) expect(badge(render(f, { movement: 'protect' })), `protect@${f}`).toBe(false);
+    expect(badge(render(0, { movement: 'protect', still: true }))).toBe(false);
+    expect(ring(render(Math.round(0.25 * D), { movement: 'protect' }))).toBeGreaterThan(0);
   });
 
   it('nothing else on the context card moves: at 25 % and at rest the card differs only by the ring and the badge', () => {
