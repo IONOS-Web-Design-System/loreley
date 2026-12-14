@@ -44,7 +44,9 @@ export function layoutInChromium<T>(markup: string, measure: string): T {
       + `<body>${markup}<script>${script}</script></body></html>`;
     const file = join(dir, 'page.html');
     writeFileSync(file, html);
-    const dom = execFileSync(CHROME!, ['--headless', '--disable-gpu', '--allow-file-access-from-files', '--virtual-time-budget=5000', '--dump-dom', pathToFileURL(file).href], { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'ignore'] });
+    // --no-sandbox: GitHub's ubuntu-24.04 runners restrict unprivileged user namespaces (AppArmor), so Chrome's sandbox
+    // aborts at launch with SIGTRAP. The page is one this helper just wrote from the test's own markup.
+    const dom = execFileSync(CHROME!, ['--headless', '--no-sandbox', '--disable-gpu', '--allow-file-access-from-files', '--virtual-time-budget=5000', '--dump-dom', pathToFileURL(file).href], { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'ignore'] });
     const m = /data-out="([^"]*)"/.exec(dom);
     if (!m) throw new Error('no layout record from Chromium');
     return JSON.parse(m[1]!.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')) as T;
