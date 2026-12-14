@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { svgData as circleCheckmark } from '@ionos-web-design-system/icon/system/filled-circle-checkmark';
 import { FlatIcon } from '../promptWindow.icons';
+import { copyLang, hyphenate } from './hyphenate';
 import { ENTRANCE, SkeletonBar } from './parts';
+import { fits, textWidth } from './textFit';
 import {
   FONT_FAMILY, INK, RADIUS_CARD, SUB_DARK, SUCCESS_INK, SURFACE_BASE, SURFACE_SUBTLE, TEXT_INVERT, TEXT_MUTED, TEXT_SUBTLE,
 } from './tokens';
@@ -43,18 +45,35 @@ export const CONTEXT_CUE_BOX = Object.freeze({
 /** The settle: the check badge scales from 0.6 and fades in on the entrance curve (no overshoot). */
 const BADGE_FROM_SCALE = 0.6;
 const line = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' } as const;
+/** The words' gap to the disc, the title's and the meta's line boxes, the gap between them. */
+const ROW_GAP = 12;
+const TITLE_LINE = 19;
+const META_LINE = 15;
+const WORDS_GAP = 6;
+/** Task 14: the card's height with a two-line title (the disc on top): its padding, two title lines, the gap, the meta. */
+export const CONTEXT_TWO_LINE_HEIGHT = 2 * PAD + 2 * TITLE_LINE + WORDS_GAP + META_LINE;
+/** A two-line title: at most two lines, German-hyphenated like the other wrapping labels (`./hyphenate`). */
+const twoLines = {
+  maxWidth: '100%', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden',
+  hyphens: 'manual', overflowWrap: 'anywhere',
+} as const;
 
 /**
  * The row: a 36 px disc with the glyph (20 px), the title (15 px SemiBold) over the meta (12 px), each one line with an
  * ellipsis; a missing title or meta is its `SkeletonBar`. Inside MomentLayout's floating context slot (`motion`) the
  * disc carries the cue ring (only inside its window) and, once settling, the check badge on its lower-right edge;
  * nothing else moves. A plain function (not a component), so the card's element tree shows the row.
+ * Task 14 (controller addition to spec Addendum B 2026-12-14: write's 170 px card showed "Terminan…"): the title is
+ * whole. One wider than its column (the Overpass estimate, `textFit.ts`) takes two lines, hyphenated, and the disc sits at
+ * the row's top (where `CONTEXT_CUE_BOX` has it); one that fits keeps the one line above, the ellipsis only a backstop.
  */
-function contextRow(tone: 'dark' | 'light', { icon, title, meta }: ContextRow, motion: RowMotion | undefined) {
+function contextRow(tone: 'dark' | 'light', { icon, title, meta }: ContextRow, motion: RowMotion | undefined, width: number) {
   const c = CONTEXT_ROW[tone];
   const spread = RING_SPREAD * ENTRANCE(motion?.cue ?? 0);
+  const wraps = !!title && !fits(textWidth(title, 15, 600), width - 2 * PAD - DISC - ROW_GAP);
+  const language = copyLang();
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+    <div style={{ display: 'flex', alignItems: wraps ? 'flex-start' : 'center', gap: ROW_GAP, minWidth: 0 }}>
       <div style={{ position: 'relative', width: DISC, height: DISC, flexShrink: 0 }}>
         {motion && motion.cue > 0 ? (
           <div data-context-cue style={{
@@ -78,12 +97,16 @@ function contextRow(tone: 'dark' | 'light', { icon, title, meta }: ContextRow, m
           }}><FlatIcon svg={circleCheckmark} size={BADGE} colour={SUCCESS_INK} /></div>
         ) : null}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
-        {title ? (
-          <div style={{ color: c.title, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: '19px', ...line }}>{title}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: WORDS_GAP, flex: 1, minWidth: 0 }}>
+        {title && wraps ? (
+          <div lang={language} style={{ color: c.title, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: `${TITLE_LINE}px`, ...twoLines }}>
+            {hyphenate(title, language)}
+          </div>
+        ) : title ? (
+          <div style={{ color: c.title, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: `${TITLE_LINE}px`, ...line }}>{title}</div>
         ) : <SkeletonBar width="68%" tone={tone} height={12} />}
         {meta ? (
-          <div style={{ color: c.meta, fontFamily: FONT_FAMILY, fontWeight: 400, fontSize: 12, lineHeight: '15px', ...line }}>{meta}</div>
+          <div style={{ color: c.meta, fontFamily: FONT_FAMILY, fontWeight: 400, fontSize: 12, lineHeight: `${META_LINE}px`, ...line }}>{meta}</div>
         ) : <SkeletonBar width="44%" tone={tone} />}
       </div>
     </div>
@@ -103,7 +126,7 @@ export function SubContentCard({ tone, width = 260, row, children }: {
       width, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'stretch',
       gap: 12, padding: PAD, borderRadius: RADIUS_CARD, backgroundColor: FILL[tone],
     }}>
-      {children ?? (row ? contextRow(tone, row, motion) : (
+      {children ?? (row ? contextRow(tone, row, motion, width) : (
         <>
           <SkeletonBar width={bar(140)} tone={tone} height={12} />
           <SkeletonBar width={bar(220)} tone={tone} />

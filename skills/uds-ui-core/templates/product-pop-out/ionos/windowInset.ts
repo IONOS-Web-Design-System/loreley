@@ -48,3 +48,12 @@ export type RowMotion = { cue: number; settle: number };
 export const MomentRowMotion = createContext<RowMotion | undefined>(undefined);
 /** The row motion of the context slot this is called from (MomentLayout's floating elements), else `undefined`. */
 export const useMomentRowMotion = (): RowMotion | undefined => useContext(MomentRowMotion);
+
+/**
+ * Task 14 (spec Addendum B 2026-12-14): the inner width of the `FocusCard` this is called from (its width less its
+ * padding, board px), which `HeadRow` lays its pill out against; outside a card `undefined`, and the head row keeps its
+ * pill inline (CSS still wraps it rather than cut the title).
+ */
+export const FocusInner = createContext<number | undefined>(undefined);
+/** The inner width of the enclosing `FocusCard`, else `undefined`. */
+export const useFocusInner = (): number | undefined => useContext(FocusInner);

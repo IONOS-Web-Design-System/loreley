@@ -6,6 +6,7 @@ import { StatusPill } from '../../ionos/StatusPill';
 import { SkeletonBar } from '../../ionos/parts';
 import { FlatIcon } from '../../promptWindow.icons';
 import { SHY } from '../../ionos/hyphenate';
+import { textWidth } from '../../ionos/textFit';
 import {
   AI_END, AI_START, BORDER_BASE, FONT_FAMILY, INK, IONOS_MD_SHADOW, SUCCESS_FILL, SUCCESS_INK, SURFACE_BASE,
   SURFACE_SUBTLE, SURFACE_SUBTLEST, TEXT_DISABLED, TEXT_INVERT, TEXT_SUBTLE,
@@ -217,20 +218,52 @@ describe('ResultCard (834:19621)', () => {
     expect(holding(single, 'Rechtstexte aktuell · heute')).toBeUndefined();
   });
 
-  it('long German title and subtitle stay on one line each and ellipsise inside maxWidth (default 280)', () => {
-    const el = ResultCard({ title: LONG_DE, subtitle: LONG_DE + ' ' }) as StyledEl;
+  it('a long German title stays on one line and ellipsises inside maxWidth (default 280)', () => {
+    const el = ResultCard({ title: LONG_DE, subtitle: 'x' }) as StyledEl;
     expect(style(el).maxWidth).toBe(280);
     expect(style(ResultCard({ title: 'x', maxWidth: 200 }) as StyledEl).maxWidth).toBe(200);
-    for (const text of [LONG_DE, LONG_DE + ' ']) {
-      const l = style(holding(el, text));
-      expect(l).toMatchObject({ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 });
-      expect(String(holding(el, text).props.children)).not.toContain(SHY);
-    }
-    // the subtitle's 15 px line is under Chromium's 16 (ascent 11 + descent 5), so its clip also reaches past it
-    expect(parseFloat(String(style(holding(el, LONG_DE + ' ')).paddingBlock))).toBeGreaterThan(0);
+    const l = style(holding(el, LONG_DE));
+    expect(l).toMatchObject({ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 });
+    expect(String(holding(el, LONG_DE).props.children)).not.toContain(SHY);
     const col = walk(el).find((n) => style(n).flexDirection === 'column')!;
     expect(style(col).minWidth).toBe(0);
     expect(style(col).overflow).toBeUndefined(); // each line clips itself; a clipping column would cut their room
+  });
+
+  // Task 14 (spec Addendum B 2026-12-14, the user's item 4): on mv-p14b-ionos-b0eb13e3 the subtitle was a whole copy
+  // sentence, cut to "…Patientir" in the SVG. The planner now keeps it short (≤ ~5 words); the card wraps a long one to at
+  // most two lines (hugging up to maxWidth), German-hyphenated like the other wrapping labels, so it needs no ellipsis.
+  it('a long subtitle wraps to at most two lines (hyphenated, no ellipsis of its own); a short one stays one line, 54 high', () => {
+    const el = ResultCard({ title: 'Routineaufkommen eigenständig', subtitle: LONG_DE }) as StyledEl;
+    const sub = holding(el, LONG_DE);
+    const s = style(sub);
+    expect(s).toMatchObject({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', hyphens: 'manual', overflowWrap: 'anywhere' });
+    expect(s.whiteSpace).toBeUndefined();
+    expect(s.textOverflow).toBeUndefined();
+    expect(String(sub.props.children)).toContain(SHY);
+    expect(sub.props.lang).toBe('de');
+    // room for umlauts above the first line and the descenders below the second, none for a third line's tops
+    expect(s.paddingTop).toBe('0.4em');
+    expect(s.marginTop).toBe('-0.4em');
+    expect(s.paddingBottom).toBe(1);
+    expect(s.marginBottom).toBe(-1);
+    // the duo keeps its 54 px with a one-line subtitle (the line box is the same 15 px)
+    expect(s.lineHeight).toBe('15px');
+  });
+
+  it('the e2e subtitle needs two lines at the default width, so it shows whole; ≤ 5 words of it take one', () => {
+    // the text column: maxWidth less the border (2), the padding (12 + 16), the icon (24) and the gap (10)
+    const column = 280 - 2 - 12 - 16 - 24 - 10;
+    const lines = (text: string) => {
+      let n = 1, at = 0;
+      for (const word of text.split(' ')) {
+        const w = textWidth(word, 12, 400), space = at > 0 ? textWidth(' ', 12, 400) : 0;
+        if (at > 0 && at + space + w > column) { n += 1; at = w; } else at += space + w;
+      }
+      return n;
+    };
+    expect(lines('Ihr Team konzentriert sich auf die Patientinnen und Patienten vor Ort')).toBe(2);
+    expect(lines('Patientinnen und Patienten vor Ort')).toBe(1);
   });
 });
 

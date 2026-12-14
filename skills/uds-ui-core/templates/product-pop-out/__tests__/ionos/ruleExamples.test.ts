@@ -12,9 +12,9 @@ import { walk, type StyledEl } from './helpers';
 // them, agent-svc and the moderator quote their names), so they must typecheck against the shipped templates under the
 // render workspace's compiler options (agent-svc `template/remotion-starter/tsconfig.json`: strict, Bundler,
 // isolatedModules). Each example is wrapped the way codegen writes a composition: the imports its names need (and, Task 12,
-// its own icon import), the composition's own `HeadRow` typed strictly, `texts: Record<string, string>`, the lines before
-// `<MomentLayout` as the body and the JSX as the return. The files are virtual, placed beside the templates, so the real
-// modules resolve; nothing is written to disk.
+// its own icon import; Task 14, the template's `HeadRow`, which replaced the composition's own), `texts: Record<string,
+// string>`, the lines before `<MomentLayout` as the body and the JSX as the return. The files are virtual, placed beside
+// the templates, so the real modules resolve; nothing is written to disk.
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEMPLATES = resolve(HERE, '../..'); // product-pop-out
 const IONOS = join(TEMPLATES, 'ionos');
@@ -57,10 +57,8 @@ export function wrapExample(block: string, i: number): string {
     ...pieces.map((n) => `import { ${n} } from '../ionos/${n}';`),
     ...Object.entries(named).filter(([n]) => used(n)).map(([n, f]) => `import { ${n} } from '../ionos/${f}';`),
     ...icons,
-    `import type { ReactNode } from 'react';`,
   ];
   return `${imports.join('\n')}
-function HeadRow({ name, line, pill }: { name: string; line: string; pill?: ReactNode }) { return <div>{name}{line}{pill}</div>; }
 export function Example${i + 1}({ texts, transparent }: { texts: Record<string, string>; transparent?: boolean }) {
 ${body.join('\n')}
   return (
@@ -143,6 +141,23 @@ describe('the large rule\'s TSX examples typecheck against the templates (fix wa
     for (const b of blocks) expect(b).not.toMatch(/\bIconRow\b/);
   });
 
+  // Task 14 (spec Addendum B 2026-12-14, the user's item 1): the template draws the focused card's head row; the examples
+  // pass its words (`title`, `line`, the pill's `label` and its fade `shown`), never a head row, a layout or a pill of
+  // their own, and the rule no longer asks for an own component.
+  it('every example\'s head row is the template\'s HeadRow, words only; the rule asks for no own HeadRow', () => {
+    const heads = blocks.filter((b) => b.includes('<FocusCard'));
+    expect(heads.length).toBeGreaterThanOrEqual(4);
+    for (const b of heads) {
+      expect(b).toMatch(/<HeadRow title=\{texts\.\w+ \?\? ''\}/);
+      expect(b).not.toMatch(/<HeadRow\b[^>]*\bname=/);
+      expect(b).not.toMatch(/<HeadRow[\s\S]*?<StatusPill[^>]*size="s"/);
+    }
+    expect(files[Object.keys(files)[0]!]).toMatch(/^import \{ HeadRow \} from '\.\.\/ionos\/HeadRow';$/m);
+    const rule = readFileSync(RULE, 'utf8').replace(/\s+/g, ' ');
+    expect(rule).not.toContain('your own component');
+    expect(rule).toMatch(/`HeadRow` \(`\.\/uds\/ionos\/HeadRow`\)/);
+  });
+
   it('every example typechecks under the workspace options', () => {
     expect(typecheck(files)).toEqual([]);
   }, 120_000);
@@ -186,6 +201,11 @@ describe('Task 9i rulings in the rule', () => {
         expect(b, m[1]).toMatch(new RegExp(`texts\\.${m[1]} \\? [\\s\\S]*?<StatusPill[^>]*label=\\{texts\\.${m[1]}\\}[\\s\\S]*?: undefined`));
         expect(b).not.toContain(`label={texts.${m[1]} ?? ''}`);
       }
+      // Task 14: the head row's pill is HeadRow's `pill`, under the same condition: `pill={texts.<key> ? { label: texts.<key>, … } : undefined}`
+      const head = [...b.matchAll(/\bpill=\{texts\.(\w+) \? \{ label: texts\.(\w+)\b[^}]*\} : undefined\}/g)];
+      pills += head.length;
+      for (const m of head) expect(m[2], 'the condition and the label are the same text').toBe(m[1]);
+      expect(b).not.toMatch(/\bpill=\{\{/);
     }
     expect(pills).toBeGreaterThanOrEqual(2);
     expect(flat).toContain("with no status in the copy the outcome is the control's own new state (switch on, field filled, row open, headline changed), never a pill");
@@ -342,10 +362,14 @@ describe('Task 9k rulings in the rule', () => {
   });
   it('K1: no cursor on a show moment; a button only for the copy\'s verb; the plan sentence carries the claim', () => {
     expect(section(5)).toContain('an AI block, a chat, a show moment and the prompt layout have none.');
-    expect(section(6)).toContain("A button's label is the copy's verb as written (its own form: no synonym, participle or status), quoted in the sentence; no verb in the copy, no button (a show moment).");
+    // Task 14 (spec Addendum B, item 5: a switch labelled "einrichten"): a control's label is the copy's phrase for it
+    expect(section(6)).toContain("A control's label is the copy's own phrase for it, never a bare verb or fragment: a switch names the setting it turns on, a button the copy's verb phrase as written (its own form: no synonym, participle or status), quoted in the sentence; no verb in the copy, no button (a show moment).");
     const s10 = section(10);
     expect(s10).toContain('a show moment as the claim card showing "<the copy\'s claim>"');
-    expect(s10).toContain("`labels`: section 6's verbatim words (a button's verb, a show moment's claim);");
+    expect(s10).toContain("`labels`: section 6's verbatim words (a control's phrase, a show moment's claim);");
+    // Task 14 (item 4: a whole copy sentence as the result card's subtitle): its words are few
+    expect(section(6)).toContain("the result card's title and subtitle (the body's outcome phrase, split at its natural break; each ≤ ~5 words, never a whole sentence)");
+    expect(s10).toContain('`<result>`: `the result card "<title>" / "<subtitle>"`, floating only, each ≤ ~5 of the copy\'s words, never a whole sentence.');
   });
   it('K1: a show-moment example: the claim on the l pill, no button, no cursor', () => {
     const show = ruleExamples(rule).filter((b) => b.includes('size="l"'));

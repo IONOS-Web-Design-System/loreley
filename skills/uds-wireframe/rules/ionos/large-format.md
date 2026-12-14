@@ -107,9 +107,14 @@ cards, `[{ rect, node: (b) => …, enter? }]`: `gather`'s items); at most three 
 - `FocusCard` (padding 20, gap 12) fits its content: it grows to hold its head row and one block,
   past `height={b.h}` (the slot's) within the canvas; MomentLayout keeps it on its slot. Inside, in
   this order:
-  - a head row, 36px high: a 36px `var(--surface-subtle)` disc with the initials or a filled icon,
-    the name (15px, 600, `var(--text-base)`) over one line (11px, `var(--text-subtle)`), each one
-    line with an ellipsis; a status the copy states is the one `StatusPill` (`size="s"`) at its end;
+  - a head row: a disc with the initials or a filled icon, the name over one line, a status the
+    copy states as its pill;
+<!-- omit: planner -->
+    `HeadRow` (`./uds/ionos/HeadRow`) draws it from words: `title`, `line`, `icon` (else
+    `initials`), `pill={texts.status ? { label: texts.status, shown } : undefined}` (`shown`: its
+    0–1 fade); never a head row, disc or pill of your own. A pill too wide beside the name takes its
+    own line; MomentLayout moves your points and overlay with the block;
+<!-- /omit -->
   - then ONE block: the movement's moving part (its IONOS large recipe; `AiTextLines` from
     `./uds/ionos/parts`), or `InlineAiThinking focused={false} compact width={b.w - 40}` (AI work;
     with a `movement:` only a `write`'s start), or a chat
@@ -184,7 +189,7 @@ The root is the composition setup's `data-brand` wrapper and `ThemeProvider`, ho
 ```tsx
 import { Easing, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { svgData as icon } from '@ionos-web-design-system/icon/system/filled-envelope';
-// MomentLayout, FocusCard, SubContentCard, InlineAiThinking, StatusPill, ResultCard: './uds/ionos/<Name>'; AiTextLines: './uds/ionos/parts'
+// MomentLayout, FocusCard, HeadRow, SubContentCard, InlineAiThinking, ResultCard: './uds/ionos/<Name>'; AiTextLines: './uds/ionos/parts'
 // `write` with words (`texts.draft`): thinking lines, its first line typed by 60 %, then AiTextLines; none: thinking only
 const frame = useCurrentFrame();
 const { durationInFrames: d } = useVideoConfig();
@@ -196,10 +201,7 @@ const typed = draft.slice(0, Math.round(fade * draft.length)).join('');
   context={(b) => <SubContentCard tone="light" width={b.w} row={{ icon, title: texts.contextTitle, meta: texts.contextMeta }} />}
   focus={(b) => (
     <FocusCard ai width={b.w} height={b.h}>
-      <HeadRow name={texts.contact ?? ''} line={texts.address ?? ''} pill={texts.status ? (
-        <div style={{ opacity: fade, transform: `translateY(${6 * (1 - fade)}px)` }}>
-          <StatusPill tone="success" size="s" label={texts.status} />
-        </div>) : undefined} />
+      <HeadRow title={texts.contact ?? ''} line={texts.address} pill={texts.status ? { label: texts.status, shown: fade } : undefined} />
       {texts.draft && frame >= 0.45 * d ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15 }}>{typed}
           <div style={{ opacity: fade }}><AiTextLines width={b.w - 40} /></div></div>
@@ -210,10 +212,9 @@ const typed = draft.slice(0, Math.round(fade * draft.length)).join('');
   marker="badge" badgeSrc={staticFile('ai-badge-l-aus.png')} />
 ```
 
-`HeadRow`: your own component (section 3's head row). Every visible word comes from
-`texts.*`, sample content too, so a market re-render translates it. A still: `still` on
-`MomentLayout` and `useMomentCursor(points, true)`, and `shimmer={0}` on `InlineAiThinking` and an AI
-`ChatBubble`.
+Every visible word comes from `texts.*`, sample content too, so a market re-render translates it. A
+still: `still` on `MomentLayout` and `useMomentCursor(points, true)`, and `shimmer={0}` on
+`InlineAiThinking` and an AI `ChatBubble`.
 
 A brand press: the button and its pill read the point's phase, never a clip share.
 
@@ -226,10 +227,7 @@ const shown = Easing.bezier(0.16, 1, 0.3, 1)(Math.min(1, (btn?.since ?? 0) / 8))
   context={(b) => <BrowserWindow url={texts.domain ?? ''} width={b.w} height={b.h}><SiteHero name={texts.site ?? ''} headline={texts.headline ?? ''} /></BrowserWindow>}
   focus={(b) => (
     <FocusCard ai={false} width={b.w} height={b.h}>
-      <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} pill={texts.status ? (
-        <div style={{ opacity: shown, transform: `translateY(${6 * (1 - shown)}px)` }}>
-          <StatusPill tone="success" size="s" label={texts.status} />
-        </div>) : undefined} />
+      <HeadRow title={texts.item ?? ''} line={texts.detail} pill={texts.status ? { label: texts.status, shown } : undefined} />
       <IllustrationButton size="m" label={texts.verb ?? ''} press={btn?.press} />
     </FocusCard>
   )}
@@ -248,7 +246,7 @@ const open = pick?.done ? 0 : Math.min(1, (field?.since ?? 0) / 6);
   context={(b) => <SubContentCard tone="light" width={b.w} row={{ icon, title: texts.contextTitle, meta: texts.contextMeta }} />}
   focus={(b) => (
     <FocusCard ai={false} width={b.w} height={b.h}>
-      <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} />
+      <HeadRow title={texts.item ?? ''} line={texts.detail} />
       <SelectField value={(pick?.done ? texts.picked : texts.value) ?? ''} open={open} focused={open > 0} />
     </FocusCard>
   )}
@@ -273,7 +271,7 @@ const shown = interpolate(frame, [0.25 * d, 0.4 * d], [0, 1],
   context={(b) => <SubContentCard tone="light" width={b.w} row={{ icon, title: texts.contextTitle, meta: texts.contextMeta }} />}
   focus={(b) => (
     <FocusCard ai={false} width={b.w} height={b.h}>
-      <HeadRow name={texts.item ?? ''} line={texts.detail ?? ''} />
+      <HeadRow title={texts.item ?? ''} line={texts.detail} />
       {texts.claim ? (<div style={{ opacity: shown, transform: `translateY(${6 * (1 - shown)}px)` }}>
         <StatusPill tone="success" size="l" label={texts.claim} />
       </div>) : undefined}
@@ -302,7 +300,7 @@ const item = (i: number) => (b: { w: number }) => (
   place={{ pieces: [{ rect: { x: 0.02, y: 0.12, w: 0.3 }, node: item(0) }, { rect: { x: 0.08, y: 0.58, w: 0.3 }, node: item(1) }] }}
   focus={(b) => (
     <FocusCard ai={false} width={b.w} height={b.h}>
-      <HeadRow name={texts.overview ?? ''} line={texts.detail ?? ''} />
+      <HeadRow title={texts.overview ?? ''} line={texts.detail} />
       <ListRows rows={items.slice(0, Math.round(2 * t)).map((title) => ({ title, line: '' }))} />
     </FocusCard>
   )}
@@ -335,10 +333,11 @@ from 70 %; here it replaces the shared motion rule's beats. Only the moment move
 <!-- /omit -->
 
 <!-- omit: planner -->
-A `StatusPill` that is the moment's outcome fades in through a wrapping `div` (opacity, ≤ 6px rise,
-entrance curve): an AI moment's at 45–60 %, a claim's at 25–40 %, a brand interaction's over ~8
-frames from the action point's `since`, never before the action (a set value or a check shows at
-`done`). A looping render: `loop` on `MomentLayout` (it fades the board out at the end).
+A `StatusPill` that is the moment's outcome fades in (`HeadRow`'s `shown`; a claim's through a
+wrapping `div`: opacity, ≤ 6px rise, entrance curve): an AI moment's at 45–60 %, a claim's at
+25–40 %, a brand interaction's over ~8 frames from the action point's `since`, never before the
+action (a set value or a check shows at `done`). A looping render: `loop` on `MomentLayout` (it
+fades the board out at the end).
 
 The cursor: a brand interaction (or a focused AI button) has exactly one, `MomentLayout`'s
 `cursor={{ points }}`, plus `src: staticFile('cursor.png')` only when `cursor.png` is listed (else the
@@ -368,20 +367,22 @@ one only for an `act` moment or the press that starts it. One cursor, one intera
 
 Claims, counts, statuses and outcome phrases are only the copy's own words, verbatim, or the brief's
 `words:` (a movement's done word, reason, verdict or figure): the `StatusPill` label, the result
-card's title and subtitle (the body's outcome phrase, split at its natural break), a site or product
-the copy names. A pill only when the copy or the `words:` state that status word or phrase
-(`pill={texts.status ? … : undefined}`); never a participle made from its verb ("leitet
-weiter" is no "Weitergeleitet"): with no status in the copy the outcome is the control's own new
-state (switch on, field filled, row open, headline changed), never a pill. The result title is the
-count phrase alone (count, noun, participle as written; no prefix like "Heute:"), ≤ 26 characters,
-else the shortest verbatim count phrase. A button's label is the copy's verb as written (its own
-form: no synonym, participle or status), quoted in the sentence; no verb in the copy, no button (a
-show moment). In the
-focused card and the window plausible sample content may fill what the copy implies: a contact's
-name (from the brief's `words:`, never your own) and address, a chat (section 3's), a file name, a
-site's name, headline and items (a shop's prices, a dashboard's figures), option values, rows and menu items, the prompt's request (the copy's example when it quotes one); a subline or option value is
-never a status. Never, in the focused card, a price, count or claim the copy does not state, the
-heading or the body sentence.
+card's title and subtitle (the body's outcome phrase, split at its natural break; each ≤ ~5 words,
+never a whole sentence), a site or product the copy names. A pill only when the copy or the `words:`
+state that status word or phrase (`pill={texts.status ? … : undefined}`); never a participle made
+from its verb ("leitet weiter" is no "Weitergeleitet"): with no status in the copy the outcome is
+the control's own new state (switch on, field filled, row open, headline changed), never a pill. The
+result title is the count phrase alone (count, noun, participle as written; no prefix like
+"Heute:"), ≤ 26 characters, else the shortest verbatim count phrase. A control's label is the copy's
+own phrase for it, never a bare verb or fragment: a switch names the setting it turns on, a button
+the copy's verb phrase as written (its own form: no synonym, participle or status), quoted in the
+sentence; no verb in the copy, no button (a show moment). In the focused card and the window
+plausible sample content may fill what the copy implies: a contact's name (from the brief's
+`words:`, never your own) and address, a chat (section 3's), a file name, a site's name, headline
+and items (a shop's prices, a dashboard's figures), option values, rows and menu items, the prompt's
+request (the copy's example when it quotes one); a subline or option value is never a status. Never,
+in the focused card, a price, count or claim the copy does not state, the heading or the body
+sentence.
 
 ## 7. AI and the one marker
 
@@ -431,7 +432,7 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
   frame → `layout="frame"`, phone frame → `layout="phone"`, prompt → `layout="prompt"`.
 - `<focus>`: the focused card by its quoted title, with its pill and block (prompt: the pill and its
   request). `<context>`: the light card; the browser window and its domain or the product's app
-  window (a plain `AppWindow`, no `layout`), as its section 3 layout; or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only.
+  window (a plain `AppWindow`, no `layout`), as its section 3 layout; or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only, each ≤ ~5 of the copy's words, never a whole sentence.
 <!-- codegen:omit -->
 - The light card: `the context card "<title>" / "<meta>"`, where the moment starts (the incoming call,
   the list being searched, the site being read, the old figure), the copy's words, each ≤ 4 words,
@@ -443,7 +444,7 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
   movement as its start → end (a claim: its end state's pill).
 - `movement:`, `words:`: only when the LARGE-FORMAT line asks (never a hybrid): the movement
   (`shared/movements.md`) and its real words, ` / `-separated, names from the plan's SAMPLE NAMES.
-- `labels`: section 6's verbatim words (a button's verb, a show moment's claim); sample content is not
+- `labels`: section 6's verbatim words (a control's phrase, a show moment's claim); sample content is not
   a label.
 
 <!-- codegen:omit -->

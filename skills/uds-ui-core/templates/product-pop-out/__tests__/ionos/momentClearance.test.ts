@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import {
   MOMENT_GLOW_MARGIN, MOMENT_MOVEMENTS, MOMENT_MOVEMENT_PLACE, momentPlacement, type MomentMovement, type Rect,
 } from '../../ionos/momentGeometry';
-import { CONTEXT_CUE_BOX } from '../../ionos/SubContentCard';
+import { CONTEXT_CUE_BOX, CONTEXT_TWO_LINE_HEIGHT } from '../../ionos/SubContentCard';
 
 const SHAPES = [[1280, 549], [1280, 720], [1024, 768], [1080, 1080], [720, 1280]] as const;
 const PRESETS = MOMENT_MOVEMENTS.filter((m) => MOMENT_MOVEMENT_PLACE[m] !== null);
@@ -50,5 +50,12 @@ describe.each(SHAPES)('every movement preset on %ix%i', (w, h) => {
   it('act (the board\'s own arrangement): the context card clears the badge', () => {
     const { f, c } = placed('act', w, h);
     expect(hits(c!, badgeSweep(f))).toBe(false);
+  });
+  // Task 14: a context title too long for its column takes two lines and the card grows down from its slot's top, up
+  // to CONTEXT_TWO_LINE_HEIGHT; it still clears the badge
+  it.each([...PRESETS, 'act' as const])('%s: a two-line context title keeps the card clear of the badge', (mv) => {
+    const { f, c } = placed(mv, w, h);
+    if (!c) return;
+    expect(hits({ ...c, h: Math.max(c.h, CONTEXT_TWO_LINE_HEIGHT) }, badgeSweep(f))).toBe(false);
   });
 });

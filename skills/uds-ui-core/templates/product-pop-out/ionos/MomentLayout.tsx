@@ -16,6 +16,7 @@ import { MomentCursor } from './MomentCursor';
 import type { CursorPoint, CursorRest } from './momentCursorMotion';
 import { MOMENT_SAFE_MARGIN, momentPlacement, type MomentArrangement, type MomentKind, type MomentMovement, type MomentPlace, type Rect } from './momentGeometry';
 import { FOCUS_PADDING } from './FocusCard';
+import { HEAD_ROW_BOTTOM, headRowShift } from './HeadRow';
 import { ENTRANCE } from './parts';
 import { FocusLimit, MOMENT_WINDOW_INSET, MomentNeutral, MomentRowMotion, WindowInset, type RowMotion } from './windowInset';
 
@@ -268,6 +269,14 @@ export function MomentLayout({
   const d = s && band ? band.bottom - (s.y + s.h) : 0;
   const [shrinkAbove, shrinkBelow] = u > 0 && d > 0 ? [d, u] : [1, 1];
   const focusMax = band ? band.bottom - band.top : undefined;
+  // Task 14: the focused card's head row may put its pill on its own line (HeadRow); the block below it moves down by
+  // `shift`, so do the cursor's points and rest below the head row and the overlay (all in the card's px, written against
+  // the block's 68 px top). The same estimate decides both, so they move together.
+  const focusNode = f && focus ? focus(box(f)) : null;
+  const shift = f ? headRowShift(focusNode, f.w) : 0;
+  const below = <P extends { y: number }>(p: P): P => (p.y >= HEAD_ROW_BOTTOM ? { ...p, y: p.y + shift } : p);
+  const points = cursor && shift ? cursor.points.map(below) : cursor?.points;
+  const rest = cursor?.rest && shift ? below(cursor.rest) : cursor?.rest;
   return (
     <div style={{
       position: 'absolute', left: 0, top: 0, width, height, background: transparent ? 'transparent' : MOMENT_CANVAS,
@@ -297,7 +306,7 @@ export function MomentLayout({
             <div style={spacer(u, shrinkAbove)} />
             <div style={hugging(f, band)}>
               <div style={{ position: 'relative', zIndex: 2, ...entered(e.focus) }}>
-                <FocusLimit.Provider value={focusMax}>{focus(box(f))}</FocusLimit.Provider>
+                <FocusLimit.Provider value={focusMax}>{focusNode}</FocusLimit.Provider>
               </div>
               {/* The result card overlaps the card's real lower edge (the arrangement's horizontal offset; its overlap capped
                   at the card's padding, so it never covers content) and the badge sits on its real top-right corner:
@@ -321,7 +330,7 @@ export function MomentLayout({
               {/* H2: menus, option and suggestion lists over the card, outside its clip (they may pass its edge), with the
                   card's entrance; above the card, the result and the badge, below the cursor. */}
               {focusOverlay ? (
-                <div style={attached({ left: 0, top: 0, width: f.w, height: f.h }, e.focus, 5)}>
+                <div style={attached({ left: 0, top: shift, width: f.w, height: f.h }, e.focus, 5)}>
                   {focusOverlay(box(f))}
                 </div>
               ) : null}
@@ -329,12 +338,12 @@ export function MomentLayout({
                   the card's whole range (Task 9j J1): its top lies anywhere from the band's top (a card as tall as the
                   band) to its slot's middle (an empty card), and its height is at most the band's. With a result card it
                   learns the result's horizontal extent, so its rest keeps off the outcome's title. */}
-              {cursor ? (
-                <MomentCursor points={cursor.points} src={cursor.src} size={cursor.size} carry={cursor.carry}
+              {cursor && points ? (
+                <MomentCursor points={points} src={cursor.src} size={cursor.size} carry={cursor.carry}
                   focus={{ x: f.x, y: band.top, w: f.w, h: focusMax, slack: s!.y + s!.h / 2 - band.top }}
                   origin={CARD_ORIGIN} board={a.board} enter={e.focus} still={still}
                   {...(withResult && a.result ? { result: { x: a.result.x - f.x, w: a.result.w } } : {})}
-                  {...(cursor.rest ? { rest: cursor.rest } : {})} />
+                  {...(rest ? { rest } : {})} />
               ) : null}
             </div>
             <div style={spacer(d, shrinkBelow)} />

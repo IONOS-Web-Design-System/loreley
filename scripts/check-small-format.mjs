@@ -770,7 +770,10 @@ const IONOS_LARGE_FRONTMATTER =
 // context words, its quiet motion, the floating examples' icon imports and `row`, section 10's context card grammar and the
 // board example's context card; measured 30,797 bytes + 500, rounded up to the next 500). Its fix round 1 (any card with
 // an icon row is `row`, never an own row or colour; the glyph plain, never `ai-*`): 30,960 bytes + 500, the same bucket.
-const IONOS_LARGE_MAX_BYTES = 31500;
+// 31,500 -> 32,000 (Task 14, spec Addendum B 2026-12-14: the focused card's head row is the template's `HeadRow`, words
+// only, its pill on its own line when it does not fit; the result card's words few; a control's label the copy's phrase;
+// the examples shorter by their own head rows; measured 31,077 bytes + 500, rounded up to the next 500).
+const IONOS_LARGE_MAX_BYTES = 32000;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';
 // Illustration movements (2026-12-11, Task 7): the sentence names the movement and its words before the labels (the

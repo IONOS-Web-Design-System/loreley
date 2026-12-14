@@ -21,7 +21,7 @@ vi.mock('remotion', async (importOriginal) => ({
 }));
 
 import { svgData as phone } from '@ionos-web-design-system/icon/system/filled-phone';
-import { CONTEXT_ROW, SubContentCard } from '../../ionos/SubContentCard';
+import { CONTEXT_ROW, CONTEXT_TWO_LINE_HEIGHT, SubContentCard } from '../../ionos/SubContentCard';
 import { MOMENT_REST_FROM, MOMENT_ROW_CUE, MOMENT_TIMING, MomentLayout, momentRowMotion } from '../../ionos/MomentLayout';
 import { MOMENT_MOVEMENTS, type MomentMovement } from '../../ionos/momentGeometry';
 import { FlatIcon } from '../../promptWindow.icons';
@@ -229,5 +229,40 @@ describe('MomentLayout runs the cue and settle on the context card\'s row', () =
       expect(ring(html)).toBeNull();
       expect(badge(html)).toBe(false);
     }
+  });
+});
+
+// Task 14 (controller addition to spec Addendum B 2026-12-14): write's 170 px context card on 4:3 and square showed
+// "Terminan…" (presets/context-card/sheet-fr1-wide.png): even one word is wider than the narrow card's text column, so a
+// word cap cannot help. The title is whole: a title wider than its column wraps to two lines, German-hyphenated like the
+// other wrapping labels, with the disc on top (where the cue box is); a title that fits keeps today's one line.
+describe('Task 14: the context row\'s title is whole', () => {
+  const NARROW = { icon: phone, title: 'Terminanfrage', meta: 'Frau Dr. Weber' };
+  const titleOf = (card: StyledEl, text: string) =>
+    walk(card).find((n) => typeof n.props.children === 'string' && visible(n.props.children) === text)!;
+  const rowOf = (card: StyledEl) => walk(card).find((n) => style(n).gap === 12 && style(n).display === 'flex' && style(n).minWidth === 0)!;
+
+  it('a title wider than its column (170 px card): two lines at most, hyphenated, the disc at the row\'s top', () => {
+    const card = SubContentCard({ tone: 'light', width: 170, row: NARROW }) as StyledEl;
+    const t = titleOf(card, 'Terminanfrage');
+    expect(style(t)).toMatchObject({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', hyphens: 'manual', overflowWrap: 'anywhere', lineHeight: '19px' });
+    expect(style(t).whiteSpace).toBeUndefined();
+    expect(style(t).textOverflow).toBeUndefined();
+    expect(String(t.props.children)).toContain('­');
+    expect(style(rowOf(card)).alignItems).toBe('flex-start');
+    // the meta stays one line (its ellipsis, if any, is one the SVG export now draws)
+    expect(style(titleOf(card, 'Frau Dr. Weber'))).toMatchObject({ whiteSpace: 'nowrap', textOverflow: 'ellipsis' });
+    // the card's height then: padding, two title lines, the gap and the meta line
+    expect(CONTEXT_TWO_LINE_HEIGHT).toBe(20 + 2 * 19 + 6 + 15 + 20);
+  });
+
+  it('a title that fits keeps today\'s row: one line with the ellipsis backstop, the disc centred', () => {
+    const card = SubContentCard({ tone: 'light', width: 260, row: ROW }) as StyledEl;
+    expect(style(titleOf(card, ROW.title))).toMatchObject({ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' });
+    expect(String(titleOf(card, ROW.title).props.children)).not.toContain('­');
+    expect(style(rowOf(card)).alignItems).toBe('center');
+    // the same word fits a wide card
+    const wide = SubContentCard({ tone: 'light', width: 260, row: NARROW }) as StyledEl;
+    expect(style(titleOf(wide, 'Terminanfrage')).whiteSpace).toBe('nowrap');
   });
 });

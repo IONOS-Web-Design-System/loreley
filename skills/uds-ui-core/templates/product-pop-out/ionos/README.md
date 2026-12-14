@@ -134,9 +134,23 @@ tree share no id (rest `bar-0`, `bar-1`, `reply`; live `fill`, `dots`, `stream-b
 switch is a clean cut. Before, the rest's bar 1 (or the reply's clip box) had the live gradient layer's id and bar 2 the
 dots row's: over the last 1/30 s before the Hold the delivered SVG shrank the gradient into bar 1 and faded the dots in.
 `StatusPill` (success: #C7FAE2 / #0FA954; neutral: #DBEDF8, a #8896AA glyph, #001B41 label; s 24 / l 32 high) and
-`ResultCard` (white, 1 px #D7D7D7 inside, radius 8, elevation/md, 24 px green check; single 46 / duo 54 high) keep every
-label on one line with an ellipsis, cap-trimmed like `IllustrationButton`; Figma's Bold result title is SemiBold 600.
-The pill and the result card do not animate: they enter through a wrapping `div`. The ellipsis is not captured in agent-svc's SVG tier (known).
+`ResultCard` (white, 1 px #D7D7D7 inside, radius 8, elevation/md, 24 px green check; single 46 / duo 54 high) keep their
+titles on one line with an ellipsis, cap-trimmed like `IllustrationButton`; Figma's Bold result title is SemiBold 600.
+Task 14 (spec Addendum B 2026-12-14, the user's item 4): the result card's subtitle wraps to at most two lines, German-
+hyphenated (`hyphenate.ts`), the card hugging up to `maxWidth`; with one line the duo stays 54 high. The pill and the
+result card do not animate: they enter through a wrapping `div` (the head row's pill through `HeadRow`'s `shown`).
+agent-svc's SVG tier draws a `text-overflow: ellipsis` cut as Chromium shows it (Task 14; before, it cut mid-glyph).
+`HeadRow` (Task 14, the user's item 1: a pill cut the focused card's title to "Praxis Dr. med. Kell") draws the focused
+card's head row from words, the look large-format.md §3 approved: a 36 px surface/subtle disc with a 20 px ink glyph (or
+the initials, given or the title's), the title (15 px 600 ink) over one line (11 px subtle), the one s `StatusPill` at
+the row's end, fading in with `shown` (opacity, a 6 px rise, its room kept). When the title or the line and the pill do
+not fit side by side in the enclosing `FocusCard` (its inner width reaches it through `FocusInner`), the pill takes its
+own line under the words (8 px below the 36 px row, indented past the disc: `HEAD_PILL_LINE` = 32 px more); outside a
+card the pill stays inline and the row's `flex-wrap` keeps the title whole anyway. The decision is `textFit.ts`'s Overpass
+estimate (the workspace fonts' advances, kerning left out, a 4 % + 2 px slack for rounded advances; pinned against
+Chromium's own widths in `textFit.test.ts`), so `MomentLayout` reads the same answer (`headRowShift`, from the element
+the `focus` callback returns) and moves every cursor point and the rest below the head row, and `focusOverlay`, down with
+the block. A `HeadRow` inside a component of the composition's own is not seen there (nothing moves).
 `README.md` is not copied into render workspaces, so it costs no prompt budget. The prompt window
 is one level up (`../PromptWindow.tsx`, Figma `770:9547` / `398:4489`).
 `MomentLayout` (canvases larger than 512 px; spec 2026-12-07 §5.2–5.4) is the designer boards `765:6226` (floating
@@ -218,7 +232,9 @@ review of a white glyph on the light context card): `SubContentCard`'s `row` (`{
 card's one row, drawn by the template: a 36 px disc (white on the light card, ink on the dark) with the 20 px glyph in
 the tone's accessible colour (`CONTEXT_ROW`: slate `#2E4360` on light, white on dark, each ≥ 3:1 against the disc and
 the card fill; the caller never colours it), the title (15 px SemiBold) over the meta (12 px), each one line with an
-ellipsis, a `SkeletonBar` for a missing one. `momentRowMotion` runs its quiet motion: the cue, one soft pulse ring from
+ellipsis, a `SkeletonBar` for a missing one. Task 14: a title wider than its column (the `textFit.ts` estimate; write's
+170 px card showed "Terminan…") takes two lines, hyphenated, the disc at the row's top; the card is then
+`CONTEXT_TWO_LINE_HEIGHT` (99 px) high and still clears the badge on every preset (`momentClearance.test.ts`). `momentRowMotion` runs its quiet motion: the cue, one soft pulse ring from
 the disc (the glyph's colour at ≤ 0.3 opacity, a raised sine, 10 px out, inside the row's gap) inside `MOMENT_ROW_CUE`
 (15–35 %), no ring outside it; the settle, a 16 px check badge on the disc's lower-right edge that scales from 0.6 and
 fades in with the result window (60–70 %), for every movement but `grow` and `protect` (`MOMENT_ROW_NO_SETTLE`:
@@ -244,7 +260,8 @@ only what is taller.
 | `IllustrationButton` | `size` (`'s' \| 'm'`), `label`, `icon?`, `concept?` (`'default' \| 'ai'`), `press?` (0..1) | `772:9583` |
 | `ChatBubble` | `from` (`'self' \| 'ai'`), `text?` (omitted or blank: skeleton), `maxWidth?` (260), `lang?` (omit: the market), `shimmer?` (ai; omit: dots → grow → stream; `0`: the sheet; `1`: the dots), `start?` (ai; the thinking beat's start, 0.15), `lines?` (Task 9i R9: the clamp, 1–3 lines with an ellipsis; omitted: 3, today's markup byte for byte; 43 px one line, 62 px two) | `834:19622` (self `770:9552`, ai `770:9550`) |
 | `StatusPill` | `tone` (`'success' \| 'neutral'`), `size` (`'s' \| 'l'`), `label`, `icon?` (default `filled-circle-checkmark`) | `834:19620` (`824:19556`/`59`/`62`/`65`) |
-| `ResultCard` | `title`, `subtitle?` (given: duo), `icon?` (default `filled-circle-checkmark`), `maxWidth?` (280) | `834:19621` (single `824:19609`, duo `824:19613`) |
+| `ResultCard` | `title`, `subtitle?` (given: duo; up to two lines, Task 14), `icon?` (default `filled-circle-checkmark`), `maxWidth?` (280), `lang?` (omit: the market) | `834:19621` (single `824:19609`, duo `824:19613`) |
+| `HeadRow` | `title`, `line?`, `icon?` \| `initials?`, `pill?` (`{ label, shown?, tone?, icon? }`: the s pill, its own line when it does not fit), `end?` (a dropdown's `MoreButton`, never wrapped); in a `FocusCard` (Task 14) | `765:6226` / `765:6210` (the focused card's head) |
 | `FocusCard` | `ai`, `width`, `height` (the layout's focus box, the slot's; its maximum, or inside MomentLayout the band's via `FocusLimit`: the card fits its content), `children?` | `765:6226` / `765:6210` (the focused card) |
 | `MomentLayout` | `layout` (`'floating' \| 'frame' \| 'phone' \| 'prompt'`), `context` (`(box) => …`), `focus?` (`(box) => …`; the card fits its content, centred on its slot, growing within the band), `focusOverlay?` (`(box) => …`; over the card, unclipped: menus and lists), `result?` (`(box) => …`; floating only), `prompt?` (`{ text }`; prompt only), `marker` (`'badge' \| 'none'`), `badgeSrc?`, `transparent?`, `still?`, `loop?` (the board fades out over the last 12 %), `cursor?` (`{ points, src?, size?, carry?, rest? }`, the natural cursor; `rest`: where it rests, card px) | `765:6226` (floating), `765:6210` (frame; `phone` and `prompt` from the approved 2026-12-07 mockups) |
 | `useMomentCursor` (`MomentCursor.tsx`) | `points` (MomentLayout's `cursor.points`), `still?` → one `{ hover, press, done, travel, since }` per point (`travel` 0–1 into it, `since` frames after `done`); `MomentCursor` itself is drawn by MomentLayout only | spec 2026-12-08 §3.1 |
