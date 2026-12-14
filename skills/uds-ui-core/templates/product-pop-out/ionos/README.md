@@ -224,7 +224,10 @@ the disc (the glyph's colour at ≤ 0.3 opacity, a raised sine, 10 px out, insid
 fades in with the result window (60–70 %), for every movement but `grow` and `protect` (`MOMENT_ROW_NO_SETTLE`:
 protect's context is the incoming change, whose verdict may be "blocked"; both keep the cue); nothing else on the card
 moves; a still and the Hold show the settled state. Outside the floating context slot (IONOS small, a `place` piece, the
-other layouts) the row is static.
+other layouts) the row is static. The movement presets (`MOMENT_MOVEMENT_PLACE`) keep the context card clear of the
+focused card's badge, and the row's cue (`CONTEXT_CUE_BOX`) clear of the card's glow, by `MOMENT_GLOW_MARGIN` (24 board
+px) on every canvas shape (`momentClearance.test.ts`; Task 12 fix round 1, after the e2e `write` run's badge sat on the
+cue).
 `FocusCard` is the boards' focused card: white, radius 16, padding 20, the AI glow (or the float shadow), the slot's
 width, its height hugging its content up to its `height`, or inside MomentLayout up to the band (`FocusLimit`); it clips
 only what is taller.

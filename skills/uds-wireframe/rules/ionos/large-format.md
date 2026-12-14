@@ -62,14 +62,15 @@ Each slot is a callback that gets its box `b` (`{ w, h }`, board px); size the p
 
 | Layout → prop | `context` (behind) | `focus` (in front) | Also |
 |---|---|---|---|
-| floating elements → `layout="floating"` | `SubContentCard tone="light" row={{ icon, title, meta }}`: ONE row the template draws and colours (`icon` a filled glyph's svgData, never a colour); never its default four bars (too tall for the 92px box) | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) only when the sentence names the result card |
+| floating elements → `layout="floating"` | `SubContentCard tone="light" row={{ icon, title, meta }}`: ONE row the template draws and colours (`icon` a plain filled glyph's svgData, never an `ai-*` one or a colour); never its default four bars (too tall for the 92px box) | `FocusCard`, 300 × 150 | `result`: `ResultCard` (`maxWidth={b.w}`) only when the sentence names the result card |
 | main frame → `layout="frame"` | `BrowserWindow` (`url` = the copy's domain, else one matching the focused card) or `AppWindow` (`productName` = the product the copy names), holding one site layout | `FocusCard`, 335 × 206 | — |
 | phone frame → `layout="phone"` | `DeviceApp`: the listed phone's `file`, `size`, `screen` as printed, `height={b.h}`, a `layout`; none listed: main frame | `FocusCard`, 300 × 150 | — |
 | prompt → `layout="prompt"` | `BrowserWindow`: the site AI built, as one site layout | none: `prompt={{ text }}`, the request in ≤ 40 characters (the pill ellipsizes); MomentLayout draws the IONOS prompt pill and types it | `marker="none"` |
 
 <!-- omit: planner, hybrid -->
-`row`'s `title` / `meta`: the sentence's `the context card "<title>" / "<meta>"` (`texts.*`); none
-quoted: bars.
+Any IONOS card with an icon row (the context card, a `place` piece) is `SubContentCard`'s `row`: never
+your own icon row or an icon colour. `row`'s `title` / `meta`: the sentence's `the context card
+"<title>" / "<meta>"` (`texts.*`); none quoted: bars.
 <!-- /omit -->
 <!-- omit: hybrid -->
 These positions and sizes are defaults: on floating elements pass the brief's `movement:` as

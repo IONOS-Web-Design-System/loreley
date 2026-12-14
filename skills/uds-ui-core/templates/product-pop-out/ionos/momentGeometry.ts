@@ -25,6 +25,13 @@ export const PHONE_ASPECT = 0.49;
  *  focused card that grows past its slot inside the board less this margin. */
 export const MOMENT_SAFE_MARGIN = 16;
 
+/** Task 12 fix round 1 (e2e mv-p14b-ionos-b0eb13e3: the ai-badge and the AI glow over the context card's cue): the clear
+ *  margin, board px, around the focused card's badge and around the card itself for its glow. `IONOS_AI_GLOW` is a 16 px
+ *  blur plus a 64 px blur spread 8: 24 px out only the outer blur's faint tail is left (under ~17 %). Every movement
+ *  preset keeps the context card out of the badge's box grown by it, and the context row's cue (its disc and ring) out of
+ *  the focused card grown by it (`momentClearance.test.ts`). */
+export const MOMENT_GLOW_MARGIN = 24;
+
 const FAMILIES: MomentFamily[] = ['board', 'landscape', 'fourThree', 'square', 'tall'];
 
 const badgeOf = (f: Rect): Rect => ({ x: f.x + f.w - 20, y: f.y - 20, w: 40, h: 40 });
@@ -142,7 +149,8 @@ export type MomentMovement = typeof MOMENT_MOVEMENTS[number];
  *  `x` and `w` (it hangs off the card; it is drawn only when the composition passes `result`). */
 export type MomentPreset = {
   focus: Required<MomentRect>; context: Required<MomentRect> | null; result: { x: number; w: number };
-  /** A tall canvas's own arrangement where the transposed one would not read (a stack that must stay a stack). */
+  /** A tall canvas's own arrangement where the transposed one would not read (a stack that must stay a stack), or
+   *  (Task 12 fix round 1) where the transposed context would reach under the focused card's badge. */
   tall?: { focus: Required<MomentRect>; context: Required<MomentRect> | null };
 };
 /**
@@ -154,30 +162,50 @@ export type MomentPreset = {
  */
 export const MOMENT_MOVEMENT_PLACE: Record<MomentMovement, MomentPreset | null> = {
   // the chat card on the right, the channel it arrives on low left
-  answer: { focus: { x: 0.44, y: 0.02, w: 0.54, h: 0.96 }, context: { x: 0.02, y: 0.56, w: 0.36, h: 0.4 }, result: { x: 0.44, w: 0.46 } },
+  // (tall, Task 12 fix round 1: the transposed context, 0.36 high, reached under the badge; 0.26 holds the row)
+  answer: {
+    focus: { x: 0.44, y: 0.02, w: 0.54, h: 0.96 }, context: { x: 0.02, y: 0.56, w: 0.36, h: 0.4 }, result: { x: 0.44, w: 0.46 },
+    tall: { focus: { x: 0.02, y: 0.44, w: 0.96, h: 0.54 }, context: { x: 0.4, y: 0.02, w: 0.6, h: 0.26 } },
+  },
   // one wide search card: the field over the rows it narrows; no context
   find: { focus: { x: 0.12, y: 0.02, w: 0.76, h: 0.96 }, context: null, result: { x: 0.16, w: 0.44 } },
-  // the draft card large on the left, what it answers behind it top right
-  write: { focus: { x: 0.02, y: 0.04, w: 0.58, h: 0.92 }, context: { x: 0.6, y: 0.04, w: 0.38, h: 0.5 }, result: { x: 0.3, w: 0.46 } },
+  // the draft card large on the left, what it answers top right; Task 12 fix round 1 (e2e mv-p14b-ionos-b0eb13e3: the
+  // badge and the AI glow over the context's cue): the card 0.58 -> 0.5 wide and the context from 0.6 to 0.62 (to the
+  // safe area's edge, its width kept), so the badge and its glow margin end before the context card; tall: the stack the
+  // transposition gave before (the context 0.36 high, its cue clear of the card's glow)
+  write: {
+    focus: { x: 0.02, y: 0.04, w: 0.5, h: 0.92 }, context: { x: 0.62, y: 0.04, w: 0.38, h: 0.5 }, result: { x: 0.3, w: 0.46 },
+    tall: { focus: { x: 0.04, y: 0.02, w: 0.92, h: 0.5 }, context: { x: 0, y: 0.62, w: 0.6, h: 0.36 } },
+  },
   // the checklist alone, centred
   'set-up': { focus: { x: 0.27, y: 0.02, w: 0.46, h: 0.96 }, context: null, result: { x: 0.27, w: 0.46 } },
-  // the list large on the left, the lifted row's card over its right edge
-  spot: { focus: { x: 0.44, y: 0.2, w: 0.54, h: 0.6 }, context: { x: 0, y: 0.02, w: 0.52, h: 0.96 }, result: { x: 0.5, w: 0.46 } },
+  // the list large on the left, the lifted row's card over its right edge (tall, Task 12 fix round 1: the list on top
+  // ends above the badge, three rows)
+  spot: {
+    focus: { x: 0.44, y: 0.2, w: 0.54, h: 0.6 }, context: { x: 0, y: 0.02, w: 0.52, h: 0.96 }, result: { x: 0.5, w: 0.46 },
+    tall: { focus: { x: 0.1, y: 0.44, w: 0.8, h: 0.54 }, context: { x: 0.02, y: 0, w: 0.96, h: 0.27 } },
+  },
   // the context top left, the step card low right (it slides in from the right)
   suggest: { focus: { x: 0.5, y: 0.36, w: 0.5, h: 0.64 }, context: { x: 0, y: 0, w: 0.46, h: 0.56 }, result: { x: 0.5, w: 0.44 } },
-  // two tiles side by side: one service in the context, the other in the card
-  connect: { focus: { x: 0.52, y: 0.1, w: 0.46, h: 0.8 }, context: { x: 0.02, y: 0.3, w: 0.42, h: 0.4 }, result: { x: 0.52, w: 0.44 } },
+  // two tiles side by side: one service in the context, the other in the card (tall, Task 12 fix round 1: the context on
+  // top ends above the badge)
+  connect: {
+    focus: { x: 0.52, y: 0.1, w: 0.46, h: 0.8 }, context: { x: 0.02, y: 0.3, w: 0.42, h: 0.4 }, result: { x: 0.52, w: 0.44 },
+    tall: { focus: { x: 0.1, y: 0.52, w: 0.8, h: 0.46 }, context: { x: 0.2, y: 0.02, w: 0.6, h: 0.34 } },
+  },
   // the overview card on the right, no context: the items converge into it from the left (the composition's pieces)
   gather: { focus: { x: 0.5, y: 0.06, w: 0.46, h: 0.88 }, context: null, result: { x: 0.5, w: 0.46 } },
-  // the request or choice on top, the result wide below it
+  // the request or choice on top, the result wide below it (Task 12 fix round 1: the card from 0.26 to 0.38, so the
+  // context's cue clears its glow)
   build: {
-    focus: { x: 0.14, y: 0.26, w: 0.72, h: 0.74 }, context: { x: 0.3, y: 0, w: 0.4, h: 0.3 }, result: { x: 0.18, w: 0.46 },
+    focus: { x: 0.14, y: 0.38, w: 0.72, h: 0.62 }, context: { x: 0.3, y: 0, w: 0.4, h: 0.3 }, result: { x: 0.18, w: 0.46 },
     tall: { focus: { x: 0.05, y: 0.36, w: 0.9, h: 0.5 }, context: { x: 0.2, y: 0.1, w: 0.6, h: 0.22 } },
   },
-  // the change's card over a wider dim card behind it, both centred
+  // the change's card over the dim card behind it, centred; Task 12 fix round 1: the dim card shifts left and ends
+  // before the card's top-right corner, so the badge and its glow margin never sit on it
   protect: {
-    focus: { x: 0.25, y: 0.3, w: 0.5, h: 0.7 }, context: { x: 0.12, y: 0, w: 0.76, h: 0.5 }, result: { x: 0.25, w: 0.46 },
-    tall: { focus: { x: 0.1, y: 0.34, w: 0.8, h: 0.5 }, context: { x: 0.04, y: 0.1, w: 0.92, h: 0.3 } },
+    focus: { x: 0.25, y: 0.3, w: 0.5, h: 0.7 }, context: { x: 0.06, y: 0, w: 0.58, h: 0.5 }, result: { x: 0.25, w: 0.46 },
+    tall: { focus: { x: 0.1, y: 0.34, w: 0.8, h: 0.5 }, context: { x: 0.04, y: 0.1, w: 0.7, h: 0.3 } },
   },
   // the figure card left, no context; a result hangs off it to the right
   grow: { focus: { x: 0.04, y: 0.02, w: 0.56, h: 0.96 }, context: null, result: { x: 0.5, w: 0.46 } },

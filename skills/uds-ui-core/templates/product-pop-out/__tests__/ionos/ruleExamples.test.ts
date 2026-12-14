@@ -358,3 +358,39 @@ describe('Task 9k rulings in the rule', () => {
     expect(b).toContain('[0.25 * d, 0.4 * d]');
   });
 });
+
+// Task 12 fix round 1 (review Minor 1 = F1; e2e mv-p14b-ionos-b0eb13e3 = F3): wherever an IONOS SubContentCard holds an
+// icon row, the rules make it the template's `row` (a codegen row of its own kept the white-on-light glyph), and the row's
+// glyph is a plain one, never an `ai-*` (the context is where the moment starts; the large AI rule allows one marker).
+// Codegen's text only: the planner never reads it (`omit: planner`), a hybrid's context is its photo (`omit: hybrid`).
+describe('Task 12 fix round 1: an icon row is always `row`, its glyph plain', () => {
+  const SMALL = resolve(TEMPLATES, '../../../uds-wireframe/rules/ionos/small-format.md');
+  const flat = (t: string) => t.replace(/\s+/g, ' ');
+  /** The text of every `<!-- omit: … -->` block whose targets include all of `targets`. */
+  const omitted = (t: string, targets: string[]) => [...t.matchAll(/<!-- omit: ([^>]*?) -->\n([\s\S]*?)<!-- \/omit -->/g)]
+    .filter((m) => targets.every((x) => m[1]!.split(/,\s*/).includes(x))).map((m) => flat(m[2]!)).join(' ');
+  const AI_ICON = /icon\/system\/(?:[\w]+-)*ai(?:-[\w]+)*'/;
+  it('large: the context and a `place` piece with an icon row are `row`; never an own icon row, an icon colour or an ai-* glyph', () => {
+    const rule = readFileSync(RULE, 'utf8');
+    const codegen = omitted(rule, ['planner', 'hybrid']);
+    expect(codegen).toContain('Any IONOS card with an icon row (the context card, a `place` piece) is `SubContentCard`\'s `row`: never your own icon row or an icon colour.');
+    const s3 = flat(rule.slice(rule.indexOf('## 3. The slots'), rule.indexOf('## 4. The composition')));
+    expect(s3).toMatch(/\| `SubContentCard tone="light" row=\{\{ icon, title, meta \}\}`: ONE row the template draws and colours \(`icon` a plain filled glyph's svgData, never an `ai-\*` one or a colour\)/);
+  });
+  it('small: the pieces table makes an icon row `row` (the key moment\'s context card, a piece), its glyph plain', () => {
+    const rule = readFileSync(SMALL, 'utf8');
+    const row = flat(rule).match(/\| `SubContentCard` \| ([^|]+) \|/)![1]!;
+    expect(row).toContain('an icon row (a glyph beside words or bars: the key moment\'s context card, a piece) is always `row` (`{ icon, title?, meta? }`, a plain glyph, never `ai-*`): the template draws and colours it, never your own row or an icon colour');
+    // the pieces table is codegen's (section 5 is `omit: planner`)
+    expect(omitted(rule, ['planner'])).toContain(row.slice(0, 60));
+  });
+  it('every example\'s context icon is a plain glyph (the matcher catches ai-* names)', () => {
+    expect(AI_ICON.test("from '@ionos-web-design-system/icon/system/filled-ai-phone'")).toBe(true);
+    expect(AI_ICON.test("from '@ionos-web-design-system/icon/system/filled-envelope-ai'")).toBe(true);
+    expect(AI_ICON.test("from '@ionos-web-design-system/icon/system/filled-mail'")).toBe(false);
+    const blocks = ruleExamples(readFileSync(RULE, 'utf8'));
+    const icons = blocks.flatMap((b) => [...b.matchAll(/^import \{ svgData as icon \} from '[^']+';$/gm)].map((m) => m[0]));
+    expect(icons.length).toBeGreaterThanOrEqual(3);
+    for (const i of icons) expect(AI_ICON.test(i), i).toBe(false);
+  });
+});

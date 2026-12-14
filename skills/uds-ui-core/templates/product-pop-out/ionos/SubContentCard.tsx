@@ -33,6 +33,13 @@ const BADGE = 16;
 const RING_SPREAD = 10;
 const RING_STROKE = 2;
 const RING_OPACITY = 0.3;
+/** The card's padding (the row sits at its top-left). */
+const PAD = 20;
+/** The cue's box in the card's px: the disc and the ring's full spread (MomentLayout's presets keep it clear of the
+ *  focused card's glow: `momentClearance.test.ts`). */
+export const CONTEXT_CUE_BOX = Object.freeze({
+  x: PAD - RING_SPREAD, y: PAD - RING_SPREAD, w: DISC + 2 * RING_SPREAD, h: DISC + 2 * RING_SPREAD,
+});
 /** The settle: the check badge scales from 0.6 and fades in on the entrance curve (no overshoot). */
 const BADGE_FROM_SCALE = 0.6;
 const line = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' } as const;
@@ -94,7 +101,7 @@ export function SubContentCard({ tone, width = 260, row, children }: {
   return (
     <div style={{
       width, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'stretch',
-      gap: 12, padding: 20, borderRadius: RADIUS_CARD, backgroundColor: FILL[tone],
+      gap: 12, padding: PAD, borderRadius: RADIUS_CARD, backgroundColor: FILL[tone],
     }}>
       {children ?? (row ? contextRow(tone, row, motion) : (
         <>
