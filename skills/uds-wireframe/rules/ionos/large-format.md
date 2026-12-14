@@ -311,9 +311,6 @@ const item = (i: number) => (b: { w: number }) => (
 
 ### `set-up`
 
-`movement="set-up"` drops the context card; a named input (the first `words:`) types into a `TextField` in the card, no
-cursor; then the steps tick under it, the done word the pill; none named: the steps alone.
-
 ```tsx
 // + TextField, CheckRows: './uds/ionos/interactions'
 const frame = useCurrentFrame();

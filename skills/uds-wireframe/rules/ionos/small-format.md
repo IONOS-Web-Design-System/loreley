@@ -49,7 +49,7 @@ Key moment by movement (the brief's `movement:`; it replaces the key moment's pr
 | `answer` | 64% × 56% (276 × 242), 56% / 54% | none | — |
 | `find` | 78% × 58% (337 × 251), 50% / 48% | none | — |
 | `write` | 64% × 44% (276 × 190), 58% / 62% | what it answers, 56% wide (242), top-left 8% / 12% | — |
-| `set-up` | 52% × 58% (225 × 251), 46% / 52% | none | the done word's `StatusPill` on the card's top-right corner |
+| `set-up` | 66% × 58% (285 × 251), 46% / 52% | none | the done word's `StatusPill` on the card's top-right corner |
 | `spot` | the lifted row, 66% × 22% (285 × 95), 58% / 70% | the list, 70% × 58% (302 × 251), top-left 8% / 8% | — |
 | `suggest` | 56% × 34% (242 × 147), 62% / 70% | the current item, 66% wide (285), top-left 8% / 10% | — |
 | `connect`, `gather` | the key moment above | the key moment above | — |

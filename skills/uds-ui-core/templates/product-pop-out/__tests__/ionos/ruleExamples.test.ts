@@ -23,9 +23,10 @@ import * as remotion from 'remotion';
 import { ChatBubble } from '../../ionos/ChatBubble';
 import { FocusCard, FOCUS_PADDING } from '../../ionos/FocusCard';
 import { HEAD_PILL_LINE, HEAD_ROW_HEIGHT, HeadRow } from '../../ionos/HeadRow';
-import { CheckRows, INTERACTION_METRICS, TextField } from '../../ionos/interactions';
+import { CheckRows, INTERACTION_CONTENT_W, INTERACTION_METRICS, TextField } from '../../ionos/interactions';
 import { momentFocusBand } from '../../ionos/MomentLayout';
 import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES, momentPlacement } from '../../ionos/momentGeometry';
+import { fits, textWidth } from '../../ionos/textFit';
 import { walk, type StyledEl } from './helpers';
 
 // Fix wave W10 (ledger 18): the IONOS large rule's ```tsx examples are the most-copied code in three repos (codegen copies
@@ -475,6 +476,7 @@ describe('Task 15: set-up opens on the input the copy names', () => {
     return mine ? Object.fromEntries(cells(mine).map((c, i) => [names[i]!, c])) : {};
   };
   const blocks = ruleExamples(rule);
+  const SHAPES = [[1280, 549], [1280, 720], [1024, 768], [1080, 1080], [720, 1280]] as const;
   const at = blocks.findIndex((b) => b.includes('movement="set-up"'));
   const example = blocks[at] ?? '';
   const TEXTS = {
@@ -486,7 +488,8 @@ describe('Task 15: set-up opens on the input the copy names', () => {
     const r = row(movements, 'Movements', 'set-up');
     expect(Object.keys(r)).toHaveLength(4);
     expect(r['Start → end']).toBe("the input the copy names (a URL, a domain, a name) types into a field above a short checklist; none named: the checklist alone → the checklist ticks itself, ends on the copy's done word, in its language");
-    expect(r['Real words (`words:`, in this order)']).toBe("the input's value first when the copy names one (then 2 steps), else 2–3 steps; then the done word last (one check row per step; the input is its field, the done word the pill, never a row)");
+    // fix round 1 (R2): the value fits the field (≤ ~28 characters; the narrowest field is pinned below)
+    expect(r['Real words (`words:`, in this order)']).toBe("the input's value first (≤ ~28 characters) when the copy names one (then 2 steps), else 2–3 steps; then the done word last (one check row per step; the input is its field, the done word the pill, never a row)");
     // brand-neutral: every brand's planner reads it; no template piece, no brand
     for (const c of Object.values(r)) expect(c).not.toMatch(/`[A-Z]\w+`|IONOS|STRATO|TextField|focus/);
     expect(row(movements, 'Stills', 'set-up').Still).toBe('the input\'s value in its field above the list (when the copy names one), the list ticked, its last tick mid-way');
@@ -494,7 +497,8 @@ describe('Task 15: set-up opens on the input the copy names', () => {
 
   it('the recipes: IONOS large and small type the named input into a TextField first, then the CheckRows tick; other brands keep theirs', () => {
     const r = row(movements, 'Recipes', 'set-up');
-    expect(r['IONOS large']).toBe("no context: in the `FocusCard`, a named input's value types into a `TextField`, then `CheckRows` (2–3) tick themselves under it, no cursor; the done word as `StatusPill`");
+    // fix round 1 (R1): with a typed input the done word is the outcome: no result card (the card fits its band, below)
+    expect(r['IONOS large']).toBe("no context: in the `FocusCard`, a named input's value types into a `TextField`, then `CheckRows` (2–3) tick themselves under it, no cursor; the done word as `StatusPill`; with an input no result card");
     expect(r['IONOS small']).toBe("key moment: in the focused card, a named input's value types into a `TextField`, then `CheckRows` tick themselves under it, top to bottom; the done word as `StatusPill`");
     // other brands: out of scope (spec Addendum B), their cells as before
     expect(r['Other brands, small']).toBe('state, **station**: the step rows\' checks appear in turn, then the done word');
@@ -509,6 +513,8 @@ describe('Task 15: set-up opens on the input the copy names', () => {
     // also drops every per-movement section from a render that carries no movement)
     expect(rule.lastIndexOf('<!-- omit: planner, hybrid -->', s)).toBeGreaterThan(rule.lastIndexOf('<!-- /omit -->', s));
     expect(ruleExamples(rule.slice(s, rule.indexOf('<!-- /omit -->', s)))).toEqual([example]);
+    // fix round 1 (R3): no prose of its own — the recipe cell and the Movements row say it (one home per fact)
+    expect(rule.slice(s, rule.indexOf('```tsx', s)).trim()).toBe('### `set-up`');
     expect(example).toContain('<MomentLayout layout="floating" movement="set-up" transparent={transparent} context={() => null}');
     const card = example.slice(example.indexOf('<FocusCard'), example.indexOf('</FocusCard>'));
     expect(card).toMatch(/\{texts\.input \? <TextField value=\{/);
@@ -575,28 +581,46 @@ describe('Task 15: set-up opens on the input the copy names', () => {
 
   // The card grows by the field row (Task 14's rule: it hugs its content, nothing clips). Set-up's preset keeps no context,
   // so the clearance checks have nothing to clear; what can go wrong is the card's height in its band. The head row, the
-  // field, its two steps (the words' cap with an input) under the block's gap: whole in set-up's band on every canvas
-  // shape, with or without the badge and its pill inline or on its own line; with a result card too when the pill is
-  // inline. The one shape that is short: the board family (≥ 1.9 : 1) with the badge, a result card and a wrapped pill.
-  it('the set-up card with a typed input fits its band on every canvas shape', () => {
+  // field and its two steps (the words' cap with an input) under the block's gap fit set-up's band whole on every canvas
+  // shape, with or without the badge, the pill inline or on its own line. Fix round 1 (R1): a set-up with a typed input
+  // takes no result card (its done word is the pill), so no result card's hang takes from the band.
+  it('the set-up card with a typed input fits its band on every canvas shape (no result card)', () => {
     const gap = (el: unknown) => Number(((el as StyledEl).props.style as Record<string, unknown>).gap);
     const cardGap = gap(FocusCard({ ai: false, width: 300, height: 150 }));
     const block = Number(/<div style=\{\{ display: 'flex', flexDirection: 'column', gap: (\d+) \}\}>\n\s*\{texts\.input \?/.exec(example)?.[1]);
     expect([cardGap, block]).toEqual([12, 12]);
+    expect(example).not.toMatch(/\bresult=|ResultCard/);
     const M = INTERACTION_METRICS;
     const height = (steps: number, wrapped: boolean) => 2 * FOCUS_PADDING + HEAD_ROW_HEIGHT + (wrapped ? HEAD_PILL_LINE : 0)
       + cardGap + M.textField + block + steps * M.checkRow + (steps - 1) * M.checkGap;
     expect([height(2, false), height(2, true)]).toEqual([190, 222]);
-    for (const [w, h] of [[1280, 549], [1280, 720], [1024, 768], [1080, 1080], [720, 1280]] as const) {
+    for (const [w, h] of SHAPES) {
       const p = momentPlacement('floating', w, h, undefined, 'set-up');
       for (const badge of [false, true]) {
-        const band = (result: boolean) => { const b = momentFocusBand(p.arrangement, { badge, result }); return b.bottom - b.top; };
-        const name = `${w}x${h}${badge ? ' badge' : ''}`;
-        expect(height(2, true), name).toBeLessThanOrEqual(band(false));
-        expect(height(2, false), `${name} result`).toBeLessThanOrEqual(band(true));
-        if (p.family === 'board' && badge) expect([band(true), height(2, true) - band(true)], name).toEqual([199, 23]);
-        else expect(height(2, true), `${name} result`).toBeLessThanOrEqual(band(true) + FOCUS_PADDING);
+        const b = momentFocusBand(p.arrangement, { badge, result: false });
+        expect(height(2, true), `${w}x${h}${badge ? ' badge' : ''}`).toBeLessThanOrEqual(b.bottom - b.top);
       }
     }
+  });
+
+  // Fix round 1 (R2): the words cap the typed value at ~28 characters so the field shows it whole, never scrolled (a
+  // longer value keeps its tail and cuts its start). The narrowest set-up fields: IONOS large's slot on every canvas shape
+  // (a 4:3 or square canvas takes set-up's own, wider focus) and IONOS small's key-moment card (the rule's table). The
+  // field's text room: its width less its border (1 + 1), `--space-3` padding each side (16: the comfortable platform,
+  // the render's default) and the caret (2 + its 1 px margin); the value measured at 600, above TextField's 500.
+  it('the narrowest set-up field shows a 28-character value whole', () => {
+    const values = ['www.zahnarztpraxis-wagner.de', 'praxis-dr-mueller-hamburg.de'];
+    expect(values.map((v) => v.length)).toEqual([28, 28]);
+    const room = (card: number) => Math.min(card - 2 * FOCUS_PADDING, INTERACTION_CONTENT_W) - 2 - 2 * 16 - 3;
+    const whole = (card: number, name: string) => {
+      for (const v of values) expect(fits(textWidth(v, 13, 600), room(card)), `${name}: "${v}"`).toBe(true);
+    };
+    for (const [w, h] of SHAPES) whole(momentPlacement('floating', w, h, undefined, 'set-up').arrangement.focus!.w, `${w}x${h}`);
+    const small = /^\| `set-up` \| \d+% × \d+% \((\d+) × \d+\),/m.exec(readFileSync(join(WIREFRAME, 'ionos', 'small-format.md'), 'utf8'));
+    expect(small, 'the IONOS small key-moment row').not.toBeNull();
+    whole(Number(small![1]), 'IONOS small key moment');
+    // not vacuous: the pre-fix slot (0.46 of a 4:3 canvas's 448 px safe width, 206 px) cuts it; so does a 40-character value
+    expect(fits(textWidth(values[0]!, 13, 600), room(0.46 * 448))).toBe(false);
+    expect(fits(textWidth('www.zahnarztpraxis-dr-wagner-koeln.de/abc', 13, 600), room(momentPlacement('floating', 1280, 549, undefined, 'set-up').arrangement.focus!.w))).toBe(false);
   });
 });

@@ -91,7 +91,7 @@
  *       its frontmatter: the scope `small: false` + `styles: [plain, opaque-embed]` (the only keys this script's
  *       `ruleScope()` and an agent-svc older than the `requires`/`replaces` keys read, so it never fails open), then
  *       `requires: [templates]` and the `replaces:` list agent-svc and the moderator read (each listed file exists).
- *       It stays at or under 33,500 bytes (it is inlined for the planner and for codegen), carries no hex but the
+ *       It stays at or under 33,000 bytes (it is inlined for the planner and for codegen), carries no hex but the
  *       boards' canvas colour, and the IONOS large planner sentence verbatim on a line of its own (the moderator
  *       requires and parses it; illustration movements: the `movement:` / `words:` fields sit before `labels:`). Its examples are the two boards only (765:6226, 765:6210; never an e2e brief),
  *       "result card" there names only the ResultCard piece (`the result card "<title>" / "<subtitle>"`, which the
@@ -637,7 +637,8 @@ const IONOS_MOTION_RULE = join(WIREFRAME_RULES, 'ionos', 'small-format-motion.md
 // Task 12 (2026-12-14): small-format.md's pieces table names SubContentCard's `row` (14,290 B, the same bucket); its fix
 // round 1 makes an icon row always `row`, its glyph plain (14,426 B + 500, the same bucket).
 // Task 15 (2026-12-14, spec Addendum B item 2): small-format-motion.md's `set-up` beat types a named input first (8,634 B
-// + 500, the same bucket).
+// + 500, the same bucket); its fix round 1 widens small-format.md's set-up card to hold a 28-character value (14,426 B,
+// unchanged).
 const IONOS_BUDGETS = [[IONOS_RULE, 15000], [IONOS_MOTION_RULE, 9500]];
 for (const [file, max] of IONOS_BUDGETS) {
   if (!existsSync(file)) continue;
@@ -777,8 +778,9 @@ const IONOS_LARGE_FRONTMATTER =
 // the examples shorter by their own head rows; measured 31,077 bytes + 500, rounded up to the next 500).
 // 32,000 -> 33,500 (Task 15, spec Addendum B 2026-12-14 item 2: set-up opens on the input the copy names — a `set-up`
 // section whose example types the named input into a `TextField` before the `CheckRows` tick, in an `omit: planner,
-// hybrid` block; measured 32,676 bytes + 500, rounded up to the next 500).
-const IONOS_LARGE_MAX_BYTES = 33500;
+// hybrid` block; measured 32,676 bytes + 500, rounded up to the next 500). Its fix round 1 (the section's prose out: the
+// recipe cell and the Movements row say it): 32,464 bytes + 500 -> 33,000.
+const IONOS_LARGE_MAX_BYTES = 33000;
 /** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
 const IONOS_LARGE_CANVAS = '#0B2A63';
 // Illustration movements (2026-12-11, Task 7): the sentence names the movement and its words before the labels (the
@@ -862,7 +864,7 @@ const MOVEMENTS_FRONTMATTER = '---\nstyles: [plain]\nstage: false\n---';
 // recipes (~2.8k).
 // 12,000 -> 12,500 (Task 15, spec Addendum B 2026-12-14 item 2: set-up opens on the input the copy names — its Movements
 // row's start and words, its still, its IONOS small and large recipes; measured 11,802 chars + 500, rounded up to the next
-// 500).
+// 500). Its fix round 1 (the typed value ≤ ~28 characters; with an input no result card): 11,851 chars, the same bucket.
 const MOVEMENTS_MAX_CHARS = 12500;
 /** The twelve movement ids, final (user 2026-12-11), in this order. */
 const MOVEMENT_IDS = ['answer', 'find', 'write', 'set-up', 'spot', 'suggest', 'connect', 'gather', 'build', 'protect', 'grow', 'act'];

@@ -152,6 +152,9 @@ export type MomentPreset = {
   /** A tall canvas's own arrangement where the transposed one would not read (a stack that must stay a stack), or
    *  (Task 12 fix round 1) where the transposed context would reach under the focused card's badge. */
   tall?: { focus: Required<MomentRect>; context: Required<MomentRect> | null };
+  /** Task 15 fix round 1: a 4:3 or square canvas's own focus (the fourThree and square families, a 448 px safe width),
+   *  where the wide canvases' share leaves the card too narrow for what it holds (set-up: a 28-character typed value). */
+  square?: { focus: Required<MomentRect> };
 };
 /**
  * Illustration movements (final review I1a): each movement's default arrangement of the floating-elements layout, in
@@ -179,8 +182,12 @@ export const MOMENT_MOVEMENT_PLACE: Record<MomentMovement, MomentPreset | null> 
     focus: { x: 0.02, y: 0.04, w: 0.5, h: 0.92 }, context: { x: 0.62, y: 0.04, w: 0.38, h: 0.5 }, result: { x: 0.3, w: 0.46 },
     tall: { focus: { x: 0.04, y: 0.02, w: 0.92, h: 0.5 }, context: { x: 0, y: 0.74, w: 0.6, h: 0.24 } },
   },
-  // the checklist alone, centred
-  'set-up': { focus: { x: 0.27, y: 0.02, w: 0.46, h: 0.96 }, context: null, result: { x: 0.27, w: 0.46 } },
+  // the checklist alone, centred; Task 15 fix round 1 (R2): its field shows a 28-character typed value whole — 0.46 -> 0.5
+  // wide (1280x720's card 270 -> 293 px), and a 4:3 or square canvas's own 0.62 (206 -> 278 px)
+  'set-up': {
+    focus: { x: 0.25, y: 0.02, w: 0.5, h: 0.96 }, context: null, result: { x: 0.27, w: 0.46 },
+    square: { focus: { x: 0.19, y: 0.02, w: 0.62, h: 0.96 } },
+  },
   // the list large on the left, the lifted row's card over its right edge (tall, Task 12 fix round 1: the list on top
   // ends above the badge, three rows)
   spot: {
@@ -237,7 +244,8 @@ export function momentMovementPlace(movement: MomentMovement | undefined, kind: 
       context: preset.context && widen(transpose(preset.context), MOMENT_TALL_CONTEXT_WIDTH),
     };
   }
-  return { focus: preset.focus, context: preset.context, result: { x: preset.result.x, y: 0, w: preset.result.w } };
+  const focus = (family === 'fourThree' || family === 'square') && preset.square ? preset.square.focus : preset.focus;
+  return { focus, context: preset.context, result: { x: preset.result.x, y: 0, w: preset.result.w } };
 }
 /** `place` over `preset`, key by key (a key `place` leaves undefined keeps the preset's). */
 function mergePlace(preset: MomentPlace | undefined, place: MomentPlace | undefined): MomentPlace | undefined {
