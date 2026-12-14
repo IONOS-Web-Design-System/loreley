@@ -6,7 +6,7 @@ Claude Code plugin for the IONOS Universal Design System (UDS).
 
 ```
 .claude-plugin/plugin.json     — Plugin identity (name, description, author)
-.mcp.json                      — Playwright MCP configuration
+.mcp.json                      — Playwright and UDS docs MCP configuration
 commands/                      — Slash commands (/uds-setup, /uds-audit, etc.)
 internal/                      — Non-public items not loaded by the plugin
   commands/                    — Internal slash commands (e.g. iter-skill)
@@ -43,6 +43,7 @@ skills/
 ## MCP Configuration
 
 - **Playwright MCP**: Declared in `.mcp.json` — uses `npx @playwright/mcp@latest`
+- **UDS docs MCP** (`uds-docs`): Declared in `.mcp.json` — the public UDS Storybook's MCP server over HTTP, no sign-in
 - **Figma MCP**: Platform-managed by Claude Code — NOT declared in `.mcp.json`
 
 ## Local Testing
@@ -87,6 +88,17 @@ code span. Wired into CI (`.github/workflows/skills-guards.yml`) on every skills
 ```bash
 node scripts/check-codegen-omit.mjs [--verbose]   # 0 green, 1 violation, 2 cannot determine
 node scripts/check-codegen-omit.mjs --self-test   # every rule fails on its own fixture
+```
+
+`scripts/design-system-release.test.mjs` — the `uds-design-system` release scripts end to end (build, verify, version
+record, audit), fed a file listing the way Claude Code's Artifact tool prints it (checksum prefixes, the type's own
+files). It also checks that the IONOS and STRATO visual-language rule stays in `uds-style-guide/references/`, outside
+`rules/`: the moderator, agent-svc and image-svc read a skill's `SKILL.md` and `rules/` into their prompts, and that rule
+is for designs, prototypes and product UI only. Wired into CI
+(`.github/workflows/skills-guards.yml`); needs `zip` and `unzip`:
+
+```bash
+node --test scripts/design-system-release.test.mjs
 ```
 
 ## Release Workflow
