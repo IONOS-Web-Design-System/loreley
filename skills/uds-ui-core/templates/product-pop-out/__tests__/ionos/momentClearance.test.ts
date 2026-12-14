@@ -8,6 +8,9 @@ import {
   MOMENT_GLOW_MARGIN, MOMENT_MOVEMENTS, MOMENT_MOVEMENT_PLACE, momentPlacement, type MomentMovement, type Rect,
 } from '../../ionos/momentGeometry';
 import { CONTEXT_CUE_BOX, CONTEXT_TWO_LINE_HEIGHT } from '../../ionos/SubContentCard';
+import { HEAD_PILL_LINE } from '../../ionos/HeadRow';
+import { resultCardHeight } from '../../ionos/ResultCard';
+import { momentFocusBand } from '../../ionos/MomentLayout';
 
 const SHAPES = [[1280, 549], [1280, 720], [1024, 768], [1080, 1080], [720, 1280]] as const;
 const PRESETS = MOMENT_MOVEMENTS.filter((m) => MOMENT_MOVEMENT_PLACE[m] !== null);
@@ -57,5 +60,37 @@ describe.each(SHAPES)('every movement preset on %ix%i', (w, h) => {
     const { f, c } = placed(mv, w, h);
     if (!c) return;
     expect(hits({ ...c, h: Math.max(c.h, CONTEXT_TWO_LINE_HEIGHT) }, badgeSweep(f))).toBe(false);
+  });
+  // Task 14 fix round 1 (F5): a head row whose pill takes its own line makes the focused card HEAD_PILL_LINE taller; the
+  // card grows evenly about its slot's centre, so its top (and badge) can sit half of that higher, and its glow reaches
+  // that much further. The context card (one row: at most CONTEXT_TWO_LINE_HEIGHT, at its slot's top) clears both.
+  // (act's board: the badge only, as above — its tall board's cue sits 14 px from the card by design, Task 12)
+  it.each([...PRESETS, 'act' as const])('%s: a focused card taller by a wrapped pill keeps the badge and its glow off the (two-line) context card', (mv) => {
+    const { f, c } = placed(mv, w, h);
+    if (!c) return;
+    const ctx = { ...c, h: CONTEXT_TWO_LINE_HEIGHT };
+    const up = HEAD_PILL_LINE / 2;
+    const sweep = grown({ x: f.x + f.w - BADGE / 2, y: f.y - up - BADGE / 2, w: BADGE, h: f.h / 2 + up + BADGE }, M);
+    expect(hits(ctx, sweep), 'the context card under the raised badge').toBe(false);
+    if (mv === 'act') return;
+    expect(hits(cueOf(c), grown({ ...f, y: f.y - up, h: f.h + HEAD_PILL_LINE }, M)), 'the cue under the taller card\'s glow').toBe(false);
+  });
+  // ... and a result card with a two-line title and subtitle (the tallest, resultCardHeight 96) hanging off the card's
+  // real bottom — from the smallest card's (its padding, the head row, the gap and a 24 px block, centred on its slot) to
+  // a card its slot's height plus the pill line's (centred: 16 px past the slot) — never reaches the context card (one
+  // row, at its slot's top)
+  it.each(PRESETS)('%s: the tallest result card never reaches the (two-line) context card', (mv) => {
+    const p = momentPlacement('floating', w, h, undefined, mv);
+    const a = p.arrangement; const f = a.focus!; const c = p.context; const r = a.result;
+    if (!c || !r) return;
+    const rh = resultCardHeight({ title: 'Routineaufkommen eigenständig', subtitle: 'Ihr Team konzentriert sich auf die Patientinnen und Patienten vor Ort', maxWidth: r.w });
+    const band = momentFocusBand({ ...a, result: { ...r, h: rh } }, { badge: true, result: true });
+    const overlap = Math.max(r.y - (f.y + f.h), -20);
+    const SMALLEST = 2 * 20 + 36 + 12 + 24;
+    const top = f.y + f.h / 2 + SMALLEST / 2 + overlap;
+    const bottom = Math.min(band.bottom, f.y + f.h + HEAD_PILL_LINE / 2) + overlap + rh;
+    const sweep = { x: r.x, y: top, w: r.w, h: bottom - top };
+    expect(rh).toBe(96);
+    expect(hits({ ...c, h: CONTEXT_TWO_LINE_HEIGHT }, sweep)).toBe(false);
   });
 });

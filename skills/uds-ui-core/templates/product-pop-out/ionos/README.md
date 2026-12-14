@@ -137,7 +137,10 @@ dots row's: over the last 1/30 s before the Hold the delivered SVG shrank the gr
 `ResultCard` (white, 1 px #D7D7D7 inside, radius 8, elevation/md, 24 px green check; single 46 / duo 54 high) keep their
 titles on one line with an ellipsis, cap-trimmed like `IllustrationButton`; Figma's Bold result title is SemiBold 600.
 Task 14 (spec Addendum B 2026-12-14, the user's item 4): the result card's subtitle wraps to at most two lines, German-
-hyphenated (`hyphenate.ts`), the card hugging up to `maxWidth`; with one line the duo stays 54 high. The pill and the
+hyphenated (`hyphenate.ts`), the card hugging up to `maxWidth`; with one line the duo stays 54 high. Its fix round 1 (F4):
+a title wider than the text column (the `textFit.ts` estimate) wraps to two hyphenated 19 px lines too (not cap-trimmed);
+`resultCardHeight` gives the card's height (46 / 54, up to 96), and `MomentLayout` reserves that height below the focused
+card (`resultNodeHeight` reads the `result` callback's element), so a taller card stays inside the board. The pill and the
 result card do not animate: they enter through a wrapping `div` (the head row's pill through `HeadRow`'s `shown`).
 agent-svc's SVG tier draws a `text-overflow: ellipsis` cut as Chromium shows it (Task 14; before, it cut mid-glyph).
 `HeadRow` (Task 14, the user's item 1: a pill cut the focused card's title to "Praxis Dr. med. Kell") draws the focused
@@ -146,7 +149,9 @@ the initials, given or the title's), the title (15 px 600 ink) over one line (11
 the row's end, fading in with `shown` (opacity, a 6 px rise, its room kept). When the title or the line and the pill do
 not fit side by side in the enclosing `FocusCard` (its inner width reaches it through `FocusInner`), the pill takes its
 own line under the words (8 px below the 36 px row, indented past the disc: `HEAD_PILL_LINE` = 32 px more); outside a
-card the pill stays inline and the row's `flex-wrap` keeps the title whole anyway. The decision is `textFit.ts`'s Overpass
+card the pill stays inline and the row's `flex-wrap` keeps the title whole anyway. `end` (a dropdown's `MoreButton`) sits
+outside the wrapping part, in a row that never wraps, centred on the 36 px head row at its right edge; its width
+(`INTERACTION_METRICS.more`) comes out of the title's room (fix round 1, review I2: it had dropped under the disc). The decision is `textFit.ts`'s Overpass
 estimate (the workspace fonts' advances, kerning left out, a 4 % + 2 px slack for rounded advances; pinned against
 Chromium's own widths in `textFit.test.ts`), so `MomentLayout` reads the same answer (`headRowShift`, from the element
 the `focus` callback returns) and moves every cursor point and the rest below the head row, and `focusOverlay`, down with

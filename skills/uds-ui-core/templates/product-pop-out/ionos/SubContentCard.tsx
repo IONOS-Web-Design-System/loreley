@@ -3,7 +3,7 @@ import { svgData as circleCheckmark } from '@ionos-web-design-system/icon/system
 import { FlatIcon } from '../promptWindow.icons';
 import { copyLang, hyphenate } from './hyphenate';
 import { ENTRANCE, SkeletonBar } from './parts';
-import { fits, textWidth } from './textFit';
+import { fits, textWidth, wordsFit } from './textFit';
 import {
   FONT_FAMILY, INK, RADIUS_CARD, SUB_DARK, SUCCESS_INK, SURFACE_BASE, SURFACE_SUBTLE, TEXT_INVERT, TEXT_MUTED, TEXT_SUBTLE,
 } from './tokens';
@@ -64,7 +64,8 @@ const twoLines = {
  * disc carries the cue ring (only inside its window) and, once settling, the check badge on its lower-right edge;
  * nothing else moves. A plain function (not a component), so the card's element tree shows the row.
  * Task 14 (controller addition to spec Addendum B 2026-12-14: write's 170 px card showed "Terminan…"): the title is
- * whole. One wider than its column (the Overpass estimate, `textFit.ts`) takes two lines, hyphenated, and the disc sits at
+ * whole. One wider than its column (the Overpass estimate, `textFit.ts`) takes two lines (hyphenated only when a word is
+ * wider than the column), and the disc sits at
  * the row's top (where `CONTEXT_CUE_BOX` has it); one that fits keeps the one line above, the ellipsis only a backstop.
  */
 function contextRow(tone: 'dark' | 'light', { icon, title, meta }: ContextRow, motion: RowMotion | undefined, width: number) {
@@ -100,7 +101,7 @@ function contextRow(tone: 'dark' | 'light', { icon, title, meta }: ContextRow, m
       <div style={{ display: 'flex', flexDirection: 'column', gap: WORDS_GAP, flex: 1, minWidth: 0 }}>
         {title && wraps ? (
           <div lang={language} style={{ color: c.title, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: `${TITLE_LINE}px`, ...twoLines }}>
-            {hyphenate(title, language)}
+            {wordsFit(title, 15, 600, width - 2 * PAD - DISC - ROW_GAP) ? title : hyphenate(title, language)}
           </div>
         ) : title ? (
           <div style={{ color: c.title, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: `${TITLE_LINE}px`, ...line }}>{title}</div>

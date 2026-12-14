@@ -1,6 +1,8 @@
-import { isValidElement, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { findElement } from './elementTree';
 import { FlatIcon } from '../promptWindow.icons';
 import { FocusCard, FOCUS_PADDING } from './FocusCard';
+import { INTERACTION_METRICS } from './interactions';
 import { StatusPill } from './StatusPill';
 import { fits, textWidth } from './textFit';
 import { FONT_FAMILY, INK, SURFACE_SUBTLE, TEXT_SUBTLE } from './tokens';
@@ -16,6 +18,9 @@ import { useFocusInner } from './windowInset';
  * (`textFit.ts`) against the enclosing `FocusCard`'s inner width (`FocusInner`), so MomentLayout reads the same answer
  * (`headRowShift`) and moves the cursor and the overlay with the block. Outside a card (no width) the pill stays inline;
  * the row's CSS `flex-wrap` still moves it down rather than cut the name.
+ * Fix round 1 (review I2): `end` (a dropdown's MoreButton) is outside the wrapping part: a row that never wraps holds the
+ * words-and-pill part and `end`, so `end` stays at the row's end, centred on the 36 px head row, whatever the title; its
+ * width comes out of the title's room (the name ellipsises first, the pill moves to its own line first).
  */
 export type HeadPill = {
   /** the copy's status word, verbatim */
@@ -48,6 +53,8 @@ const GLYPH = 20;
 const PILL_GAP = 8;
 const PILL_HEIGHT = 24;
 export const HEAD_PILL_LINE = PILL_GAP + PILL_HEIGHT;
+/** `end`'s room: a dropdown's MoreButton (INTERACTION_METRICS.more) and the gap before it. */
+const END_W = INTERACTION_METRICS.more.w;
 /** StatusPill size s (its padding, glyph, gap and label type, its max width). */
 const PILL = { padL: 8, padR: 10, icon: 14, gap: 4, font: 12, maxW: 200 } as const;
 const RISE = 6;
@@ -57,12 +64,12 @@ const line1 = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsi
 export const headPillWidth = (label: string): number =>
   Math.min(PILL.maxW, PILL.padL + PILL.icon + PILL.gap + textWidth(label, PILL.font, 600) + PILL.padR);
 
-/** Whether the pill takes its own line in a head row `inner` px wide: the name or its line would not fit beside it.
- *  No pill, or no known width: never. */
-export function headRowWraps({ title, line, pill }: Pick<HeadRowProps, 'title' | 'line' | 'pill'>, inner: number | undefined): boolean {
-  if (!pill || inner === undefined) return false;
+/** Whether the pill takes its own line in a head row `inner` px wide: the name or its line would not fit beside it (and
+ *  beside `end`, when there is one). No pill (or an empty label), or no known width: never. */
+export function headRowWraps({ title, line, pill, end }: Pick<HeadRowProps, 'title' | 'line' | 'pill' | 'end'>, inner: number | undefined): boolean {
+  if (!pill?.label || inner === undefined) return false;
   const words = Math.max(textWidth(title, 15, 600), line ? textWidth(line, 11, 400) : 0);
-  return !fits(words, inner - DISC - GAP - GAP - headPillWidth(pill.label));
+  return !fits(words, inner - DISC - GAP - GAP - headPillWidth(pill.label) - (end ? GAP + END_W : 0));
 }
 
 /** The name's initials: its first two words' first letters, upper case. */
@@ -80,31 +87,34 @@ function pillOf({ label, shown = 1, tone = 'success', icon }: HeadPill) {
 
 /** The head row for a card `inner` px wide (`undefined`: unknown), as a plain function so a test reads its tree. */
 export function headRow({ title, line, icon, initials, pill, end }: HeadRowProps, inner: number | undefined): ReactElement {
-  const wraps = headRowWraps({ title, line, pill }, inner);
-  const badge = pill ? pillOf(pill) : null;
+  const wraps = headRowWraps({ title, line, pill, end }, inner);
+  const badge = pill?.label ? pillOf(pill) : null;
   return (
     <div data-head-row style={{ display: 'flex', flexDirection: 'column', gap: PILL_GAP, minWidth: 0 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: GAP, rowGap: PILL_GAP, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: GAP, flex: '1 1 auto', minWidth: 0, maxWidth: '100%' }}>
-          <div style={{
-            width: DISC, height: DISC, borderRadius: 999, backgroundColor: SURFACE_SUBTLE, flexShrink: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            {icon ? <FlatIcon svg={icon} size={GLYPH} colour={INK} /> : (
-              <div style={{ color: INK, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 14, lineHeight: '18px' }}>
-                {initials ?? initialsOf(title)}
-              </div>
-            )}
+      {/* never wraps: the words (and an inline pill) take what `end` leaves */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: GAP, minWidth: 0 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: GAP, rowGap: PILL_GAP, flex: '1 1 auto', minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: GAP, flex: '1 1 auto', minWidth: 0, maxWidth: '100%' }}>
+            <div style={{
+              width: DISC, height: DISC, borderRadius: 999, backgroundColor: SURFACE_SUBTLE, flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              {icon ? <FlatIcon svg={icon} size={GLYPH} colour={INK} /> : (
+                <div style={{ color: INK, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 14, lineHeight: '18px' }}>
+                  {initials ?? initialsOf(title)}
+                </div>
+              )}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 auto', minWidth: 0 }}>
+              <div style={{ color: INK, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: '19px', ...line1 }}>{title}</div>
+              {line ? (
+                <div style={{ color: TEXT_SUBTLE, fontFamily: FONT_FAMILY, fontWeight: 400, fontSize: 11, lineHeight: '15px', ...line1 }}>{line}</div>
+              ) : null}
+            </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 auto', minWidth: 0 }}>
-            <div style={{ color: INK, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: '19px', ...line1 }}>{title}</div>
-            {line ? (
-              <div style={{ color: TEXT_SUBTLE, fontFamily: FONT_FAMILY, fontWeight: 400, fontSize: 11, lineHeight: '15px', ...line1 }}>{line}</div>
-            ) : null}
-          </div>
+          {wraps ? null : badge}
         </div>
-        {wraps ? null : badge}
-        {end ? <div style={{ display: 'flex', flexShrink: 0 }}>{end}</div> : null}
+        {end ? <div data-head-end style={{ display: 'flex', alignItems: 'center', height: HEAD_ROW_HEIGHT, flexShrink: 0 }}>{end}</div> : null}
       </div>
       {wraps ? <div data-head-pill style={{ display: 'flex', paddingLeft: DISC + GAP }}>{badge}</div> : null}
     </div>
@@ -116,26 +126,6 @@ export function HeadRow({ title, line, icon, initials, pill, end }: HeadRowProps
   return headRow({ title, line, icon, initials, pill, end }, useFocusInner());
 }
 
-/** The children of an element, flattened (fragments and arrays included). */
-const childrenOf = (node: ReactNode): ReactNode[] => {
-  if (Array.isArray(node)) return node.flatMap(childrenOf);
-  if (!isValidElement(node)) return [];
-  const c = (node.props as { children?: ReactNode }).children;
-  return c === undefined ? [] : Array.isArray(c) ? c.flat() : [c];
-};
-/** The first element of `type` under `node` (depth first, `node` included), and the FocusCard it sits in. */
-function find(node: ReactNode, card: ReactElement | undefined): { head: ReactElement; card: ReactElement | undefined } | undefined {
-  if (Array.isArray(node)) {
-    for (const k of node) { const r = find(k, card); if (r) return r; }
-    return undefined;
-  }
-  if (!isValidElement(node)) return undefined;
-  if (node.type === HeadRow) return { head: node, card };
-  const inCard = node.type === FocusCard ? node : card;
-  for (const k of childrenOf(node)) { const r = find(k, inCard); if (r) return r; }
-  return undefined;
-}
-
 /**
  * How far the focused card's content below its head row moves down (board px): `HEAD_PILL_LINE` when the card's `HeadRow`
  * puts its pill on its own line, else 0. `focus` is what MomentLayout's `focus` callback returned (the card unexpanded:
@@ -143,10 +133,10 @@ function find(node: ReactNode, card: ReactElement | undefined): { head: ReactEle
  * `width` prop's, else the slot's.
  */
 export function headRowShift(focus: ReactNode, slotWidth: number): number {
-  const hit = find(focus, undefined);
+  const hit = findElement(focus, HeadRow, FocusCard);
   if (!hit) return 0;
-  const width = (hit.card?.props as { width?: number } | undefined)?.width ?? slotWidth;
-  return headRowWraps(hit.head.props as HeadRowProps, width - 2 * FOCUS_PADDING) ? HEAD_PILL_LINE : 0;
+  const width = (hit.in?.props as { width?: number } | undefined)?.width ?? slotWidth;
+  return headRowWraps(hit.el.props as HeadRowProps, width - 2 * FOCUS_PADDING) ? HEAD_PILL_LINE : 0;
 }
 
 /** Card px below which a cursor point or the rest sits in the block (the head row's bottom). */

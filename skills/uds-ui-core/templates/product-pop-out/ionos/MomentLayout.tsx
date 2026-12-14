@@ -17,6 +17,7 @@ import type { CursorPoint, CursorRest } from './momentCursorMotion';
 import { MOMENT_SAFE_MARGIN, momentPlacement, type MomentArrangement, type MomentKind, type MomentMovement, type MomentPlace, type Rect } from './momentGeometry';
 import { FOCUS_PADDING } from './FocusCard';
 import { HEAD_ROW_BOTTOM, headRowShift } from './HeadRow';
+import { resultNodeHeight } from './ResultCard';
 import { ENTRANCE } from './parts';
 import { FocusLimit, MOMENT_WINDOW_INSET, MomentNeutral, MomentRowMotion, WindowInset, type RowMotion } from './windowInset';
 
@@ -256,10 +257,14 @@ export function MomentLayout({
   const e = momentEntrance(layout, frame, durationInFrames, still);
   const exit = momentLoopExit(frame, durationInFrames, loop, still);
   const isPrompt = layout === 'prompt';
+  // Task 14 fix round 1 (F4): a ResultCard whose title or subtitle takes two lines is taller than the slot's 54; the band
+  // reserves its real height below the focused card (the same estimate the card wraps by), so it stays inside the board.
+  const resultNode = !isPrompt && focus && a.result && result ? result(box(a.result)) : null;
+  const resultH = Math.max(a.result?.h ?? 0, resultNodeHeight(resultNode) ?? 0);
   const withResult = !!(a.result && result);
   const withBadge = !!(a.badge && marker === 'badge' && badgeSrc);
   const f = !isPrompt && focus ? a.focus : undefined;
-  const band = f ? momentFocusBand(a, { badge: withBadge, result: withResult }) : undefined;
+  const band = f ? momentFocusBand(a.result && resultH > a.result.h ? { ...a, result: { ...a.result, h: resultH } } : a, { badge: withBadge, result: withResult }) : undefined;
   // A slot reaching past the band (a movement's arrangement or `place`; a table slot never does): its part inside it.
   const s = f && band && (f.y < band.top || f.y + f.h > band.bottom)
     ? { y: Math.max(f.y, band.top), h: Math.max(0, Math.min(f.y + f.h, band.bottom) - Math.max(f.y, band.top)) }
@@ -311,11 +316,11 @@ export function MomentLayout({
               {/* The result card overlaps the card's real lower edge (the arrangement's horizontal offset; its overlap capped
                   at the card's padding, so it never covers content) and the badge sits on its real top-right corner:
                   neither without the card. */}
-              {withResult && a.result && result ? (
+              {withResult && a.result ? (
                 <div style={attached({
-                  left: a.result.x - f.x, bottom: -(a.result.h + resultOverlap(f, a.result)),
-                  width: a.result.w, height: a.result.h,
-                }, e.result, 3)}>{result(box(a.result))}</div>
+                  left: a.result.x - f.x, bottom: -(resultH + resultOverlap(f, a.result)),
+                  width: a.result.w, height: resultH,
+                }, e.result, 3)}>{resultNode}</div>
               ) : null}
               {withBadge && a.badge ? (
                 <div style={attached({

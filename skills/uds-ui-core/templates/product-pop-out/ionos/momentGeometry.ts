@@ -172,10 +172,12 @@ export const MOMENT_MOVEMENT_PLACE: Record<MomentMovement, MomentPreset | null> 
   // the draft card large on the left, what it answers top right; Task 12 fix round 1 (e2e mv-p14b-ionos-b0eb13e3: the
   // badge and the AI glow over the context's cue): the card 0.58 -> 0.5 wide and the context from 0.6 to 0.62 (to the
   // safe area's edge, its width kept), so the badge and its glow margin end before the context card; tall: the stack the
-  // transposition gave before (the context 0.36 high, its cue clear of the card's glow)
+  // transposition gave before (the context 0.36 high, its cue clear of the card's glow); Task 14 fix round 1 (F5): the tall
+  // context lower (0.62 -> 0.74, 0.24 high: the one-row card's 99 px fit), so a result card hanging off a card taller by a
+  // wrapped pill line never reaches it
   write: {
     focus: { x: 0.02, y: 0.04, w: 0.5, h: 0.92 }, context: { x: 0.62, y: 0.04, w: 0.38, h: 0.5 }, result: { x: 0.3, w: 0.46 },
-    tall: { focus: { x: 0.04, y: 0.02, w: 0.92, h: 0.5 }, context: { x: 0, y: 0.62, w: 0.6, h: 0.36 } },
+    tall: { focus: { x: 0.04, y: 0.02, w: 0.92, h: 0.5 }, context: { x: 0, y: 0.74, w: 0.6, h: 0.24 } },
   },
   // the checklist alone, centred
   'set-up': { focus: { x: 0.27, y: 0.02, w: 0.46, h: 0.96 }, context: null, result: { x: 0.27, w: 0.46 } },
@@ -196,15 +198,17 @@ export const MOMENT_MOVEMENT_PLACE: Record<MomentMovement, MomentPreset | null> 
   // the overview card on the right, no context: the items converge into it from the left (the composition's pieces)
   gather: { focus: { x: 0.5, y: 0.06, w: 0.46, h: 0.88 }, context: null, result: { x: 0.5, w: 0.46 } },
   // the request or choice on top, the result wide below it (Task 12 fix round 1: the card from 0.26 to 0.38, so the
-  // context's cue clears its glow)
+  // context's cue clears its glow; Task 14 fix round 1 (F5): to 0.42, so it still does when a wrapped pill makes the card
+  // taller)
   build: {
-    focus: { x: 0.14, y: 0.38, w: 0.72, h: 0.62 }, context: { x: 0.3, y: 0, w: 0.4, h: 0.3 }, result: { x: 0.18, w: 0.46 },
+    focus: { x: 0.14, y: 0.42, w: 0.72, h: 0.58 }, context: { x: 0.3, y: 0, w: 0.4, h: 0.3 }, result: { x: 0.18, w: 0.46 },
     tall: { focus: { x: 0.05, y: 0.36, w: 0.9, h: 0.5 }, context: { x: 0.2, y: 0.1, w: 0.6, h: 0.22 } },
   },
   // the change's card over the dim card behind it, centred; Task 12 fix round 1: the dim card shifts left and ends
-  // before the card's top-right corner, so the badge and its glow margin never sit on it
+  // before the card's top-right corner, so the badge and its glow margin never sit on it; Task 14 fix round 1 (F5): 0.06 ->
+  // 0.04, so its cue clears the glow of a card a wrapped pill makes taller
   protect: {
-    focus: { x: 0.25, y: 0.3, w: 0.5, h: 0.7 }, context: { x: 0.06, y: 0, w: 0.58, h: 0.5 }, result: { x: 0.25, w: 0.46 },
+    focus: { x: 0.25, y: 0.3, w: 0.5, h: 0.7 }, context: { x: 0.04, y: 0, w: 0.58, h: 0.5 }, result: { x: 0.25, w: 0.46 },
     tall: { focus: { x: 0.1, y: 0.34, w: 0.8, h: 0.5 }, context: { x: 0.04, y: 0.1, w: 0.7, h: 0.3 } },
   },
   // the figure card left, no context; a result hangs off it to the right

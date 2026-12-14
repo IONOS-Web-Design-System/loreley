@@ -27,6 +27,7 @@ import { FocusCard, FOCUS_PADDING } from '../../ionos/FocusCard';
 import { MomentLayout } from '../../ionos/MomentLayout';
 import { MomentCursor } from '../../ionos/MomentCursor';
 import { StatusPill } from '../../ionos/StatusPill';
+import { ResultCard, resultCardHeight } from '../../ionos/ResultCard';
 import { FlatIcon } from '../../promptWindow.icons';
 import { fits, textWidth } from '../../ionos/textFit';
 import { FONT_FAMILY, INK, SURFACE_SUBTLE, TEXT_SUBTLE } from '../../ionos/tokens';
@@ -82,6 +83,17 @@ describe('the head row: a pill never squeezes the title', () => {
     expect(headRowWraps({ title: 'Kontakt', line: 'praxis-dr-schmidt-und-partner.de', pill: { label: 'Erreichbar' } }, INNER)).toBe(true);
     // a wide card keeps the long title and its pill side by side
     expect(headRowWraps({ title: LONG, pill: { label: 'Erreichbar' } }, 520 - 2 * FOCUS_PADDING)).toBe(false);
+  });
+
+  // fix round 1 (review I2): `end` (a MoreButton, 24 px) comes out of the title's room; an empty label is no pill
+  it('`end` takes its room from the title: a title that fits beside the pill alone wraps it once `end` is there too', () => {
+    const more = createElement('i', { id: 'more' });
+    // a title that just fits beside the "Aktiv" pill in the 260 px card
+    const title = 'Rufweiterleitung';
+    expect(headRowWraps({ title, pill: { label: 'Aktiv' } }, INNER)).toBe(false);
+    expect(headRowWraps({ title, pill: { label: 'Aktiv' }, end: more }, INNER)).toBe(true);
+    expect(headRowWraps({ title: LONG, pill: { label: '' } }, INNER)).toBe(false);
+    expect(ofType(headRow({ title: LONG, pill: { label: '' } }, INNER), StatusPill)).toHaveLength(0);
   });
 
   it('the look of §3: a 36 px surface/subtle disc with a 20 px ink glyph, the name 15/600 ink over one 11/400 subtle line, each one line', () => {
@@ -180,5 +192,29 @@ describe('headRowShift: a pill on its own line moves the block, and MomentLayout
     expect(inline.points).toBe(points);
     expect(inline.rest).toEqual({ x: 200, y: 100 });
     expect(inline.top).toBe(0);
+  });
+});
+
+// Task 14 fix round 1 (F4): a result card with a two-line title and subtitle is 96 px, not the slot's 54; MomentLayout
+// reserves its real height below the focused card (the band shrinks by the difference), so the card stays in the board.
+describe('MomentLayout reserves a taller ResultCard below the focused card', () => {
+  const run = (title: string, subtitle: string) => {
+    const root = MomentLayout({
+      layout: 'floating', context: () => null, marker: 'none',
+      focus: (b) => createElement(FocusCard, { ai: false, width: b.w, height: b.h }),
+      result: (b) => createElement(ResultCard, { title, subtitle, maxWidth: b.w }),
+    }) as StyledEl;
+    const wrap = walk(root).find((n) => kids(n).some((k) => k.type === ResultCard))!;
+    const area = walk(root).find((n) => style(n).zIndex === 2 && style(n).flexDirection === 'column')!;
+    return { h: style(wrap).height as number, bottom: style(wrap).bottom as number, band: style(area).height as number };
+  };
+  it('the sheet\'s card keeps the slot\'s 54; the two-line card is reserved at its height', () => {
+    const short = run('Abmahnsicher', 'Rechtstexte aktuell');
+    const long = run('Routineaufkommen eigenständig', 'Ihr Team konzentriert sich auf die Patientinnen und Patienten vor Ort');
+    expect(short.h).toBe(54);
+    expect(long.h).toBe(resultCardHeight({ title: 'Routineaufkommen eigenständig', subtitle: 'Ihr Team konzentriert sich auf die Patientinnen und Patienten vor Ort', maxWidth: 272 }));
+    expect(long.h).toBeGreaterThan(54);
+    expect(long.bottom - short.bottom).toBe(-(long.h - 54));
+    expect(short.band - long.band).toBeCloseTo(long.h - 54, 6);
   });
 });

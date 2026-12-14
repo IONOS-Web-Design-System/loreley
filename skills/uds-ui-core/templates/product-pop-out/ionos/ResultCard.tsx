@@ -1,6 +1,9 @@
 import { svgData as circleCheckmark } from '@ionos-web-design-system/icon/system/filled-circle-checkmark';
 import { FlatIcon } from '../promptWindow.icons';
+import type { ReactNode } from 'react';
+import { findElement } from './elementTree';
 import { copyLang, hyphenate } from './hyphenate';
+import { fits, lineCount, textWidth, wordsFit } from './textFit';
 import {
   BORDER_BASE, FONT_FAMILY, INK, IONOS_MD_SHADOW, RADIUS_RESULT, SUCCESS_INK, SURFACE_BASE, TEXT_SUBTLE,
 } from './tokens';
@@ -21,17 +24,48 @@ import {
  * keeps it to a few words, so it needs no ellipsis. Its clip keeps 0.4em above the first line for umlauts and 1 px below
  * the second for descenders (the 15 px line is a pixel under Chromium's 16), never a third line's tops. The text column
  * does not clip (it would cut that room); it only shrinks.
+ * Fix round 1 (F4: "Routineaufkommen eigenstän…"): the title is whole too. One wider than the card's text column at
+ * `maxWidth` (the `textFit.ts` estimate) wraps to at most two lines (19 px each, not cap-trimmed), between its words, and
+ * hyphenated only when a word is wider than the column (no "eigenstän-/dig"); one that fits
+ * keeps the one cap-trimmed line above, its ellipsis only a backstop. `resultCardHeight` is the card's height from the
+ * same estimate, which MomentLayout reserves below the focused card so a taller card stays inside the board.
  */
 const CLIP_ROOM = '0.4em';
 const PAD = { single: '10px 16px 10px 12px', duo: '12px 16px 12px 12px' } as const;
 const line = { whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } as const;
-/** The subtitle's most lines. */
+/** The subtitle's most lines; the title's, when it wraps. */
 const SUBTITLE_LINES = 2;
+const TITLE_LINES = 2;
+const TITLE_LINE = 19;
+const SUBTITLE_LINE = 15;
+/** The card's width less its text column: the border (2), the padding (12 + 16), the icon (24) and the gap (10). */
+const CHROME_W = 2 + 12 + 16 + 24 + 10;
+const DEFAULT_MAX = 280;
+/** Whether the title wraps (two lines) in a card at most `maxWidth` wide. */
+export const resultTitleWraps = (title: string, maxWidth = DEFAULT_MAX): boolean => !fits(textWidth(title, 15, 600), maxWidth - CHROME_W);
+/** The card's height (board px) for these words at most `maxWidth` wide: the sheet's 46 / 54, more with a two-line title
+ *  or subtitle. */
+export function resultCardHeight({ title, subtitle, maxWidth = DEFAULT_MAX }: { title: string; subtitle?: string; maxWidth?: number }): number {
+  const wraps = resultTitleWraps(title, maxWidth);
+  if (subtitle === undefined) return wraps ? 2 + 10 + 10 + TITLE_LINES * TITLE_LINE : 46;
+  const sub = Math.min(SUBTITLE_LINES, lineCount(hyphenate(subtitle, copyLang()), 12, 400, maxWidth - CHROME_W));
+  return 2 + 12 + 12 + (wraps ? TITLE_LINES * TITLE_LINE : 11) + 2 + sub * SUBTITLE_LINE;
+}
 
-export function ResultCard({ title, subtitle, icon = circleCheckmark, maxWidth = 280, lang }: {
+/** The height of the `ResultCard` in what MomentLayout's `result` callback returned, or undefined when there is none to
+ *  read. */
+export function resultNodeHeight(node: ReactNode): number | undefined {
+  const hit = findElement(node, ResultCard);
+  if (!hit) return undefined;
+  const p = hit.el.props as { title?: string; subtitle?: string; maxWidth?: number };
+  return resultCardHeight({ title: p.title ?? '', ...(p.subtitle !== undefined ? { subtitle: p.subtitle } : {}), maxWidth: p.maxWidth ?? DEFAULT_MAX });
+}
+
+export function ResultCard({ title, subtitle, icon = circleCheckmark, maxWidth = DEFAULT_MAX, lang }: {
   title: string; subtitle?: string; icon?: string; maxWidth?: number; lang?: string;
 }) {
   const language = copyLang(lang);
+  const wraps = resultTitleWraps(title, maxWidth);
   return (
     <div style={{
       width: 'fit-content', maxWidth, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10,
@@ -40,14 +74,22 @@ export function ResultCard({ title, subtitle, icon = circleCheckmark, maxWidth =
     }}>
       <FlatIcon svg={icon} size={24} colour={SUCCESS_INK} />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minWidth: 0 }}>
-        <div style={{
-          color: INK, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15,
-          lineHeight: 1.25, textBoxTrim: 'trim-both', textBoxEdge: 'cap alphabetic',
-          paddingBlock: CLIP_ROOM, marginBlock: `-${CLIP_ROOM}`, maxWidth: '100%', ...line,
-        }}>{title}</div>
+        {wraps ? (
+          <div lang={language} style={{
+            color: INK, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15, lineHeight: `${TITLE_LINE}px`, maxWidth: '100%',
+            minWidth: 0, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: TITLE_LINES,
+            overflow: 'hidden', hyphens: 'manual', overflowWrap: 'anywhere',
+          }}>{wordsFit(title, 15, 600, maxWidth - CHROME_W) ? title : hyphenate(title, language)}</div>
+        ) : (
+          <div style={{
+            color: INK, fontFamily: FONT_FAMILY, fontWeight: 600, fontSize: 15,
+            lineHeight: 1.25, textBoxTrim: 'trim-both', textBoxEdge: 'cap alphabetic',
+            paddingBlock: CLIP_ROOM, marginBlock: `-${CLIP_ROOM}`, maxWidth: '100%', ...line,
+          }}>{title}</div>
+        )}
         {subtitle === undefined ? null : (
           <div lang={language} style={{
-            color: TEXT_SUBTLE, fontFamily: FONT_FAMILY, fontWeight: 400, fontSize: 12, lineHeight: '15px',
+            color: TEXT_SUBTLE, fontFamily: FONT_FAMILY, fontWeight: 400, fontSize: 12, lineHeight: `${SUBTITLE_LINE}px`,
             paddingTop: CLIP_ROOM, marginTop: `-${CLIP_ROOM}`, paddingBottom: 1, marginBottom: -1, maxWidth: '100%',
             minWidth: 0, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: SUBTITLE_LINES,
             overflow: 'hidden', hyphens: 'manual', overflowWrap: 'anywhere',

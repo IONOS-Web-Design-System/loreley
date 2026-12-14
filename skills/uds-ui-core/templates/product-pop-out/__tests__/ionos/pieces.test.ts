@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { svgData as circleCheck } from '@ionos-web-design-system/icon/system/filled-circle-checkmark';
 import { ChatBubble } from '../../ionos/ChatBubble';
-import { ResultCard } from '../../ionos/ResultCard';
+import { ResultCard, resultCardHeight, resultTitleWraps } from '../../ionos/ResultCard';
 import { StatusPill } from '../../ionos/StatusPill';
 import { SkeletonBar } from '../../ionos/parts';
 import { FlatIcon } from '../../promptWindow.icons';
-import { SHY } from '../../ionos/hyphenate';
-import { textWidth } from '../../ionos/textFit';
+import { hyphenate, SHY } from '../../ionos/hyphenate';
+import { lineCount, textWidth } from '../../ionos/textFit';
 import {
   AI_END, AI_START, BORDER_BASE, FONT_FAMILY, INK, IONOS_MD_SHADOW, SUCCESS_FILL, SUCCESS_INK, SURFACE_BASE,
   SURFACE_SUBTLE, SURFACE_SUBTLEST, TEXT_DISABLED, TEXT_INVERT, TEXT_SUBTLE,
@@ -218,16 +218,45 @@ describe('ResultCard (834:19621)', () => {
     expect(holding(single, 'Rechtstexte aktuell · heute')).toBeUndefined();
   });
 
-  it('a long German title stays on one line and ellipsises inside maxWidth (default 280)', () => {
-    const el = ResultCard({ title: LONG_DE, subtitle: 'x' }) as StyledEl;
+  it('a title that fits keeps its one cap-trimmed line (ellipsis only a backstop); maxWidth defaults to 280', () => {
+    const el = ResultCard({ title: 'Abmahnsicher', subtitle: 'x' }) as StyledEl;
     expect(style(el).maxWidth).toBe(280);
     expect(style(ResultCard({ title: 'x', maxWidth: 200 }) as StyledEl).maxWidth).toBe(200);
-    const l = style(holding(el, LONG_DE));
-    expect(l).toMatchObject({ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 });
-    expect(String(holding(el, LONG_DE).props.children)).not.toContain(SHY);
+    const l = style(holding(el, 'Abmahnsicher'));
+    expect(l).toMatchObject({ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, textBoxTrim: 'trim-both' });
+    expect(String(holding(el, 'Abmahnsicher').props.children)).not.toContain(SHY);
     const col = walk(el).find((n) => style(n).flexDirection === 'column')!;
     expect(style(col).minWidth).toBe(0);
     expect(style(col).overflow).toBeUndefined(); // each line clips itself; a clipping column would cut their room
+  });
+
+  // Task 14 fix round 1 (F4, presets/text-fit/result-long-1280x549.png: "Routineaufkommen eigenstän…"): the title is whole
+  // too: one wider than the text column wraps to at most two hyphenated lines; the card's height follows (resultCardHeight)
+  it('a title wider than the text column wraps to at most two lines, hyphenated; the e2e title takes two at the default width', () => {
+    const t = 'Routineaufkommen eigenständig';
+    expect(resultTitleWraps(t)).toBe(true);
+    expect(resultTitleWraps('Abmahnsicher')).toBe(false);
+    const el = ResultCard({ title: t, subtitle: 'Patientinnen und Patienten vor Ort' }) as StyledEl;
+    const title = holding(el, t);
+    expect(style(title)).toMatchObject({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', hyphens: 'manual', overflowWrap: 'anywhere', lineHeight: '19px', fontSize: 15, fontWeight: 600 });
+    expect(style(title).whiteSpace).toBeUndefined();
+    // each of its words fits a line: it breaks between them, never "eigenstän-/dig"
+    expect(String(title.props.children)).not.toContain(SHY);
+    // a word wider than the column is hyphenated
+    const compound = ResultCard({ title: 'Datenschutzgrundverordnung geprüft', maxWidth: 200 }) as StyledEl;
+    expect(String(holding(compound, 'Datenschutzgrundverordnung geprüft').props.children)).toContain(SHY);
+    // two lines are enough for the e2e title in the 216 px column
+    expect(lineCount(hyphenate(t, 'de'), 15, 600, 280 - 64)).toBe(2);
+    // and a whole German sentence would need more: the clamp is the backstop the planner's few words keep idle
+    expect(lineCount(hyphenate(LONG_DE, 'de'), 15, 600, 280 - 64)).toBeGreaterThan(2);
+  });
+
+  it('resultCardHeight: the sheet\'s 46 / 54, a two-line subtitle 69, two-line title and subtitle 96', () => {
+    expect(resultCardHeight({ title: 'Abmahnsicher' })).toBe(46);
+    expect(resultCardHeight({ title: 'Abmahnsicher', subtitle: 'Rechtstexte aktuell · heute' })).toBe(54);
+    expect(resultCardHeight({ title: 'Abmahnsicher', subtitle: LONG_DE })).toBe(69);
+    expect(resultCardHeight({ title: 'Routineaufkommen eigenständig', subtitle: LONG_DE })).toBe(96);
+    expect(resultCardHeight({ title: 'Routineaufkommen eigenständig' })).toBe(60);
   });
 
   // Task 14 (spec Addendum B 2026-12-14, the user's item 4): on mv-p14b-ionos-b0eb13e3 the subtitle was a whole copy

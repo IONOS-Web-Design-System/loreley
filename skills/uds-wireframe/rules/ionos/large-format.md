@@ -435,8 +435,8 @@ IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> ov
   window (a plain `AppWindow`, no `layout`), as its section 3 layout; or the phone. `<result>`: `the result card "<title>" / "<subtitle>"`, floating only, each ≤ ~5 of the copy's words, never a whole sentence.
 <!-- codegen:omit -->
 - The light card: `the context card "<title>" / "<meta>"`, where the moment starts (the incoming call,
-  the list being searched, the site being read, the old figure), the copy's words, each ≤ 4 words,
-  never a generic inbox; a hybrid: the photo, no words.
+  the list being searched, the site being read, the old figure), the copy's words, the title ≤ 3
+  words (it may take two lines), the meta ≤ 4, never a generic inbox; a hybrid: the photo, no words.
 <!-- /codegen:omit -->
 - `<what acts>`: AI work as the AI block or bubble; a brand moment as section 3's interaction and the
   control's quoted label: the cursor presses the "<the copy's verb>" button, picks "<an option>" in

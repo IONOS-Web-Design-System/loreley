@@ -52,3 +52,46 @@ export const FIT_PAD = 2;
 
 /** Whether text of estimated width `width` fits into `room` px. */
 export const fits = (width: number, room: number): boolean => width * FIT_SLACK + FIT_PAD <= room;
+
+/**
+ * Fix round 1 (Task 14, F4): the lines a wrapping label takes in `width` px, filled the way Chromium fills a line: greedy,
+ * breaking at a space or at a soft hyphen (U+00AD, where `./hyphenate` allows one; a break there draws a hyphen), each
+ * line given `fits`' room. `hyphenated` is the label as the template draws it (with its soft hyphens). A piece wider than
+ * the whole width counts the lines it is cut into (`overflowWrap: 'anywhere'`).
+ */
+export function lineCount(hyphenated: string, size: number, weight: number, width: number): number {
+  const w = (s: string) => textWidth(s, size, weight);
+  const hyphen = w('‐');
+  // break opportunities: after a space (the space hangs) or at a soft hyphen (a hyphen is drawn)
+  const pieces: { text: string; soft: boolean }[] = [];
+  let cur = '';
+  for (const ch of hyphenated) {
+    if (ch === '­') { pieces.push({ text: cur, soft: true }); cur = ''; }
+    else if (ch === ' ') { pieces.push({ text: `${cur} `, soft: false }); cur = ''; }
+    else cur += ch;
+  }
+  pieces.push({ text: cur, soft: false });
+  let lines = 1;
+  let line = '';
+  for (const p of pieces) {
+    const next = line + p.text;
+    const shown = (p.soft ? w(next) + hyphen : w(next.trimEnd()));
+    if (line !== '' && !fits(shown, width)) {
+      lines += 1;
+      line = p.text;
+    } else line = next;
+    // a piece wider than a whole line is cut anywhere
+    while (!fits(w(line.trimEnd()), width) && line.trimEnd().length > 1) {
+      let k = line.length - 1;
+      while (k > 1 && !fits(w(line.slice(0, k)), width)) k -= 1;
+      line = line.slice(k);
+      lines += 1;
+    }
+  }
+  return lines;
+}
+
+/** Whether every word of `text` fits a line of `width` px by itself: a wrapping title then breaks between its words only
+ *  (no hyphen inside a word that would fit, "eigenstän-/dig"), and is hyphenated only when a word cannot. */
+export const wordsFit = (text: string, size: number, weight: number, width: number): boolean =>
+  text.split(/\s+/).every((word) => fits(textWidth(word, size, weight), width));
