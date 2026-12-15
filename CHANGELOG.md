@@ -1,5 +1,53 @@
 # Changelog
 
+## [4.0.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.13.0...v4.0.0) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* **jira-sync:** .jira-sync.json's `enforce` and `autoCreate` are ignored; ticket creation always asks first.
+* loreley everywhere a person reads the name; pipeline files name the renamed skills
+* uds-orchestrator is now loreley (migrates automatically; run /reload-plugins once). The pipeline team also installs loreley-agen@ionos-uds.
+* **skills:** /uds-component, /uds-figma-build and /uds-verify are gone: uds-components looks components up; uds-figma build|verify <url> replaces the Figma commands. uds-usage-best-practices is now uds-components.
+* **skills:** /uds-setup and /uds-audit are now the uds-setup skill's modes; the skill uds-project-setup is now uds-setup.
+* **skills:** /design-system and /imagine are now the skills uds-design-system and imagine.
+* **design-system:** /uds-design-system is removed; use /design-system. Old design-system page exports are no longer imported; use a UDS release.
+
+### Features
+
+* **design-system:** /design-system sets up any organization from a versioned UDS release ([057bfa0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/057bfa0d9ea92cea25885ef7f996938ed95b6748))
+* **design-system:** connect the public UDS docs MCP and the release folder ([6b647e0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/6b647e029eae383f531c4b91c5a37cdbad9446e3))
+* **design-system:** sync builds component props from the Storybook docgen ([7f04c2b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/7f04c2b5069f1aa01a4820bf46761178beefcd45))
+* **jira-sync:** drafts before any ticket write; no comments unless allowed ([4da1089](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4da1089d5c34ec683441693ad5936ab39b4bd367))
+* **jira-sync:** hooks move the ticket's status themselves ([4eaf34a](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4eaf34a4d8666650b1a28822ba974d3bddf71524))
+* **jira-sync:** Jira status sync joins loreley-agen ([9514038](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/9514038e50aa51cc0fdee84313c84b50b3a563fd))
+* **org:** generate the internal marketplace for Owner rollout ([4dfb3bc](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4dfb3bc493d35e4dce7d7a205f412ffa9d3bfeb6))
+* **skills:** /imagine and /design-system are skills (imagine, uds-design-system) ([2cd7222](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2cd7222202e7e994ea7062d2c062f3bc1ee4a2e6))
+* **skills:** uds-components points to the UDS sources; uds-figma for build and verify ([c24d5fa](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/c24d5fa8588af95641002fcfad97016f47d93a0f))
+* **skills:** uds-setup — one skill for new projects, audits and troubleshooting ([c61b62e](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/c61b62ef594a7ff64b1e3a4fa263eade0ce5c5f2))
+* two plugins, loreley and loreley-agen, in the ionos-uds marketplace ([3b75dd7](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/3b75dd74c9daa0beb17885734ec6c237166a0e81))
+* **uds-design-system:** add usage best practices page to every synced system ([b8c1dc2](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/b8c1dc2d008f5d4a4f89b7d7a10eae97e18a0c32))
+* **uds-design-system:** other-organization setup and shadow build checks ([db77de6](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/db77de63a8d3b1c846c8ebd40a990c474345a70d))
+* **uds-style-guide:** IONOS and STRATO visual language for designs and prototypes ([45f5ce0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/45f5ce017b7cf7aa71b37a2fdefd1b789a73b9eb))
+
+
+### Bug Fixes
+
+* **design-system:** check and update read Claude Code's file listing; setup finds the team's reference system; releases ship no agent-instruction files ([0e7c9df](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/0e7c9df95d08c8990fa948c5f73425ecbe98ab67))
+* **jira-sync:** a Jira that can't be reached says what to fix ([a5cb90c](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/a5cb90ca45407c51d2b62a41ed25be8e7837a9a8))
+* **jira-sync:** a slow Jira never stalls a session; failed Resolves are kept; only this ticket moves ([c4ce407](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/c4ce407597ada54c863c22a89ab92c9e751dc7d7))
+* **jira-sync:** loreley-agen's hooks inline in its marketplace entry, so they load ([b8e1f4c](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/b8e1f4c9385bfd2f430cf01bd4a1473ccb03d9b5))
+* **jira-sync:** the hook checks never hand a hook the runner's Jira ([444039b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/444039b7706749eae6acd09d8f08ea5d970a90ca))
+* **skills:** imagine and iter-skill find their files from their own folder ([4cd1280](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/4cd1280a88baa5e401ab935d6d709e9598c2b395))
+* **uds-design-system:** shadow rules match how UDS builds shadows ([2d83770](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/2d837707eb7f532669f276460e3edddd9b5c9cf9))
+* **uds-setup:** troubleshooting points at the core package's spacing table ([00ec4d9](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/00ec4d975ac48e56ca436107e1d661c6b425cb5a))
+* **uds-style-guide:** the IONOS and STRATO visual language lives in references/ — no pipeline prompt carries it ([79b785b](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/79b785be06c29cd30346776d2c4856074b27da43))
+
+
+### Documentation
+
+* loreley everywhere a person reads the name; pipeline files name the renamed skills ([7b75957](https://github.com/IONOS-Web-Design-System/uds-orchestrator/commit/7b759574d65c9bd75263832c380f471bb2d6f964))
+
 ## [3.13.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.12.0...v3.13.0) (2026-12-14)
 
 
