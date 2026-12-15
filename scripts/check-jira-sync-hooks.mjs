@@ -17,8 +17,9 @@ import { fileURLToPath } from 'node:url';
 const HOOKS = join(dirname(fileURLToPath(import.meta.url)), '..', 'hooks', 'jira-sync');
 const verbose = process.argv.includes('--verbose');
 const CONFIG = { project: 'UDS', component: 'Loreley', epic: 'UDS-273' };
+const STATE_STOP = mkdtempSync(join(tmpdir(), 'jira-sync-stop-'));
 let failures = 0;
-const temps = [];
+const temps = [STATE_STOP];
 
 function gitIn(dir) {
   return (...args) =>
@@ -102,7 +103,12 @@ console.log('jira-sync hooks');
   const dir = makeRepo();
   const r = run('session-start.mjs', { cwd: dir, source: 'startup' });
   check('session-start: key in branch name resolves the ticket', ctx(r).includes('belongs to UDS-267'), ctx(r));
-  check('session-start: asks for In Progress and no progress comments', ctx(r).includes('In Progress') && ctx(r).includes("Don't comment"), ctx(r));
+  check('session-start: says the status moves by itself', ctx(r).includes('In Progress') && ctx(r).includes('Resolved') && ctx(r).includes('by itself'), ctx(r));
+  check('session-start: says creating or editing a ticket shows a draft first', /draft/.test(ctx(r)) && /yes/.test(ctx(r)), ctx(r));
+  check('session-start: comments off (the default) means no comments', ctx(r).includes('No comments') && !/comment only with/.test(ctx(r)), ctx(r));
+  const ask = makeRepo({ config: { ...CONFIG, comments: 'ask' } });
+  const ra = run('session-start.mjs', { cwd: ask });
+  check("session-start: comments ask means a comment only with the person's yes", /comment only with/.test(ctx(ra)) && !ctx(ra).includes('No comments'), ctx(ra));
   check('session-start: names component and epic', ctx(r).includes('"Loreley"') && ctx(r).includes('UDS-273'), ctx(r));
 
   const lower = makeRepo({ branch: 'feat/uds-12-lowercase' });
@@ -124,45 +130,32 @@ console.log('jira-sync hooks');
   check('session-start: JIRA_SYNC=off silences it', run('session-start.mjs', { cwd: dir }, { JIRA_SYNC: 'off' }).out === '');
 }
 
-// ── Stop: start of work → In Progress ───────────────────────────────────────
+// ── Config ──────────────────────────────────────────────────────────────────
+{
+  const { loadConfig } = await import(join(HOOKS, 'lib.mjs'));
+  const cfg = (c) => loadConfig(makeRepo({ config: c }));
+  check('config: comments defaults to off', cfg(CONFIG).comments === 'off');
+  check('config: comments ask is kept', cfg({ ...CONFIG, comments: 'ask' }).comments === 'ask');
+  check('config: unknown comments values are off', cfg({ ...CONFIG, comments: 'always' }).comments === 'off');
+  check('config: retired fields are ignored', !('enforce' in cfg({ ...CONFIG, enforce: 'block' })) && !('autoCreate' in cfg({ ...CONFIG, autoCreate: 'confirm' })));
+}
+
+// ── Stop: only a branch with changes and no ticket ──────────────────────────
 {
   const dir = makeRepo();
-  const stop = (uses, extra = {}) => run('stop.mjs', { cwd: dir, transcript_path: transcript(dir, uses), ...extra });
-
-  check('stop: no changes, no block', stop([['Read', { file_path: join(dir, 'README.md') }]]).out === '');
-
-  const a = stop([edit(dir)]);
-  check('stop: edits before the ticket is checked block', a.json?.decision === 'block' && a.json.reason.includes('In Progress'), a.out);
-  check('stop: the start reminder asks for no comment', Boolean(a.json?.reason.includes('no comment')), a.out);
-
-  check('stop: a status check is enough (already In Progress)', stop([edit(dir), getIssue()]).out === '');
-  check('stop: moving it to In Progress passes', stop([edit(dir), transition('UDS-267', '51')]).out === '');
-  check(
-    'stop: later edits, commits and PRs never ask for comments',
-    stop([
-      edit(dir),
-      getIssue(),
-      edit(dir),
-      ['Bash', { command: 'git commit -m x' }, '[UDS-267 1a2b3c4] x'],
-      ['Bash', { command: 'gh pr create --fill' }, 'https://github.com/o/r/pull/9'],
-    ]).out === '',
-  );
-  check('stop: checking another ticket does not count', stop([edit(dir), getIssue('UDS-1')]).json?.decision === 'block');
-  check('stop: edits outside the repo are ignored', stop([['Write', { file_path: '/tmp/elsewhere.txt', content: 'x' }]]).out === '');
-  check('stop: stop_hook_active never blocks twice', stop([edit(dir)], { stop_hook_active: true }).out === '');
-
-  const remind = makeRepo({ config: { ...CONFIG, enforce: 'remind' } });
-  const rr = run('stop.mjs', { cwd: remind, transcript_path: transcript(remind, [edit(remind)]) });
-  check('stop: enforce=remind warns instead of blocking', Boolean(rr.json?.systemMessage) && !rr.json.decision, rr.out);
-
-  const off = makeRepo({ config: { ...CONFIG, enforce: 'off' } });
-  check('stop: enforce=off is silent', run('stop.mjs', { cwd: off, transcript_path: transcript(off, [edit(off)]) }).out === '');
-
   const none = makeRepo({ branch: 'feat/no-ticket' });
-  const rn = run('stop.mjs', { cwd: none, transcript_path: transcript(none, [edit(none)]) });
-  check('stop: no ticket asks to find or propose one', rn.json?.decision === 'block' && rn.json.reason.includes('no ticket'), rn.out);
+  const stopIn = (d, uses, extra = {}) => run('stop.mjs', { cwd: d, session_id: extra.session_id ?? `stop-${Math.random()}`, transcript_path: transcript(d, uses), ...extra }, { TMPDIR: STATE_STOP });
 
-  check('stop: missing transcript is harmless', run('stop.mjs', { cwd: dir, transcript_path: '/nope.jsonl' }).out === '');
+  check('stop: no changes, no block', stopIn(none, [['Read', { file_path: join(none, 'README.md') }]]).out === '');
+  check('stop: changed files with a ticket stay silent (the hooks move its status)', stopIn(dir, [edit(dir)]).out === '');
+  const s = `stop-once-${process.pid}`;
+  const rn = stopIn(none, [edit(none)], { session_id: s });
+  check('stop: changed files, no ticket → a block asking to find or draft one', rn.json?.decision === 'block' && rn.json.reason.includes('no ticket') && /draft/.test(rn.json.reason) && /yes/.test(rn.json.reason), rn.out);
+  check('stop: ... only once per session', stopIn(none, [edit(none)], { session_id: s }).out === '');
+  check('stop: a Jira call already made this session counts', stopIn(none, [edit(none), getIssue('UDS-1')]).out === '');
+  check('stop: edits outside the repo are ignored', stopIn(none, [['Write', { file_path: '/tmp/elsewhere.txt', content: 'x' }]]).out === '');
+  check('stop: stop_hook_active never blocks twice', stopIn(none, [edit(none)], { stop_hook_active: true }).out === '');
+  check('stop: missing transcript is harmless', run('stop.mjs', { cwd: none, transcript_path: '/nope.jsonl' }).out === '');
 }
 
 // ── Merged into main and pushed → Resolved ──────────────────────────────────
@@ -178,11 +171,7 @@ console.log('jira-sync hooks');
   const push = ['Bash', { command: 'git push origin main' }, pushLine(before, after)];
   const stop = (uses) => run('stop.mjs', { cwd: dir, transcript_path: transcript(dir, uses) });
 
-  const s1 = stop([push]);
-  check('merge: a pushed merge asks to resolve', s1.json?.decision === 'block' && s1.json.reason.includes('UDS-267') && s1.json.reason.includes('Resolved'), s1.out);
-  check('merge: the resolve reminder asks for a first-person comment', Boolean(s1.json?.reason.includes('first-person')), s1.out);
-  check('merge: resolving after the push passes', stop([push, transition()]).out === '');
-  check('merge: a transition before the push does not count', stop([transition('UDS-267', '51'), push]).json?.decision === 'block');
+  check('merge: a pushed merge never blocks the turn (the hook resolves it)', stop([push]).out === '');
 
   const p1 = post(dir, 'git push origin main', { stdout: '', stderr: pushLine(before, after) });
   check('merge: post-tool-use reports it right after the push', ctx(p1).includes('UDS-267') && ctx(p1).includes('Resolved'), p1.out);
@@ -341,6 +330,14 @@ const resolvable = (resolution) => ({ status: 'In Progress', category: 'indeterm
   const p = posts(jira.requests);
   check('merge: pushed merge resolves the branch ticket with the default resolution', p.length === 1 && p[0].body.fields?.resolution?.name === 'Fixed' && posts(jira.requests, 'comment').length === 0, JSON.stringify(p));
   check('merge: says it resolved, without asking for a comment', ctx(r).includes('Resolved') && !/comment/i.test(ctx(r)), r.out);
+  jira.server.close();
+}
+{
+  const jira = await fakeJira({ 'UDS-267': resolvable(null) });
+  const m = mergedRepo();
+  writeFileSync(join(m.dir, '.jira-sync.json'), JSON.stringify({ ...CONFIG, comments: 'ask' }));
+  const r = await pushIn(m, session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('merge: comments ask → an offer to draft one, never a posted comment', /draft/.test(ctx(r)) && /comment/.test(ctx(r)) && /yes/.test(ctx(r)) && posts(jira.requests, 'comment').length === 0, r.out);
   jira.server.close();
 }
 {

@@ -134,6 +134,9 @@ await runHook(async () => {
           writeState(sid, s);
         }
         warnOnce(r, aboutMove(key, 'Resolved', r));
+        if (r.moved && cfg.comments === 'ask') {
+          lines.push(`[jira-sync] This repo allows a comment on ${key} with the person's yes: offer a short draft (first person, one to three plain sentences on what changed and what it means now) and post it only if they say yes.`);
+        }
       }
       if (others.length) {
         const many = others.length > 1;

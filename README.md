@@ -95,6 +95,37 @@ Sets up UDS as a Claude design system (the artifact Claude designs, decks and pr
 
 The pipeline services read these folders from a checkout of this repository (`skills/<name>/`), not from an installed plugin. Their folders and names don't change.
 
+## Jira sync
+
+Part of `loreley-agen`. A repo opts in with a committed `.jira-sync.json` at its root:
+
+```json
+{ "project": "UDS", "component": "Loreley", "epic": "UDS-273" }
+```
+
+In a Claude Code session in that repo:
+
+- **The status moves by itself.** The first change for the branch's ticket moves it to **In Progress**; merging its work into the default branch and pushing moves it to **Resolved**. The hooks do it, for the branch's own ticket only, when it is assigned to you or unassigned, and only through a transition Jira offers directly. When they can't, Claude tells you why in one line.
+- **Every write waits for you.** Creating a ticket, changing anything in one, and commenting always show you a draft first and happen only after your yes.
+- **No comments by default.** With `"comments": "ask"` in `.jira-sync.json`, Claude offers one draft comment after a ticket is resolved.
+- Name branches after their ticket (`UDS-267-rename-to-loreley`), or link one: `git config branch.<branch>.jira UDS-267`. `JIRA_SYNC=off` turns the hooks off for a session.
+
+### One-time setup
+
+1. **For the status moves**, in `~/.claude/settings.json` under `env`: `"JIRA_URL": "https://<your-jira-host>"` and `"JIRA_PERSONAL_TOKEN": "<your Jira personal access token>"`. Use the `https` address: the hooks don't follow redirects.
+2. **For Claude's drafts and lookups**, the [`mcp-atlassian`](https://github.com/sooperset/mcp-atlassian) MCP server, on the `https` address and pinned to a version you tested:
+
+   ```bash
+   claude mcp add jira -s user \
+     -e JIRA_URL=https://<your-jira-host> \
+     -e JIRA_PERSONAL_TOKEN="$JIRA_TOKEN" \
+     -- uvx mcp-atlassian==<version>
+   ```
+
+   An unpinned `uvx mcp-atlassian` updates itself, and recent versions refuse a `JIRA_URL` that redirects (`http` to `https`) to an internal address, which fails every call.
+
+After installing `loreley-agen`, a session in an opted-in repo starts with a `[jira-sync]` line naming the branch's ticket. Check the hooks themselves with `node scripts/check-jira-sync-hooks.mjs`.
+
 ## MCP servers
 
 - **UDS docs** (`uds-docs`, in `mcp/loreley.json`): the public MCP server for the [UDS Storybook](https://ionos-web-design-system.github.io/uds/storybook-react/), at `https://uds-docs-mcp.217-160-211-196.sslip.io/mcp`. Every component's stories, props and usage. No sign-in.

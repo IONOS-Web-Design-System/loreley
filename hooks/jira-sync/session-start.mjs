@@ -32,19 +32,22 @@ await runHook(async () => {
   if (ticket) {
     lines.push(
       `Branch "${branch}" belongs to ${ticket.key} (from the ${ticket.source}).`,
-      `When you start changing files for it, use the jira-sync skill to move ${ticket.key} to In Progress if it isn't there yet. Don't comment on progress.`,
+      `Its status moves by itself: to In Progress at your first change, to Resolved once the work is merged into the default branch and pushed. Don't move it yourself.`,
     );
   } else if (branch) {
     lines.push(
       `Branch "${branch}" has no Jira ticket linked.`,
-      `Before changing files for real work, use the jira-sync skill to find the matching ticket or propose a new one (ask before creating it), then link it to this branch.`,
+      'Before real work, use the jira-sync skill to find the matching open ticket or draft a new one; link or create it only after the person says yes.',
     );
   } else {
     lines.push('HEAD is detached, so no ticket can be worked out from the branch.');
   }
   lines.push(
-    'Once a ticket\'s work is merged into the default branch and pushed, it moves to Resolved with one short first-person comment.',
-    'Skip Jira for questions and read-only work. JIRA_SYNC=off turns these reminders off for a session.',
+    "Creating or editing a ticket always means showing the person a draft first and waiting for their yes.",
+    cfg.comments === 'ask'
+      ? "A comment only with the person's yes on a draft: first person, one to three plain sentences."
+      : 'No comments on tickets.',
+    'Skip Jira for questions and read-only work. JIRA_SYNC=off turns these hooks off for a session.',
   );
   say(lines.join('\n'));
 });

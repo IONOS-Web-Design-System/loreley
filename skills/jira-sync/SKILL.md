@@ -1,147 +1,133 @@
 ---
 name: jira-sync
 description: >
-  Keep the Jira ticket's status in step with Claude Code work in any repo that has a
-  .jira-sync.json file at its root: In Progress when work starts, Resolved with one short
-  comment once the work is merged into the default branch and pushed. Use when a "[jira-sync]"
-  hook message asks for a status change, or when the user asks to find, create, link, start
-  or close the ticket for the current work. Triggers on: "jira", "ticket", "UDS-123", "which
+  The Jira side of Claude Code work in any repo with a .jira-sync.json at its root. The hooks
+  move the branch's ticket by themselves (In Progress at the first change, Resolved once the
+  work is merged into the default branch and pushed); this skill finds, links and drafts
+  tickets, and drafts edits and comments, always showing the person a draft first. Use when a
+  "[jira-sync]" hook message asks for it, or when the user asks to find, create, link, start or
+  close the ticket for the current work. Triggers on: "jira", "ticket", "UDS-123", "which
   ticket is this", "link this to jira", "close the ticket", "/loreley-agen:jira-sync".
 argument-hint: "[status | link <KEY> | start [KEY] | done | new]"
 ---
 
 # jira-sync
 
-Keeps one Jira ticket's **status** in step with the coding work on one branch. Two moves, and
-nothing in between:
+One Jira ticket per branch, and two status moves the hooks make by themselves:
 
-1. **Work starts** → the ticket goes to **In Progress**. No comment.
-2. **Work is merged into the default branch and pushed** → the ticket goes to **Resolved**
-   with one short comment.
+1. **Work starts** (the first change in the repo for the branch's ticket) → **In Progress**.
+2. **The work is merged into the default branch and pushed** → **Resolved**.
 
-No progress comments, no commit or PR updates, no review statuses. The hooks decide **when**;
-this skill does the Jira calls.
-
+They move only the branch's own ticket, only when it is assigned to the person or unassigned,
+and only through a transition Jira offers directly. Everything that needs words is yours, and
+**every write waits for the person's yes on a draft**: creating a ticket, changing anything in
+one, and any comment.
 
 ## Arguments (`/loreley-agen:jira-sync`)
 
-- `$ARGUMENTS` — one of:
-  - *(empty)* or `status` — show the ticket for this branch: key, summary, status, component, epic
-  - `link <KEY>` — link this branch to a ticket (`git config branch.<branch>.jira <KEY>`), then show it
-  - `start [KEY]` — link if a key is given, then move the ticket to In Progress (no comment)
-  - `done` — check the work is merged into the default branch and pushed, then move the ticket to Resolved with one short first-person comment
-  - `new` — draft a new ticket for the current work, following the conventions, and ask before creating it
+- `$ARGUMENTS`, one of:
+  - *(empty)* or `status`: show the ticket for this branch (key, summary, status, component, epic).
+  - `link <KEY>`: link this branch to a ticket (`git config branch.<branch>.jira <KEY>`), then
+    show it. The hooks move it from the next change on.
+  - `start [KEY]`: link if a key is given, then say what the hooks will do. If the person wants
+    it moved now, show the move and make it after their yes.
+  - `done`: check the work is merged into the default branch and pushed
+    (`git branch -r --contains HEAD` lists the remote default branch); if a hook didn't resolve
+    the ticket (its line says why), tell the person and resolve it only after their yes.
+  - `new`: draft a new ticket for the current work (`references/conventions.md`), show it, and
+    create it only after the person's yes.
 
-### Doing it
-
-1. Read `.jira-sync.json` at the repo root. If it's missing, say this repo isn't linked to Jira,
-   show the example config from the `jira-sync` skill, and stop.
-2. Work out the branch's ticket: a key in the branch name, else `git config --get branch.<branch>.jira`.
-3. Do the step that matches the argument, following its rules on
-   what needs the user's confirmation. For `done`, if `git branch -r --contains HEAD` doesn't
-   list the default branch on the remote, say the work isn't merged and pushed yet and stop.
-4. Finish with one line: the ticket key and its status now.
+First read `.jira-sync.json` at the repo root; without it, say this repo isn't linked to Jira,
+show the example below, and stop. Finish with one line: the ticket key and its status now.
 
 ## How the pieces fit
 
 | Piece | What it does |
 |---|---|
-| `.jira-sync.json` (repo root) | Opts a repo in and names its Jira project, component and default epic. No file, no Jira. |
-| SessionStart hook | Tells you the ticket for the current branch, or that none is linked. |
-| PostToolUse hook | After `git checkout -b` / `git switch -c`: the new branch's ticket. After a push that moved the default branch, or `gh pr merge` / `glab mr merge`: the tickets that just got merged. |
-| Stop hook | Stops you finishing a turn (once) when files changed but the ticket's status wasn't checked yet, or when merged-and-pushed work's ticket isn't resolved yet. |
-| This skill | Every Jira read and write, following `references/conventions.md`. |
+| `.jira-sync.json` (repo root) | Opts a repo in: Jira project, component, default epic, comments. No file, no Jira. |
+| SessionStart hook | Tells you the branch's ticket (or that none is linked) and these rules. |
+| PostToolUse hook | Moves the ticket to In Progress at the first change and to Resolved after a merge-and-push, by itself, through Jira's REST API (`JIRA_URL`, `JIRA_PERSONAL_TOKEN`). Says in one line when it didn't, and why. Names a new branch's ticket. |
+| Stop hook | Once per session, when files changed on a branch with no ticket: asks you to find or draft one. |
+| This skill | Every Jira read, and every write after the person's yes, through the Jira MCP tools. |
 
 **Ticket for a branch**, in this order: a key in the branch name (`UDS-267-rename-to-loreley`,
 `feat/UDS-267-x`), then `git config branch.<branch>.jira UDS-267`. Name new branches
-`<KEY>-short-slug`. For an existing branch whose name you shouldn't change, link it with
-`git config branch.<branch>.jira <KEY>`.
+`<KEY>-short-slug`.
 
-**Merged and pushed** is read from git, not guessed: the push output shows the default branch
-moving, and the pushed commits carry the key in a subject line (merge commit, squash commit with
-the PR title) or a ticket branch became merged by that push. A key only in a commit body
-(`Refs: UDS-12`) marks partial work and doesn't count.
+**Merged and pushed** is read from git: the push moves the default branch, and the ticket's
+branch became merged by it (or the key is in a pushed subject line of work this session
+started). A key only in a commit body (`Refs: UDS-12`) marks partial work and moves nothing.
+
+## When a hook line asks for you
+
+| The line says | You |
+|---|---|
+| Assigned to someone else | Tell the person. Move or resolve it only after their yes. |
+| No direct move to In Progress / Resolved from its status (Waiting, In Review, …) | Tell the person what the status is; take another transition only after their yes. |
+| Needs a resolution with no default and no "Done" | Ask which resolution, then resolve after their yes. |
+| The pushed commits also name another ticket | Leave it unless the person says otherwise. |
+| Jira couldn't be reached, or refused the token | Say it once; the hook retries. A refused token means `JIRA_PERSONAL_TOKEN` expired. |
+| JIRA_URL and JIRA_PERSONAL_TOKEN aren't set | Point the person at the README's Jira sync setup, once. |
+| The branch has no ticket (Stop) | Section 1 below. |
 
 ## Jira tools
 
-Use the Jira MCP tools (the `mcp-atlassian` server). Their names end in `jira_search`,
-`jira_get_issue`, `jira_get_transitions`, `jira_transition_issue`, `jira_add_comment`,
-`jira_create_issue`.
+The Jira MCP tools (the `mcp-atlassian` server): names ending in `jira_search`, `jira_get_issue`,
+`jira_get_transitions`, `jira_transition_issue`, `jira_create_issue`, `jira_update_issue`,
+`jira_add_comment`.
 
-- None of them in this session → say once that the Jira MCP server isn't set up in Claude Code
-  (README → "Jira sync" has the setup), carry on with the coding work, and don't retry.
-- A Jira call fails twice → tell the user what failed, carry on, and don't loop. A 401 means the
-  token in the Jira MCP server config has expired.
+- None of them in this session → say once that the Jira MCP server isn't set up (README →
+  "Jira sync"), carry on with the coding work, and don't retry.
+- A call fails twice → tell the person what failed and carry on. A 401 means the token in the
+  MCP server's config has expired.
 
-## The steps
+## 1. No ticket linked yet
 
-### 1. Work starts → In Progress
-
-When you begin changing files for the branch's ticket:
-
-1. `jira_get_issue` the ticket: summary, status, components. Treat its acceptance criteria as
-   the definition of done.
-2. Status still before work (Open, Reopened, Waiting, Preparing, Selected) → `jira_get_transitions`,
-   pick the one named "In Progress", transition. Already In Progress or later → leave it.
-3. **No comment.**
-4. The ticket clearly doesn't match the request (other component, much bigger scope, already
-   resolved) → point it out to the user before you go on.
-
-### 1b. No ticket linked yet
-
-1. Search open tickets in the repo's component, using words from the task:
+1. Search open tickets in the repo's component, with words from the task:
    `project = <project> AND component = "<component>" AND statusCategory != Done AND text ~ "<words>"`
-2. One fits → show it (key and summary), ask the user to confirm, then link the branch.
-3. None fits → draft a ticket from `references/conventions.md`: issue type, the repo's
-   component, Epic Link (the config's `epic` unless a better epic fits), description from the
-   matching template with **TBD** for anything unknown. Show the draft and **ask before
-   creating it**. With `"autoCreate": "never"` in the config, only propose it.
-4. Skip all of this for questions, read-only exploration, or a small change the user doesn't
-   want tracked. Say so in one line if a hook asked.
+2. One fits → show it (key and summary) and link the branch after the person's yes.
+3. None fits → draft one from `references/conventions.md`: issue type, the repo's component,
+   Epic Link (the config's `epic` unless a better epic fits), description from the matching
+   template with **TBD** for anything unknown. Show the draft; create it only after their yes.
+4. Skip all of this for questions, read-only work, or a change the person doesn't want tracked.
+   Say so in one line.
 
-### 2. During the work
+## 2. During the work
 
-Nothing goes to Jira. Commits, pull requests and reviews don't change the ticket. Comment only
-if the user asks you to.
+Nothing goes to Jira. Commits, pull requests and reviews don't change the ticket.
 
-### 3. Merged into the default branch and pushed → Resolved
+## 3. Comments
 
-1. `jira_get_transitions`, pick the one named "Resolved" (the UDS board counts Resolved, Closed
-   and Rejected as done), transition.
-2. Post **one** comment in the style below.
-3. Ask the user first, instead of resolving, when the merge clearly covers only part of the
-   ticket (acceptance criteria plainly not met, or the user said more work follows).
+None by default. In a repo with `"comments": "ask"`, the hook tells you when the ticket was
+resolved: offer one comment as a draft, and post it only after the person's yes. A comment the
+person asks for themselves follows the same rules.
 
-## The resolve comment
+The comment is posted under the person's own Jira account, so write it as them:
 
-The comment is posted under the user's own Jira account, so write it as them:
-
-- **First person singular**, past tense, natural tone: "I renamed …", not "Claude renamed …" or
-  "The plugin was renamed …".
-- **One to three sentences**, conclusive: what was done and what it means now. Mention a
-  leftover only if someone needs to act on it.
-- **No** headings, lists, checkboxes, branch names, commit hashes or tool talk.
-
-Examples:
+- **First person singular**, past tense, the way they'd say it: "I renamed …", never
+  "Claude renamed …" or "The plugin was renamed …".
+- **One to three plain sentences**: what changed and what it means now. Mention a leftover only
+  if someone needs to act on it.
+- **No** headings, lists, checkboxes, branch names, commit hashes or tool talk, and none of the
+  usual machine tells: no "successfully", no "comprehensive", no summary of a summary.
 
 > I renamed the plugin to loreley and merged it into main. Existing users switch with the steps in the README.
 
-> I added the Svelte setup rule to uds-project-setup. A fresh Svelte project now renders UDS web components with the right brand theme.
-
 > I fixed the stale catalog URLs in the moderator. Generated assets pick up new Figma art again after each sync.
 
-To check what Jira stored, read the raw text with `jira_search` (fields `comment` or
-`description`); the Markdown view from `jira_get_issue` drops some formatting.
+To check what Jira stored, read the raw text with `jira_search` (field `comment`); the Markdown
+view from `jira_get_issue` drops some formatting.
 
-## Ask first / just do it
+## What waits for the person, and what doesn't
 
-| Ask the user first | Do without asking |
+| Always a draft first, then the person's yes | Automatic (the hooks) |
 |---|---|
-| Creating a ticket or epic | Moving the branch's ticket to In Progress |
-| Resolving a ticket the merge covers only partly | Resolving the ticket with one comment once its work is merged and pushed |
-| Any other status (In Review, Closed, Rejected, …) | Linking a branch with `git config branch.<b>.jira` |
-| Changing assignee, component, Epic Link, priority, description | |
-| Anything on a ticket other than the branch's own or the merged ones | |
+| Creating a ticket or epic | The branch's ticket to In Progress at the first change |
+| Changing a ticket's summary, description, assignee, component, Epic Link, priority or links | The branch's ticket to Resolved after its merge-and-push |
+| Any comment | |
+| Any other status move, or one the hook left | |
+| Anything on a ticket other than the branch's own | |
+| Linking the branch to a ticket you found | |
 
 Never put secrets, tokens, customer data or internal hostnames in Jira.
 
@@ -151,9 +137,7 @@ Never put secrets, tokens, customer data or internal hostnames in Jira.
 {
   "project": "UDS",
   "component": "Loreley",
-  "epic": "UDS-273",
-  "autoCreate": "confirm",
-  "enforce": "block"
+  "epic": "UDS-273"
 }
 ```
 
@@ -162,7 +146,6 @@ Never put secrets, tokens, customer data or internal hostnames in Jira.
 | `project` | yes | Jira project key. |
 | `component` | no | Component for new tickets and for searches. One per repo. |
 | `epic` | no | Default Epic Link for new tickets when no better epic fits. |
-| `autoCreate` | no | `confirm` (default): draft, ask, then create. `never`: only propose. |
-| `enforce` | no | `block` (default): the Stop hook makes you do the status move. `remind`: it only warns the user. `off`: no Stop check. |
+| `comments` | no | `off` (default): no comments. `ask`: after Resolved, offer one comment as a draft. |
 
 `JIRA_SYNC=off` in the environment turns every hook off for that session.

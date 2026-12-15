@@ -77,8 +77,8 @@ export function loadConfig(root) {
     project: raw.project,
     component: typeof raw.component === 'string' && raw.component ? raw.component : null,
     epic: typeof raw.epic === 'string' && raw.epic ? raw.epic : null,
-    autoCreate: raw.autoCreate === 'never' ? 'never' : 'confirm',
-    enforce: ['block', 'remind', 'off'].includes(raw.enforce) ? raw.enforce : 'block',
+    // Comments are off unless the repo opts in; even then, only with the person's yes on a draft.
+    comments: raw.comments === 'ask' ? 'ask' : 'off',
   };
 }
 
@@ -235,19 +235,6 @@ export function changesRepo(use, root) {
   return use.name === 'Bash' && GIT_COMMIT.test(String(use.input.command ?? ''));
 }
 
-/** Any Jira MCP call (read or write) that names this ticket. */
-export function touchesTicket(use, key) {
-  return /jira_[a-z_]+$/.test(use.name) && JSON.stringify(use.input).toUpperCase().includes(key);
-}
-
-/** A Jira status change for this ticket. */
-export function transitionsTicket(use, key) {
-  const named = JSON.stringify(use.input).toUpperCase().includes(key);
-  if (!named) return false;
-  if (/jira_transition_issue$/.test(use.name)) return true;
-  return /jira_update_issue$/.test(use.name) && Boolean(use.input.transition);
-}
-
 export function keysIn(text, project) {
   const re = new RegExp(`(?<![A-Za-z0-9])${project}-\\d+(?!\\d)`, 'gi');
   return [...new Set((String(text).match(re) ?? []).map((k) => k.toUpperCase()))];
@@ -301,9 +288,4 @@ export function mergeFindings({ command, output, root, project, branchKey }) {
 export function mergedKeys(args) {
   const { fromBranches, fromSubjects } = mergeFindings(args);
   return [...fromBranches, ...fromSubjects];
-}
-
-export function lastIndex(items, predicate) {
-  for (let i = items.length - 1; i >= 0; i -= 1) if (predicate(items[i])) return i;
-  return -1;
 }
