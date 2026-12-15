@@ -39,3 +39,17 @@ test('uds-design-system takes its mode as an argument', () => {
   assert.match(body, /\$ARGUMENTS/);
   assert.equal(exists('commands/design-system.md'), false, 'commands/design-system.md is still there');
 });
+
+/** Every `rules/<file>.md` a skill's body names, as written. */
+const namedRules = (body) => [...new Set([...body.matchAll(/`rules\/([\w./-]+\.md)`/g)].map((m) => m[1]))];
+
+test('uds-setup has the setup, audit and troubleshoot modes', () => {
+  const { frontmatter, body } = readSkill('uds-setup');
+  assert.equal(frontmatter.name, 'uds-setup');
+  for (const mode of ['new', 'audit', 'troubleshoot']) assert.match(frontmatter['argument-hint'] ?? '', new RegExp(`\\b${mode}\\b`));
+  const named = namedRules(body);
+  assert.ok(named.length >= 5, `only ${named.length} rule files named`);
+  for (const f of named) assert.ok(exists(`skills/uds-setup/rules/${f}`), `rules/${f} is named but missing`);
+  assert.equal(exists('skills/uds-project-setup'), false, 'skills/uds-project-setup is still there');
+  for (const c of ['uds-setup', 'uds-audit']) assert.equal(exists(`commands/${c}.md`), false, `commands/${c}.md is still there`);
+});

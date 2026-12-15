@@ -1,18 +1,61 @@
 ---
-name: uds-project-setup
+name: uds-setup
 description: >
-  UDS project scaffolding, CSS configuration, and audit workflow. Use when the
-  user asks to set up a new project with UDS, configure Tailwind v4 with UDS
-  tokens, troubleshoot missing styles or tokens not resolving, audit an existing
-  project for UDS configuration issues, or when mentions of UDS install, CSS
-  imports, data-brand, data-platform, or data-color-scheme appear. Does NOT
-  trigger on component usage or Figma-to-code — see uds-usage-best-practices.
+  UDS project setup, audit and troubleshooting. Use when the user asks to set up a
+  new project with UDS, add UDS to an existing project, configure Tailwind v4 with
+  UDS tokens, audit an existing project for UDS configuration issues, or troubleshoot
+  missing styles or tokens not resolving, or when mentions of UDS install, CSS
+  imports, data-brand, data-platform, or data-color-scheme appear. Does NOT trigger
+  on component usage or Figma-to-code — see uds-components and uds-figma.
+argument-hint: "[new|audit|troubleshoot] [brand] [platform]"
+allowed-tools: ["Bash", "Read", "Write", "Glob", "Grep"]
 ---
 
-# UDS Project Setup
+# UDS setup
 
 Complete guide for scaffolding new UDS projects, configuring CSS/Tailwind, and
 auditing existing projects for configuration issues.
+
+
+## Modes
+
+`$ARGUMENTS`: a mode, then what it needs. With no mode, work it out from the request: an empty
+folder or "set up" means `new`, "check" or "audit" means `audit`, a styling problem means
+`troubleshoot`.
+
+### `new <brand> [platform]`: set up UDS in a new or existing project
+
+`brand` is one of `ionos`, `strato`, `fasthosts`, `homepl`, `strefa`, `udag`, `world4you`,
+`arsys` (ask if missing). `platform` is `comfortable` (default) or `compact`.
+
+1. **Detect the project.** With a `package.json`, add UDS to it. Without one, ask whether to
+   create a Vite + React project first.
+2. **Install** `@ionos-web-design-system/react`, `@ionos-web-design-system/core` and
+   `@ionos-web-design-system/icon`. A 401, 403 or E404 means the npm scope has no access to the
+   internal registry: say so, and suggest asking bowei.xiao@ionos.com for registry access.
+3. **CSS entry file** (`index.css` or `globals.css`): imports in the order of section 3 and
+   `rules/setup-css-imports.md` (tailwindcss → brand → platform → `react/style.css`), with the
+   specific brand, never wildcards.
+4. **Root attributes** `data-brand`, `data-platform`, `data-color-scheme`: `index.html` (Vite) or
+   `app/layout.tsx` (Next.js).
+5. **ThemeProvider** around the tree in the entry component.
+6. **Fonts** from `rules/setup-fonts.md` (section 4).
+7. **Verify** with the checklist in section 5, then report what was configured and what is left.
+
+### `audit [path]`: find UDS configuration problems
+
+Read `rules/setup-audit-checklist.md` and `rules/setup-troubleshooting.md`, then check, in order:
+the UDS packages in `package.json`; the CSS entry file (`@import 'tailwindcss'` first, brand and
+platform present and in order, `react/style.css` present, no CSS imports in JS/TS files); the root
+attributes; `ThemeProvider` wrapping the tree; anti-patterns in `src/` (hex and `rgb(`/`rgba(`
+colours, raw Tailwind colours such as `bg-red-*`, single-dash `border-base`, `text-base` used as a
+font size, `icon={x()}` calls); and font loading. Report every issue with its file, line, severity
+(Critical, High, Medium, Low), what is wrong and the fix. Section 6 has the workflow.
+
+### `troubleshoot`: styles or tokens not working
+
+Start from `rules/setup-troubleshooting.md`, then confirm the CSS import order (section 3) and the
+root attributes before anything else.
 
 ## 1. Reading Order
 
