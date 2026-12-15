@@ -194,3 +194,17 @@ test('loreley-agen carries the jira-sync hooks; loreley carries none', () => {
   assert.equal(readSkill('jira-sync').frontmatter.name, 'jira-sync');
   assert.ok(readSkill('jira-sync').frontmatter['argument-hint'], 'jira-sync has no argument-hint');
 });
+
+test('skill text never depends on ${CLAUDE_PLUGIN_ROOT} being substituted', () => {
+  // A skill's prose isn't documented to get ${CLAUDE_PLUGIN_ROOT}; it always knows its own folder
+  // ("Base directory for this skill"). Shell lines may use it with a fallback: ${CLAUDE_PLUGIN_ROOT:-}.
+  for (const d of readdirSync(join(ROOT, 'skills'), { withFileTypes: true })) {
+    if (!d.isDirectory()) continue;
+    let inFence = false;
+    for (const [i, line] of readFileSync(join(ROOT, 'skills', d.name, 'SKILL.md'), 'utf8').split('\n').entries()) {
+      if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
+      if (!line.includes('CLAUDE_PLUGIN_ROOT')) continue;
+      assert.ok(inFence && line.includes('${CLAUDE_PLUGIN_ROOT:-'), `skills/${d.name}/SKILL.md:${i + 1} relies on \${CLAUDE_PLUGIN_ROOT}: ${line.trim()}`);
+    }
+  }
+});

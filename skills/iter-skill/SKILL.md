@@ -12,8 +12,8 @@ Use this skill with the `rules/illustration-pipeline.md` overlay to
 drive a suggest-only iteration on the run `$ARGUMENTS`.
 
 The skill markdown describes the 7-step loop in full. Steps in brief:
-1. Load context (SQL queries from
-   `${CLAUDE_PLUGIN_ROOT}/skills/iter-skill/rules/illustration-pipeline.md`)
+1. Load context (SQL queries from `rules/illustration-pipeline.md` in this skill's
+   folder)
 2. Present the summary + Player URL
 3. Ask the human what looked wrong
 4. Identify the implicated skill (with ranked triage on uncertainty)

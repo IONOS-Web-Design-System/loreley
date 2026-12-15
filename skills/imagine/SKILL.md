@@ -24,7 +24,8 @@ will live, collect the words, keep them as the person wrote them, and submit.
 
 ## Steps
 
-1. **Read `${CLAUDE_PLUGIN_ROOT}/skills/uds-asset-moderator/rules/human-interactive.md`.** It is the
+1. **Read `../uds-asset-moderator/rules/human-interactive.md`, from this skill's folder** (the plugin's
+   `skills/uds-asset-moderator/rules/human-interactive.md`). It is the
    whole interview: destination → canvas and module, the brief shape for each kind of asset, and
    the payload fields. Read nothing else: the planner reads the brand, layout and image rules
    itself.
@@ -39,8 +40,8 @@ will live, collect the words, keep them as the person wrote them, and submit.
 
 ## Submit
 
-`${CLAUDE_PLUGIN_ROOT}/scripts/imagine.mjs` makes every moderator call and prints JSON. Locate it once
-per session:
+`scripts/imagine.mjs` at the plugin's root (two folders up from this skill's folder) makes every
+moderator call and prints JSON. Locate it once per session:
 
 ```bash
 P="${CLAUDE_PLUGIN_ROOT:-}"
