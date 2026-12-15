@@ -33,6 +33,10 @@ Keep these UDS choices, so every release matches:
     When the bundle comes from a Storybook scrape, compile only the classes it lacks with the same Tailwind version and entry, flatten nesting like the bundle (`optimize` from `@tailwindcss/node`), drop duplicate rules (both platform stylesheets declare the directional utilities), and append them in one `@layer utilities{…}` block with a comment naming the source commit.
   - Run `node <skill>/scripts/check-shadows.mjs components/bundle.css` until it passes. Never hand-write shadow values.
   - Add a `shadow` family to `tokens.json` (the type's `format.md` has the grammar): the 7 Tailwind scale values from `tailwindcss/theme.css` and the 10 directional values from `makeShadowUtilities.ts`, copied exactly, one value for all themes. Each usage note names the class, says it is the same in every brand, and lists the state variants.
+- **Component pages: props from the code.** Each `components/<Name>/README.md` starts from the component's guideline (`packages/react/guidelines/components/*.md`). Its hand-written props table lags the code (Button's `callout` concept was missing for months), so replace it with the one the Storybook generates:
+  - Build the Storybook from the same commit as the bundle: in `apps/storybook-react`, `npm run build:sites` (output `storybook-static/`).
+  - Run `node <skill>/scripts/component-props.mjs --manifest apps/storybook-react/storybook-static/manifests/components.json --system <folder holding components/>`. It rewrites only each page's `## Props` section and reports `updated`, `noReadme` and `noDocgen`. Say which components fall in the last two; never write their props by hand.
+  - Send the changed `components/*/README.md` with the rest of the sync.
 - **Fonts.** The team's system holds every font file, from `static/fonts.css` and `static/fonts/`, so each release can record their checksums.
 - **Usage page and README lines.** `SKILL.md` 3a and 3b, with the Storybook URLs of the current public Storybook.
 

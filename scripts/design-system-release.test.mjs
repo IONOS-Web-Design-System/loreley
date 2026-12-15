@@ -234,3 +234,53 @@ test('usage page names loreley, not uds-orchestrator', () => {
   assert.doesNotMatch(page, /uds-orchestrator@|uds-orchestrator plugin/);
   assert.match(page.split('\n')[0], /Generated from the loreley plugin v\d/);
 });
+
+// ── component-props.mjs: props from the Storybook docgen ────────────────────────────────────────
+function storybookBuild(dir) {
+  const write = (p, v) => { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), typeof v === 'string' ? v : JSON.stringify(v)); };
+  write('manifests/components.json', {
+    v: 0,
+    components: {
+      'atom-button': { id: 'atom-button', name: 'Button', docgen: { $ref: '../services/core/docgen/atom-button.json#/components/atom-button' } },
+      'atom-ghost': { id: 'atom-ghost', name: 'Ghost', docgen: { $ref: '../services/core/docgen/atom-ghost.json#/components/atom-ghost' } },
+      'atom-nodoc': { id: 'atom-nodoc', name: 'NoDoc' },
+    },
+  });
+  write('services/core/docgen/atom-button.json', {
+    components: {
+      'atom-button': {
+        argTypes: {
+          concept: { name: 'concept', description: 'Visual concept.\nPick one.', table: { type: { summary: '"brand" | "monochrome" | "ai" | "callout"' }, defaultValue: { summary: '"monochrome"' } } },
+          icon: { name: 'icon', description: 'Icon function.', table: { type: { summary: 'InjectIconFunction' } } },
+        },
+      },
+    },
+  });
+  write('services/core/docgen/atom-ghost.json', { components: { 'atom-ghost': { argTypes: { text: { name: 'text', table: { type: { summary: 'string' } } } } } } });
+  return join(dir, 'manifests', 'components.json');
+}
+
+test('component-props replaces the hand-written props table with the docgen one', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'uds-props-'));
+  const manifest = storybookBuild(join(tmp, 'sb'));
+  const readme = join(tmp, 'sys', 'components', 'Button', 'README.md');
+  mkdirSync(dirname(readme), { recursive: true });
+  writeFileSync(readme, '# Button\n\nIntro.\n\n## Props\n\n| Prop | Type |\n| `concept` | `"brand" \\| "monochrome" \\| "ai"` |\n\n## Do\n\n- Use brand for the main action.\n');
+  const r = spawnSync(process.execPath, [join(SCRIPTS, 'component-props.mjs'), '--manifest', manifest, '--system', join(tmp, 'sys')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const report = JSON.parse(r.stdout);
+  assert.deepEqual(report.updated, ['Button']);
+  assert.deepEqual(report.noReadme, ['Ghost']);
+  assert.deepEqual(report.noDocgen, ['NoDoc']);
+  const text = readFileSync(readme, 'utf8');
+  assert.match(text, /callout/);
+  assert.match(text, /\| `concept` \| `"brand" \\\| "monochrome" \\\| "ai" \\\| "callout"` \| `"monochrome"` \| Visual concept\. Pick one\. \|/);
+  assert.match(text, /\| `icon` \| `InjectIconFunction` \| — \| Icon function\. \|/);
+  assert.match(text, /## Do\n\n- Use brand for the main action\.\n$/, 'the sections after Props are kept as they were');
+  assert.match(text, /^# Button\n\nIntro\.\n\n## Props\n/);
+});
+
+test('component-props exits 2 when the manifest cannot be read', () => {
+  const r = spawnSync(process.execPath, [join(SCRIPTS, 'component-props.mjs'), '--manifest', '/nope/components.json', '--system', '/tmp'], { encoding: 'utf8' });
+  assert.equal(r.status, 2);
+});
