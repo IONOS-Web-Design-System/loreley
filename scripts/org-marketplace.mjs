@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const REPO = 'IONOS-Web-Design-System/uds-orchestrator';
+const REPO = 'IONOS-Web-Design-System/loreley';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const i = process.argv.indexOf('--ref');
 const ref = i > 0 && process.argv[i + 1] ? process.argv[i + 1] : 'main';

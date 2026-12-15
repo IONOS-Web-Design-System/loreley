@@ -11,7 +11,7 @@ Claude plugins for IONOS Group's design and creative work: the IONOS Universal D
 
 ```
 # Inside Claude Code:
-/plugin marketplace add IONOS-Web-Design-System/uds-orchestrator
+/plugin marketplace add IONOS-Web-Design-System/loreley
 /plugin install loreley@ionos-uds
 
 # The Agen pipeline team also installs:
@@ -25,13 +25,13 @@ Installation scopes:
 
 **Updating:** `/plugin update loreley@ionos-uds`.
 
-**Coming from `uds-orchestrator`:** the plugin was renamed. Updating the `ionos-uds` marketplace moves your install to `loreley` by itself; run `/reload-plugins` once so it downloads. The old commands are now skills (below).
+**Coming from `uds-orchestrator`:** the plugin was renamed, and so was this repository (GitHub forwards the old address, so existing clones and marketplaces keep working). Updating the `ionos-uds` marketplace moves your install to `loreley` by itself; run `/reload-plugins` once so it downloads. The old commands are now skills (below).
 
 ## Local development and testing
 
 ```bash
-git clone git@github.com:IONOS-Web-Design-System/uds-orchestrator.git
-cd uds-orchestrator
+git clone git@github.com:IONOS-Web-Design-System/loreley.git
+cd loreley
 claude plugin validate . --strict      # the marketplace and both plugins
 node --test scripts/*.test.mjs          # structure, release scripts, imagine client
 

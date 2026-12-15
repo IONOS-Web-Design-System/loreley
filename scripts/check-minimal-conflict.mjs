@@ -532,7 +532,7 @@ console.log('PASS — no ✅/❌ photographic example list, no per-scenario ligh
 /* ────────────────────────────────────────────────────────────────────────────
  * HANDOFF — this belongs in image-svc, not here.
  *
- * `uds-orchestrator` has no test harness at all (no package.json, no runner), so this is a
+ * `loreley` (then uds-orchestrator) had no test harness at all (no package.json, no runner), so this is a
  * standalone checked script and it is NOT wired into any CI. It lives here only because
  * `image-svc` was being edited concurrently by another task when it was written.
  *

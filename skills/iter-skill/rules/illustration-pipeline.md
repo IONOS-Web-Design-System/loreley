@@ -15,7 +15,7 @@ metadata:
 | `AGENT_AUTH_TOKEN` source | `$HOME/pipeline-local/secrets/agent-svc.env` (line `AGENT_AUTH_TOKEN=…`) |
 | Health endpoint | `http://localhost:8080/health` |
 | Inlined skills (the three this loop edits) | `remotion-best-practices`, `uds-style-guide`, `uds-wireframe` |
-| Skill source of truth | `$HOME/uds-orchestrator/skills/<slug>/SKILL.md` |
+| Skill source of truth | `$HOME/loreley/skills/<slug>/SKILL.md` |
 
 ## Token resolution
 
@@ -120,7 +120,7 @@ Empty `skillOverrides` is intentional: agent-svc reads the on-disk
 | `Q2` returns zero rows | "Pipeline failed before any LLM attempt — likely an infra issue (Figma fetch, workspace clone, etc.). Out of scope for skill iteration; check `runs.status` and the agent-svc container logs." Stop. |
 | Any attempt has `parse_error IS NOT NULL` | Surface clearly: "this run failed at the OUTPUT CONTRACT parse stage, not at a skill-driven behavior. Editing a skill rarely fixes that — the fix is usually in `agent-svc/src/agents/prompt.ts`. Continue anyway? (y/N)" |
 | `Q8` returns empty | Diagnose mode — fresh investigation, no compare panel. |
-| A `SKILL.md` file missing on disk | "Cannot propose edits — `~/uds-orchestrator/skills/<slug>/SKILL.md` is missing. Fix your orchestrator clone first." Stop. |
+| A `SKILL.md` file missing on disk | "Cannot propose edits — `~/loreley/skills/<slug>/SKILL.md` is missing. Fix your loreley clone first." Stop. |
 | `curl http://localhost:8080/health` non-200 | "Agent-svc container is not reachable. `cd ~/pipeline-local && docker compose up -d agent-svc` and retry." Stop. |
 | `EVAL_MODE` not enabled. The agent-svc auth middleware runs before routing, so an unauthenticated probe always returns 401. Probe with `curl -sS -o /dev/null -w "%{http_code}" -X POST http://localhost:8080/eval/replay -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{}'`. **400** = route registered (validation rejected empty body — fine); **404** = route not registered (EVAL_MODE off); **401** = token wrong. | "`/eval/replay` returned 404 — set `EVAL_MODE=1` in `~/pipeline-local/secrets/agent-svc.env` and `docker compose up -d agent-svc`." Stop. |
 | Triage ambiguity (Step 4) | Surface ranked list, wait for pick. |

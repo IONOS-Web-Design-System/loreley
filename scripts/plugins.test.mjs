@@ -208,3 +208,22 @@ test('skill text never depends on ${CLAUDE_PLUGIN_ROOT} being substituted', () =
     }
   }
 });
+
+test('the repository is loreley: no file names the old GitHub address or a home-folder checkout of the old name', async () => {
+  // The repo was renamed uds-orchestrator -> loreley. GitHub forwards the old address, so a stale one
+  // keeps working until someone creates a new repo under that name. Kept on purpose, and not matched:
+  // the `renames` map (plugin migration), the plugin cache name, the cloud servers' and containers'
+  // mount paths (~/pipeline/uds-orchestrator, /app/template/uds-orchestrator), CHANGELOG.md, internal/
+  // and docs/ (history).
+  const { execFileSync } = await import('node:child_process');
+  const files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n')
+    .filter((f) => /\.(md|mdx|mjs|cjs|js|ts|tsx|json|ya?ml|sh|txt|toml)$/.test(f) && f !== 'CHANGELOG.md' && !/^(internal|docs)\//.test(f) && existsSync(join(ROOT, f)));
+  const stale = /IONOS-Web-Design-System\/uds-orchestrator|(?:~|\$HOME|\$\{HOME\}|\/Users\/[^/\s]+)\/uds-orchestrator\b/;
+  const hits = [];
+  for (const f of files) {
+    const text = readFileSync(join(ROOT, f), 'utf8');
+    if (text.includes('\0')) continue;
+    text.split('\n').forEach((line, i) => { if (stale.test(line)) hits.push(`${f}:${i + 1}`); });
+  }
+  assert.deepEqual(hits, [], `old repository address or checkout path in:\n${hits.join('\n')}`);
+});

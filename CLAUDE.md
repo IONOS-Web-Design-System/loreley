@@ -1,4 +1,7 @@
-# Loreley (repository: uds-orchestrator)
+# Loreley (repository: loreley, formerly uds-orchestrator)
+
+The cloud servers and service containers still read the skills from `~/pipeline/uds-orchestrator` and
+`/app/template/uds-orchestrator`: those deployment paths kept the old name on purpose.
 
 Claude plugins for IONOS Group's design and creative work. One marketplace, `ionos-uds`
 (`.claude-plugin/marketplace.json`), with two plugins over the same repository root:

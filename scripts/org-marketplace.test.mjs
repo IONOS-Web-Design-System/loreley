@@ -20,7 +20,7 @@ test('org marketplace mirrors the public one except the source', () => {
     const { source, ...rest } = p;
     const { source: _, ...pubRest } = pub.plugins[i];
     assert.deepEqual(rest, pubRest, `${p.name}: every field but source is the public entry's`);
-    assert.deepEqual(source, { source: 'github', repo: 'IONOS-Web-Design-System/uds-orchestrator', ref: 'main' });
+    assert.deepEqual(source, { source: 'github', repo: 'IONOS-Web-Design-System/loreley', ref: 'main' });
   }
 });
 

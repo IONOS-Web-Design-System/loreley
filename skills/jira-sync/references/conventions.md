@@ -7,7 +7,7 @@ lives in the "My JIRA management" project docs; keep both in step.
 
 | Repo | Component |
 |---|---|
-| `uds-orchestrator` (the Loreley plugin) | **Loreley** |
+| `loreley` (the Loreley plugins; formerly `uds-orchestrator`) | **Loreley** |
 | `uds` | **Essential component** |
 | `uds-moderator`, `agent-svc`, `agent-svc-ionos-large`, `image-svc`, `remotion-starter`, `dbam` | **Agen visual pipeline** |
 

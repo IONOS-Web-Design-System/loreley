@@ -87,7 +87,7 @@ const page = `<!-- Generated from the loreley plugin v${version} (skills/uds-com
 
 Follow these rules whenever you build with UDS components, in a design, a deck, a prototype or code. For IONOS and STRATO, also follow the brand visual language below. They come from the UDS team's usage guide. Each component's own guidelines page in this system has its props and examples.
 
-For code, the loreley Claude plugin loads these rules, looks each component up in the UDS docs and guidelines, and adds project setup, Figma-to-code and verification. Install it in Claude Code with \`/plugin marketplace add IONOS-Web-Design-System/uds-orchestrator\`, then \`/plugin install loreley@ionos-uds\`.
+For code, the loreley Claude plugin loads these rules, looks each component up in the UDS docs and guidelines, and adds project setup, Figma-to-code and verification. Install it in Claude Code with \`/plugin marketplace add IONOS-Web-Design-System/loreley\`, then \`/plugin install loreley@ionos-uds\`.
 
 ## Critical rules
 

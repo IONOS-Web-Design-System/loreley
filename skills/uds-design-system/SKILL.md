@@ -123,7 +123,7 @@ Either file is the `<listing>` the references name. List again after the last fi
   3. New designs, decks and documents then start with UDS.
 - That the brand is picked with the three switches the README explains, and that the system includes the usage best practices and the IONOS and STRATO visual language.
 - For code, the plugin and the Storybook:
-  - In Claude Code: `/plugin marketplace add IONOS-Web-Design-System/uds-orchestrator`, then `/plugin install loreley@ionos-uds`. To give the whole organization the plugin, an Owner adds it to the organization's plugins.
+  - In Claude Code: `/plugin marketplace add IONOS-Web-Design-System/loreley`, then `/plugin install loreley@ionos-uds`. To give the whole organization the plugin, an Owner adds it to the organization's plugins.
   - The UDS docs MCP server (`release.json` `storybook.mcp`) gives agents every component's stories, props and usage. With the plugin installed, Claude Code connects to it automatically as `uds-docs`. Without the plugin: `claude mcp add --transport http uds-docs <mcp>`. In claude.ai, an Owner can add it as a custom connector so design sessions can use it too.
   Offer these once, and install nothing without the person's go-ahead.
 - How to update later: download the newer release and run `/loreley:uds-design-system update <zip>`.

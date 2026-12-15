@@ -129,7 +129,7 @@ context that a human pasting it into vim/VS Code can find the location.
 
 ### Step 6 — Apply (only on explicit confirmation)
 
-Ask: "Apply this to `~/uds-orchestrator/skills/<slug>/SKILL.md`?"
+Ask: "Apply this to `~/loreley/skills/<slug>/SKILL.md`?"
 
 Three branches:
 - **yes** → use the `Edit` tool to apply, then proceed to Step 7
