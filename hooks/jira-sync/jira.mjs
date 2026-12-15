@@ -26,11 +26,12 @@ function networkReason(err) {
   return code || cause?.message || err?.message || 'network error';
 }
 
-/** A client from JIRA_URL and JIRA_PERSONAL_TOKEN, or null when either is unset. No call starts or
+/** A client from JIRA_URL and the token (JIRA_AUTOMATION_TOKEN, a token made for this automation, else
+ *  JIRA_PERSONAL_TOKEN, the one the Jira MCP server reads), or null when the URL or both tokens are unset. No call starts or
  *  runs past `deadline` (epoch ms), when given. */
 export function jiraFromEnv(env = process.env, { deadline } = {}) {
   const base = String(env.JIRA_URL ?? '').trim().replace(/\/+$/, '');
-  const token = String(env.JIRA_PERSONAL_TOKEN ?? '').trim();
+  const token = String(env.JIRA_AUTOMATION_TOKEN || env.JIRA_PERSONAL_TOKEN || '').trim();
   if (!base || !token) return null;
 
   async function call(method, path, body) {

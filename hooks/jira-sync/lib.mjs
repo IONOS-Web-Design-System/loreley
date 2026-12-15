@@ -79,6 +79,9 @@ export function loadConfig(root) {
     epic: typeof raw.epic === 'string' && raw.epic ? raw.epic : null,
     // Comments are off unless the repo opts in; even then, only with the person's yes on a draft.
     comments: raw.comments === 'ask' ? 'ask' : 'off',
+    // The branch work merges into, when it is not the repo's default (git-flow's develop). A value
+    // git could not name a branch with is ignored.
+    baseBranch: typeof raw.baseBranch === 'string' && /^[A-Za-z0-9][\w./-]*$/.test(raw.baseBranch) && !raw.baseBranch.includes('..') ? raw.baseBranch : null,
   };
 }
 
@@ -169,7 +172,10 @@ export function currentBranch(root) {
   return branch && branch !== 'HEAD' ? branch : null;
 }
 
-/** The branch work is merged back into: origin's HEAD if known, else main or master. */
+/** The branch work is merged back into: the repo's `baseBranch` setting, else the default branch. */
+export const baseBranch = (root, cfg) => cfg?.baseBranch ?? defaultBranch(root);
+
+/** The repo's default branch: origin's HEAD if known, else main or master. */
 export function defaultBranch(root) {
   const head = git(['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'], root);
   if (head) return head.replace(/^[^/]+\//, '');
@@ -307,7 +313,7 @@ export function prSelector(command) {
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * What a command merged into the default branch.
+ * What a command merged into the base branch (`base`, else the repo's default branch).
  * - `fromBranches`: tickets whose work this command certainly merged: a branch the pushed commits'
  *   merge subjects name ("Merge branch 'X'", "Merge pull request #N from owner/X"), or, for a
  *   `gh pr merge` / `glab mr merge` with no other PR named, the current branch's.
@@ -317,13 +323,13 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * - `otherPr`: the PR a `gh pr merge` named when it is not the current branch's.
  * A key only in a commit body (`Refs: UDS-12`) is partial work and counts for neither.
  */
-export function mergeFindings({ command, output, root, project, branch, branchKey }) {
+export function mergeFindings({ command, output, root, project, branch, branchKey, base }) {
   const fromBranches = new Set();
   const candidates = new Set();
   let otherPr = null;
   const text = String(output ?? '');
   if (GIT_PUSH.test(command)) {
-    const target = defaultBranch(root);
+    const target = base ?? defaultBranch(root);
     for (const [, from, to, , dest] of text.matchAll(PUSH_LINE)) {
       if (dest.replace(/^refs\/heads\//, '') !== target) continue;
       const subjects = git(['log', '--format=%s', `${from}..${to}`], root);

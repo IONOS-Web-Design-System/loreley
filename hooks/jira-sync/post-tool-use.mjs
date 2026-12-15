@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // PostToolUse (Edit, Write, MultiEdit, NotebookEdit, Bash). Moves the branch's ticket itself:
 // - to In Progress on the first change in this repo for it (once per session);
-// - to Resolved once its work is merged into the default branch and pushed.
+// - to Resolved once its work is merged into the base branch (.jira-sync.json `baseBranch`, else the
+//   repo's default branch) and pushed.
 // Only the branch's own ticket, only when assigned to the person or unassigned, only by a
 // transition Jira offers directly (jira.mjs moveStatus). Never comments, never creates or edits a
 // ticket: those are Claude's, after the person approves a draft. Also names a new branch's ticket.
@@ -15,6 +16,7 @@ import {
   emit,
   hasRun,
   isDisabled,
+  baseBranch,
   loadConfig,
   markRun,
   mergeFindings,
@@ -33,7 +35,7 @@ import { RETRY, aboutMove, retryPending } from './moves.mjs';
 const DEADLINE_MS = 6_500;
 const NEW_BRANCH = /\bgit\b.*\b(?:checkout\s+-[bB]|switch\s+(?:-c|--create))\s/;
 const MAY_MERGE = /\b(?:git\b.*\bpush|gh\s+pr\s+merge|glab\s+mr\s+merge)\b/;
-const NO_ENV = "[jira-sync] JIRA_URL and JIRA_PERSONAL_TOKEN aren't set, so ticket status can't move by itself (README → Jira sync).";
+const NO_ENV = "[jira-sync] JIRA_URL and a token (JIRA_AUTOMATION_TOKEN or JIRA_PERSONAL_TOKEN) aren't set, so ticket status can't move by itself (README → Jira sync).";
 
 /** Bash results arrive as { stdout, stderr }; git push reports the updated refs on stderr. */
 function responseText(response) {
@@ -88,13 +90,14 @@ await runHook(async () => {
         project: cfg.project,
         branch,
         branchKey: ticket?.key ?? null,
+        base: baseBranch(root, cfg),
       });
       const started = new Set(startedKeys(sid));
       const own = [...fromBranches, ...fromSubjects.filter((k) => started.has(k))];
       const others = fromSubjects.filter((k) => !started.has(k));
       for (const key of own) {
         if (!client) {
-          lines.push(`[jira-sync] ${key} was merged and pushed, but JIRA_URL and JIRA_PERSONAL_TOKEN aren't set, so it can't move to Resolved by itself (README → Jira sync).`);
+          lines.push(`[jira-sync] ${key} was merged and pushed, but JIRA_URL and a token (JIRA_AUTOMATION_TOKEN or JIRA_PERSONAL_TOKEN) aren't set, so it can't move to Resolved by itself (README → Jira sync).`);
           continue;
         }
         // Owed before asking, so a hook cut short still leaves it for the next one.

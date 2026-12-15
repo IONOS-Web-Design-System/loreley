@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SessionStart: tell Claude which Jira ticket this session's branch belongs to.
-import { currentBranch, emit, isDisabled, loadConfig, readHookInput, repoRoot, resolveTicket, runHook } from './lib.mjs';
+import { baseBranch, currentBranch, emit, isDisabled, loadConfig, readHookInput, repoRoot, resolveTicket, runHook } from './lib.mjs';
 import { jiraFromEnv } from './jira.mjs';
 import { retryPending } from './moves.mjs';
 
@@ -37,7 +37,7 @@ await runHook(async () => {
   if (ticket) {
     lines.push(
       `Branch "${branch}" belongs to ${ticket.key} (from the ${ticket.source}).`,
-      `Its status moves by itself: to In Progress at your first change, to Resolved once the work is merged into the default branch and pushed. Don't move it yourself.`,
+      `Its status moves by itself: to In Progress at your first change, to Resolved once the work is merged into ${baseBranch(root, cfg)} and pushed. Don't move it yourself.`,
     );
   } else if (branch) {
     lines.push(

@@ -73,7 +73,7 @@ function transcript(dir, uses) {
 // never a non-loopback JIRA_URL, even if a check asks for one.
 const STATE_RUN = mkdtempSync(join(tmpdir(), 'jira-sync-run-'));
 function childEnv(extra = {}) {
-  const env = { ...process.env, JIRA_SYNC: '', JIRA_URL: '', JIRA_PERSONAL_TOKEN: '', TMPDIR: STATE_RUN, ...extra };
+  const env = { ...process.env, JIRA_SYNC: '', JIRA_URL: '', JIRA_PERSONAL_TOKEN: '', JIRA_AUTOMATION_TOKEN: '', TMPDIR: STATE_RUN, ...extra };
   if (env.JIRA_URL && !/^http:\/\/127\.0\.0\.1[:/]/.test(env.JIRA_URL)) {
     throw new Error(`refusing to give a hook JIRA_URL=${env.JIRA_URL}: the suite only talks to its own fake Jira`);
   }
@@ -484,6 +484,53 @@ function silentJira() {
   check('errors: a Jira that never answers says it timed out', /timed out/.test(ctx(r2)), r2.out);
   slow.server.closeAllConnections?.();
   slow.server.close();
+}
+
+{
+  // JIRA_AUTOMATION_TOKEN: a token made for this automation, preferred over JIRA_PERSONAL_TOKEN.
+  const saved = process.env.JIRA_AUTOMATION_TOKEN;
+  process.env.JIRA_AUTOMATION_TOKEN = 'runner-secret';
+  check("isolation: the runner's JIRA_AUTOMATION_TOKEN never reaches a hook", !childEnv().JIRA_AUTOMATION_TOKEN, JSON.stringify(childEnv().JIRA_AUTOMATION_TOKEN));
+  if (saved === undefined) delete process.env.JIRA_AUTOMATION_TOKEN; else process.env.JIRA_AUTOMATION_TOKEN = saved;
+  const jira = await fakeJira({ 'FAKE-267': openIssue() }, { token: 'auto' });
+  const r = await editIn(makeRepo(), session(), { JIRA_URL: jira.url, JIRA_AUTOMATION_TOKEN: 'auto' });
+  check('env: JIRA_AUTOMATION_TOKEN alone moves the ticket', posts(jira.requests).length === 1, r.out);
+  const jira2 = await fakeJira({ 'FAKE-267': openIssue() }, { token: 'auto' });
+  const r2 = await editIn(makeRepo(), session(), { JIRA_URL: jira2.url, JIRA_PERSONAL_TOKEN: 'old', JIRA_AUTOMATION_TOKEN: 'auto' });
+  check('env: JIRA_AUTOMATION_TOKEN wins over JIRA_PERSONAL_TOKEN', posts(jira2.requests).length === 1, r2.out);
+  jira.server.close();
+  jira2.server.close();
+}
+
+{
+  // baseBranch: the branch work merges into, when it is not the repo's default (git-flow's develop).
+  const developRepo = (baseBranch) => {
+    const dir = makeRepo({ config: { ...CONFIG, baseBranch } });
+    const g = gitIn(dir);
+    commitFile(dir, 'a.txt', 'feat: the work');
+    g('branch', 'develop', 'main');
+    return { dir, g };
+  };
+  const mergeAndPush = ({ dir, g }, into) => {
+    g('checkout', '-q', into);
+    const before = g('rev-parse', 'HEAD');
+    g('merge', '-q', '--no-ff', '-m', "Merge branch 'FAKE-267-rename-to-loreley'", 'FAKE-267-rename-to-loreley');
+    return { cwd: dir, tool_name: 'Bash', tool_input: { command: `git push origin ${into}` }, tool_response: { stdout: '', stderr: pushLine(before, g('rev-parse', 'HEAD'), into) } };
+  };
+  let jira = await fakeJira({ 'FAKE-267': resolvable({ required: false }) });
+  let r = await runAsync('post-tool-use.mjs', { ...mergeAndPush(developRepo('develop'), 'develop'), session_id: session() }, { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('baseBranch: develop — a pushed merge into develop resolves the ticket', posts(jira.requests).length === 1 && ctx(r).includes('Resolved'), r.out);
+  jira.server.close();
+  jira = await fakeJira({ 'FAKE-267': resolvable({ required: false }) });
+  r = await runAsync('post-tool-use.mjs', { ...mergeAndPush(developRepo('develop'), 'main'), session_id: session() }, { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('baseBranch: develop — a push to main resolves nothing', posts(jira.requests).length === 0, r.out);
+  jira.server.close();
+  jira = await fakeJira({ 'FAKE-267': resolvable({ required: false }) });
+  r = await runAsync('post-tool-use.mjs', { ...mergeAndPush(developRepo('not a branch!'), 'main'), session_id: session() }, { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('baseBranch: an invalid value falls back to the default branch', posts(jira.requests).length === 1, r.out);
+  jira.server.close();
+  const s = await runAsync('session-start.mjs', { cwd: developRepo('develop').dir, session_id: session(), source: 'startup' }, {});
+  check('baseBranch: the session-start line names develop', /merged into develop/.test(ctx(s)), s.out);
 }
 
 for (const t of temps) rmSync(t, { recursive: true, force: true });

@@ -24,7 +24,7 @@ export function aboutMove(key, target, r) {
     case 'no-such-issue':
       return `[jira-sync] ${key} isn't in Jira (or the token can't see it), so its status wasn't moved.`;
     case 'unauthorized':
-      return `[jira-sync] Jira refused the token (check JIRA_PERSONAL_TOKEN), so ${key} wasn't moved to ${target}; it will try again.`;
+      return `[jira-sync] Jira refused the token (check JIRA_AUTOMATION_TOKEN or JIRA_PERSONAL_TOKEN), so ${key} wasn't moved to ${target}; it will try again.`;
     default:
       return `[jira-sync] Jira couldn't be reached (${r.error ?? 'no answer'}), so ${key} wasn't moved to ${target}; it will try again.`;
   }

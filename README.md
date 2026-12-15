@@ -105,14 +105,14 @@ Part of `loreley-agen`. A repo opts in with a committed `.jira-sync.json` at its
 
 In a Claude Code session in that repo:
 
-- **The status moves by itself.** The first change for the branch's ticket moves it to **In Progress**; merging its work into the default branch and pushing moves it to **Resolved**. The hooks do it, for the branch's own ticket only, when it is assigned to you or unassigned, and only through a transition Jira offers directly. When they can't, Claude tells you why in one line.
+- **The status moves by itself.** The first change for the branch's ticket moves it to **In Progress**; merging its work into the base branch and pushing moves it to **Resolved**. The base branch is the repo's default branch, or `baseBranch` in `.jira-sync.json` (`"baseBranch": "develop"` for git-flow). The hooks do it, for the branch's own ticket only, when it is assigned to you or unassigned, and only through a transition Jira offers directly. When they can't, Claude tells you why in one line.
 - **Every write waits for you.** Creating a ticket, changing anything in one, and commenting always show you a draft first and happen only after your yes.
 - **No comments by default.** With `"comments": "ask"` in `.jira-sync.json`, Claude offers one draft comment after a ticket is resolved.
 - Name branches after their ticket (`UDS-267-rename-to-loreley`), or link one: `git config branch.<branch>.jira UDS-267`. `JIRA_SYNC=off` turns the hooks off for a session.
 
 ### One-time setup
 
-1. **For the status moves**, in `~/.claude/settings.json` under `env`: `"JIRA_URL": "https://<your-jira-host>"` and `"JIRA_PERSONAL_TOKEN": "<your Jira personal access token>"`. Use the `https` address: the hooks don't follow redirects.
+1. **For the status moves**, in `~/.claude/settings.json` under `env`: `"JIRA_URL": "https://<your-jira-host>"` and `"JIRA_AUTOMATION_TOKEN": "<a Jira personal access token>"` (the hooks also read `JIRA_PERSONAL_TOKEN`, the name the MCP server uses, when `JIRA_AUTOMATION_TOKEN` isn't set). Make a new token in Jira under your profile → Personal Access Tokens. Use the `https` address: the hooks don't follow redirects.
 2. **For Claude's drafts and lookups**, the [`mcp-atlassian`](https://github.com/sooperset/mcp-atlassian) MCP server, on the `https` address and pinned to a version you tested:
 
    ```bash
