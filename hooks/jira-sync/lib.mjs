@@ -1,13 +1,14 @@
 // Shared helpers for the jira-sync hooks.
 //
-// The hooks never call Jira themselves and never need a token. They read the repo's
-// `.jira-sync.json`, work out which ticket a branch belongs to, and tell Claude (through hook
-// output) when a ticket's status should change: to In Progress when work starts, to Resolved
-// once the work is merged into the default branch and pushed. The Jira calls themselves are
-// made by Claude through the Jira MCP tools, following skills/jira-sync/SKILL.md.
+// The hooks read the repo's `.jira-sync.json`, work out which ticket a branch belongs to, and
+// move that ticket's status themselves (jira.mjs): In Progress when work starts, Resolved once
+// the work is merged into the default branch and pushed. Anything with words (creating or
+// editing a ticket, a comment) is Claude's, through the Jira MCP tools, and only after the
+// person approves a draft (skills/jira-sync/SKILL.md).
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 
 export const CONFIG_FILE = '.jira-sync.json';
@@ -80,6 +81,57 @@ export function loadConfig(root) {
     enforce: ['block', 'remind', 'off'].includes(raw.enforce) ? raw.enforce : 'block',
   };
 }
+
+// ── Per-session state: what this session already did, which tickets it started work on, and
+//    status moves still to retry. One JSON file per session id under the OS temp folder.
+function stateFile(sessionId) {
+  const safe = String(sessionId || `pid-${process.ppid}`).replace(/[^\w.-]/g, '_');
+  return join(tmpdir(), 'jira-sync', `${safe}.json`);
+}
+
+export function readState(sessionId) {
+  try {
+    const s = JSON.parse(readFileSync(stateFile(sessionId), 'utf8'));
+    return { done: s.done ?? {}, started: s.started ?? [], pending: s.pending ?? [] };
+  } catch {
+    return { done: {}, started: [], pending: [] };
+  }
+}
+
+export function writeState(sessionId, state) {
+  try {
+    const f = stateFile(sessionId);
+    mkdirSync(dirname(f), { recursive: true });
+    writeFileSync(f, JSON.stringify(state));
+  } catch {
+    // State is a convenience: without it a message may repeat, nothing breaks.
+  }
+}
+
+export function hasRun(sessionId, tag) {
+  return Boolean(readState(sessionId).done[tag]);
+}
+
+export function markRun(sessionId, tag) {
+  const s = readState(sessionId);
+  s.done[tag] = true;
+  writeState(sessionId, s);
+}
+
+/** True the first time `tag` is asked for in this session, false after. */
+export function once(sessionId, tag) {
+  if (hasRun(sessionId, tag)) return false;
+  markRun(sessionId, tag);
+  return true;
+}
+
+export function noteStarted(sessionId, key) {
+  const s = readState(sessionId);
+  if (!s.started.includes(key)) s.started.push(key);
+  writeState(sessionId, s);
+}
+
+export const startedKeys = (sessionId) => readState(sessionId).started;
 
 export function currentBranch(root) {
   const branch = git(['rev-parse', '--abbrev-ref', 'HEAD'], root);
@@ -216,26 +268,39 @@ function branches(root, mergedInto) {
  * - `gh pr merge` / `glab mr merge` that reports a merge: keys in its output, plus the
  *   current branch's ticket.
  */
-export function mergedKeys({ command, output, root, project, branchKey }) {
-  const keys = new Set();
+/**
+ * What a command merged into the default branch: `fromBranches`, the tickets of branches the push
+ * merged (or, for `gh pr merge` / `glab mr merge`, the current branch's), and `fromSubjects`, keys
+ * in the subject lines of the pushed commits (or of the merge output). A key only in a commit
+ * body (`Refs: UDS-12`) is partial work and counts for neither.
+ */
+export function mergeFindings({ command, output, root, project, branchKey }) {
+  const fromBranches = new Set();
+  const fromSubjects = new Set();
   const text = String(output ?? '');
   if (GIT_PUSH.test(command)) {
     const target = defaultBranch(root);
     for (const [, from, to, , dest] of text.matchAll(PUSH_LINE)) {
       if (dest.replace(/^refs\/heads\//, '') !== target) continue;
-      for (const k of keysIn(git(['log', '--format=%s', `${from}..${to}`], root), project)) keys.add(k);
+      for (const k of keysIn(git(['log', '--format=%s', `${from}..${to}`], root), project)) fromSubjects.add(k);
       const before = new Set(branches(root, from));
       for (const b of branches(root, to)) {
         if (b === target || before.has(b)) continue;
         const ticket = resolveTicket(root, b, project);
-        if (ticket) keys.add(ticket.key);
+        if (ticket) fromBranches.add(ticket.key);
       }
     }
   } else if (PR_MERGE.test(command) && PR_MERGED_OUTPUT.test(text)) {
-    for (const k of keysIn(text, project)) keys.add(k);
-    if (branchKey) keys.add(branchKey);
+    for (const k of keysIn(text, project)) fromSubjects.add(k);
+    if (branchKey) fromBranches.add(branchKey);
   }
-  return [...keys];
+  return { fromBranches: [...fromBranches], fromSubjects: [...fromSubjects].filter((k) => !fromBranches.has(k)) };
+}
+
+/** Every key `mergeFindings` finds, from branches and subjects alike. */
+export function mergedKeys(args) {
+  const { fromBranches, fromSubjects } = mergeFindings(args);
+  return [...fromBranches, ...fromSubjects];
 }
 
 export function lastIndex(items, predicate) {

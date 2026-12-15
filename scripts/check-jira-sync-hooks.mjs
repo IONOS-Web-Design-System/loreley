@@ -7,7 +7,8 @@
 // stdin, and checks what the hook prints. Needs only node and git. Not wired into CI: this
 // repo has no test harness (see CLAUDE.md, "Checked scripts").
 
-import { spawnSync, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
@@ -236,6 +237,153 @@ console.log('jira-sync hooks');
   const rb = post(nb, 'git checkout -b feat/x', {});
   check('post-tool-use: new branch without ticket suggests a name', ctx(rb).includes('UDS-123-short-slug'), rb.out);
   check('post-tool-use: other tools are ignored', run('post-tool-use.mjs', { cwd: dir, tool_name: 'Edit', tool_input: {} }).out === '');
+}
+
+// ── The hooks move the status themselves (fake Jira) ────────────────────────
+const STATE = mkdtempSync(join(tmpdir(), 'jira-sync-state-'));
+temps.push(STATE);
+let sid = 0;
+const session = () => `s${process.pid}-${++sid}`;
+
+/** A fake Jira Server: issues by key; every request recorded. */
+function fakeJira(issues, { token = 't' } = {}) {
+  const requests = [];
+  const server = createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      requests.push({ method: req.method, path: req.url.split('?')[0], body: body ? JSON.parse(body) : null });
+      const send = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(obj === undefined ? '' : JSON.stringify(obj)); };
+      if (req.headers.authorization !== `Bearer ${token}`) return send(401, { errorMessages: ['nope'] });
+      if (req.url.startsWith('/rest/api/2/myself')) return send(200, { name: 'me', key: 'me' });
+      const m = /^\/rest\/api\/2\/issue\/([A-Z]+-\d+)(\/transitions|\/comment)?/.exec(req.url);
+      const issue = m && issues[m[1]];
+      if (!issue) return send(404, { errorMessages: ['no such issue'] });
+      if (!m[2]) return send(200, { key: m[1], fields: { status: { name: issue.status, statusCategory: { key: issue.category } }, assignee: issue.assignee ? { name: issue.assignee, key: issue.assignee } : null } });
+      if (m[2] === '/transitions' && req.method === 'GET') return send(200, { transitions: issue.transitions });
+      if (m[2] === '/transitions' && req.method === 'POST') {
+        const tr = issue.transitions.find((x) => x.id === JSON.parse(body).transition.id);
+        issue.status = tr.to.name;
+        return send(204);
+      }
+      return send(201, {});
+    });
+  });
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ server, requests, url: `http://127.0.0.1:${server.address().port}` })));
+}
+
+const T_PROGRESS = { id: '11', name: 'Start Progress', to: { name: 'In Progress' } };
+const T_RESOLVE = (resolution) => ({ id: '21', name: 'Resolve Issue', to: { name: 'Resolved' }, ...(resolution ? { fields: { resolution } } : {}) });
+const openIssue = (extra = {}) => ({ status: 'Open', category: 'new', assignee: 'me', transitions: [T_PROGRESS], ...extra });
+
+function runAsync(hook, input, env = {}) {
+  return new Promise((ok) => {
+    const child = spawn('node', [join(HOOKS, hook)], { env: { ...process.env, JIRA_SYNC: '', TMPDIR: STATE, JIRA_URL: '', JIRA_PERSONAL_TOKEN: '', ...env } });
+    let out = '';
+    child.stdout.on('data', (c) => (out += c));
+    child.on('close', (code) => { out = out.trim(); ok({ code, out, json: out ? JSON.parse(out) : null }); });
+    child.stdin.end(JSON.stringify(input));
+  });
+}
+const editIn = (dir, s, env) => runAsync('post-tool-use.mjs', { cwd: dir, session_id: s, tool_name: 'Edit', tool_input: { file_path: join(dir, 'README.md') } }, env);
+const posts = (reqs, what = 'transitions') => reqs.filter((r) => r.method === 'POST' && r.path.endsWith(`/${what}`));
+
+{
+  const jira = await fakeJira({ 'UDS-267': openIssue() });
+  const env = { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' };
+  const dir = makeRepo();
+  const s = session();
+  const r1 = await editIn(dir, s, env);
+  check('work start: first edit moves an Open ticket assigned to me to In Progress',
+    posts(jira.requests).length === 1 && posts(jira.requests)[0].body.transition.id === '11' && posts(jira.requests, 'comment').length === 0, JSON.stringify(jira.requests));
+  check('work start: says it moved, in one line', ctx(r1).includes('UDS-267') && ctx(r1).includes('In Progress') && !ctx(r1).includes('\n'), r1.out);
+  const before = jira.requests.length;
+  await editIn(dir, s, env);
+  check('work start: a second edit in the same session makes no Jira call', jira.requests.length === before, JSON.stringify(jira.requests.slice(before)));
+  jira.server.close();
+}
+{
+  const jira = await fakeJira({ 'UDS-267': openIssue({ assignee: 'colleague' }) });
+  const r = await editIn(makeRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('work start: a ticket assigned to someone else is left; one line says so', posts(jira.requests).length === 0 && /someone else/.test(ctx(r)), r.out);
+  jira.server.close();
+}
+{
+  const jira = await fakeJira({ 'UDS-267': openIssue({ status: 'Waiting', transitions: [{ id: '31', name: 'Reopen', to: { name: 'Open' } }] }) });
+  const r = await editIn(makeRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('work start: Waiting has no direct In Progress transition → left, one line', posts(jira.requests).length === 0 && /no direct/.test(ctx(r)) && ctx(r).includes('Waiting'), r.out);
+  jira.server.close();
+}
+{
+  const jira = await fakeJira({ 'UDS-267': openIssue({ status: 'In Review', category: 'indeterminate' }) });
+  const r = await editIn(makeRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('work start: a ticket already past In Progress is left silently', posts(jira.requests).length === 0 && r.out === '', r.out);
+  jira.server.close();
+}
+
+/** A repo whose UDS-267 branch is merged into main with --no-ff; returns the push to report. */
+function mergedRepo(extraSubject) {
+  const dir = makeRepo();
+  const g = gitIn(dir);
+  commitFile(dir, 'a.txt', 'feat: the work');
+  g('checkout', '-q', 'main');
+  const before = g('rev-parse', 'HEAD');
+  if (extraSubject) commitFile(dir, 'x.txt', extraSubject);
+  g('merge', '-q', '--no-ff', '-m', "Merge branch 'UDS-267-rename-to-loreley'", 'UDS-267-rename-to-loreley');
+  return { dir, push: { stdout: '', stderr: pushLine(before, g('rev-parse', 'HEAD')) } };
+}
+const pushIn = (m, s, env) => runAsync('post-tool-use.mjs', { cwd: m.dir, session_id: s, tool_name: 'Bash', tool_input: { command: 'git push origin main' }, tool_response: m.push }, env);
+const resolvable = (resolution) => ({ status: 'In Progress', category: 'indeterminate', assignee: 'me', transitions: [T_RESOLVE(resolution)] });
+
+{
+  const jira = await fakeJira({ 'UDS-267': resolvable({ required: true, defaultValue: { name: 'Fixed' }, allowedValues: [{ name: 'Fixed' }, { name: 'Done' }] }) });
+  const r = await pushIn(mergedRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  const p = posts(jira.requests);
+  check('merge: pushed merge resolves the branch ticket with the default resolution', p.length === 1 && p[0].body.fields?.resolution?.name === 'Fixed' && posts(jira.requests, 'comment').length === 0, JSON.stringify(p));
+  check('merge: says it resolved, without asking for a comment', ctx(r).includes('Resolved') && !/comment/i.test(ctx(r)), r.out);
+  jira.server.close();
+}
+{
+  const jira = await fakeJira({ 'UDS-267': resolvable({ required: true, allowedValues: [{ name: "Won't Fix" }, { name: 'Done' }] }) });
+  await pushIn(mergedRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('merge: no default resolution → "Done"', posts(jira.requests)[0]?.body.fields?.resolution?.name === 'Done', JSON.stringify(jira.requests));
+  jira.server.close();
+}
+{
+  const jira = await fakeJira({ 'UDS-267': resolvable({ required: true, allowedValues: [{ name: "Won't Fix" }] }) });
+  const r = await pushIn(mergedRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('merge: no "Done" → left, one line', posts(jira.requests).length === 0 && /resolution/.test(ctx(r)), r.out);
+  jira.server.close();
+}
+{
+  const jira = await fakeJira({ 'UDS-267': resolvable(null), 'UDS-500': resolvable(null) });
+  const r = await pushIn(mergedRepo('UDS-500: a colleague fix'), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  const keys = posts(jira.requests).map((x) => x.path.split('/')[5]);
+  check("merge: a colleague's key in a pushed subject is not resolved", keys.includes('UDS-267') && !keys.includes('UDS-500') && ctx(r).includes('UDS-500') && /ask/i.test(ctx(r)), `${JSON.stringify(keys)} ${r.out}`);
+  jira.server.close();
+}
+{
+  // Unreachable: a port with nothing listening, then a wrong token (401). Never blocks; retries.
+  const probe = await fakeJira({});
+  const deadUrl = probe.url;
+  probe.server.close();
+  const dir = makeRepo();
+  const s = session();
+  const r = await editIn(dir, s, { JIRA_URL: deadUrl, JIRA_PERSONAL_TOKEN: 't' });
+  check('unreachable: connection refused → exit 0, one line, no block', r.code === 0 && /reach/i.test(ctx(r)) && r.json?.decision === undefined, r.out);
+  const jira = await fakeJira({ 'UDS-267': openIssue() }, { token: 'right' });
+  const r401 = await editIn(dir, s, { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 'wrong' });
+  check('unreachable: 401 → exit 0, one line naming the token', r401.code === 0 && /token/i.test(ctx(r401)) && posts(jira.requests).length === 0, r401.out);
+  await editIn(dir, s, { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 'right' });
+  check('unreachable: the next trigger tries again', posts(jira.requests).length === 1, JSON.stringify(jira.requests));
+  jira.server.close();
+}
+{
+  const dir = makeRepo();
+  const s = session();
+  const r1 = await editIn(dir, s, {});
+  const r2 = await editIn(dir, s, {});
+  check('no JIRA_URL/token: no call, one line once per session pointing at the README', /JIRA_URL/.test(ctx(r1)) && /README/.test(ctx(r1)) && r2.out === '', `${r1.out} | ${r2.out}`);
 }
 
 for (const t of temps) rmSync(t, { recursive: true, force: true });
