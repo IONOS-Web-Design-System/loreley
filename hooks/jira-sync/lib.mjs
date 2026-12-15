@@ -354,9 +354,3 @@ export function mergeFindings({ command, output, root, project, branch, branchKe
   }
   return { fromBranches: [...fromBranches], fromSubjects: [...candidates].filter((k) => !fromBranches.has(k)), otherPr };
 }
-
-/** Every key `mergeFindings` finds, from branches and subjects alike. */
-export function mergedKeys(args) {
-  const { fromBranches, fromSubjects } = mergeFindings(args);
-  return [...fromBranches, ...fromSubjects];
-}

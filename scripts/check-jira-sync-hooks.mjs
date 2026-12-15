@@ -4,8 +4,8 @@
 //   node scripts/check-jira-sync-hooks.mjs [--verbose]    # exit 0 green, 1 a check failed
 //
 // Builds a throwaway git repo per case, feeds each hook the JSON Claude Code would send on
-// stdin, and checks what the hook prints. Needs only node and git. Not wired into CI: this
-// repo has no test harness (see CLAUDE.md, "Checked scripts").
+// stdin, and checks what the hook prints. Needs only node and git. Wired into CI
+// (.github/workflows/skills-guards.yml, job jira-sync-hooks).
 
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
