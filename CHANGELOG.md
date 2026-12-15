@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.1.1](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.1.0...v4.1.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **jira-sync:** resolve with "Done/Fixed" when Jira names its done resolution that way ([0d66ce3](https://github.com/IONOS-Web-Design-System/loreley/commit/0d66ce3238a7fcf6caa6a89ca3b24426085b6419))
+
+
+### Miscellaneous
+
+* **jira-sync:** fix stale CI comment, drop unused mergedKeys ([ad09e99](https://github.com/IONOS-Web-Design-System/loreley/commit/ad09e9944044801427b9e5062dc33d2767c4f342))
+
 ## [4.1.0](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.0.1...v4.1.0) (2026-12-15)
 
 
