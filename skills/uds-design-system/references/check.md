@@ -22,4 +22,4 @@ It has no record to compare with: it is the system releases are cut from, kept c
 - The installed UDS version, its release date, and when and by whom it was last set up or updated.
 - Whether the system still matches the release. If not, which pages changed since and which files are missing. Changes are allowed; this is so they know, and so an update can ask about them.
 - The fonts: how many of the expected ones are present, the missing ones as `SKILL.md` 3c lists them, and any added font that is not the UDS team's file (it may be a different version or cut of the font).
-- If they have a newer release, that `/design-system update <zip>` installs it.
+- If they have a newer release, that `/loreley:uds-design-system update <zip>` installs it.

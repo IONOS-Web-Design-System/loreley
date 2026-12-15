@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds the design system's "Usage best practices" page (project/usage-best-practices.md)
-// from the uds-usage-best-practices skill, so designs, decks and prototypes built from the
+// from the uds-components skill, so designs, decks and prototypes built from the
 // design system follow the same rules as code built with the plugin.
 //
 // Usage: node usage-page.mjs > <dir>/project/usage-best-practices.md
@@ -82,12 +82,12 @@ if (!/^### /m.test(visual)) fail('visual-language-ionos-strato.md has no section
 const critical = stripPointers(section("Critical Rules")).trim();
 const themes = stripPointers(section("Theme Variants")).trim();
 
-const page = `<!-- Generated from the uds-orchestrator plugin v${version} (skills/uds-usage-best-practices and the uds-style-guide IONOS and STRATO visual language). Re-run /design-system update to refresh it; edits made here are overwritten. -->
+const page = `<!-- Generated from the loreley plugin v${version} (skills/uds-components and the uds-style-guide IONOS and STRATO visual language). Re-run /loreley:uds-design-system update to refresh it; edits made here are overwritten. -->
 # Usage best practices
 
 Follow these rules whenever you build with UDS components, in a design, a deck, a prototype or code. For IONOS and STRATO, also follow the brand visual language below. They come from the UDS team's usage guide. Each component's own guidelines page in this system has its props and examples.
 
-For code, the uds-orchestrator Claude plugin loads these rules with a rule file per component, plus project setup, Figma-to-code and verification. Install it in Claude Code with \`/plugin marketplace add IONOS-Web-Design-System/uds-orchestrator\`, then \`/plugin install uds-orchestrator@ionos-uds\`.
+For code, the loreley Claude plugin loads these rules, looks each component up in the UDS docs and guidelines, and adds project setup, Figma-to-code and verification. Install it in Claude Code with \`/plugin marketplace add IONOS-Web-Design-System/uds-orchestrator\`, then \`/plugin install loreley@ionos-uds\`.
 
 ## Critical rules
 

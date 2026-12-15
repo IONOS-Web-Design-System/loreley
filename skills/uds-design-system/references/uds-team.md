@@ -6,7 +6,7 @@ The team's own design system is the reference every release is cut from. `sync` 
 
 ## sync: build or refresh the team's system from the source
 
-Follow the Design System type's own code route: read `artifact-type/reference/from-code.md` from the system, ask its questions, and get the person's go-ahead before running `npm install` or a build. Installing needs the internal npm registry; see `uds-project-setup`. If the person is in the UDS repo and has Claude Code's `/design-sync`, that is the same route.
+Follow the Design System type's own code route: read `artifact-type/reference/from-code.md` from the system, ask its questions, and get the person's go-ahead before running `npm install` or a build. Installing needs the internal npm registry; see `uds-setup`. If the person is in the UDS repo and has Claude Code's `/design-sync`, that is the same route.
 
 Keep these UDS choices, so every release matches:
 

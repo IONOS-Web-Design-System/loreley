@@ -54,7 +54,7 @@ Never in a release:
     "commit": "011c3988f",
     "package": "@ionos-web-design-system/react@0.32.0"
   },
-  "builtWith": { "plugin": "uds-orchestrator", "version": "3.13.0" },
+  "builtWith": { "plugin": "loreley", "version": "3.13.0" },
   "storybook": { "url": "https://ionos-web-design-system.github.io/uds/storybook-react/", "mcp": "https://uds-docs-mcp.217-160-211-196.sslip.io/mcp" },
   "fonts": [
     { "file": "fonts/Overpass-Regular.woff2", "family": "Overpass", "weight": "400", "style": "normal", "sha256": "…" }
@@ -96,4 +96,4 @@ Every system set up from a release holds `project/uds-release.json`. Write it wi
 
 - `files` uses system paths (no `system/` prefix), with the checksum of each file as it was sent. `README.md` and `usage-best-practices.md` are recorded after the plugin's changes.
 - `history` only grows: one entry per setup, update or font change, newest last.
-- `/design-system check` compares the live system with `files` and reports anything changed on the page since.
+- `/loreley:uds-design-system check` compares the live system with `files` and reports anything changed on the page since.

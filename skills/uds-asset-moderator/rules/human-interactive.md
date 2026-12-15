@@ -1,4 +1,4 @@
-# Human-interactive formulation (the `/imagine` flow)
+# Human-interactive formulation (the `/loreley:imagine` flow)
 
 This rule is for a PERSON forming an asset brief in a chat. It is intentionally NOT a `shared-*`
 rule, so the moderator never inlines it into the planner prompt.

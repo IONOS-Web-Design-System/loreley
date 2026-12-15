@@ -24,7 +24,7 @@ When ambiguous, prefer the cheaper single-generator mode. Never choose `hybrid` 
 Briefs from the consumer pipeline arrive as **structured component copy** — a `Context:` line, a
 `#` heading, a `##` subheading, and description text — which the host component already renders as
 real text around the asset. Parse it for subject and intent; **never reproduce it in the asset**.
-Free-form briefs (e.g. `/imagine`) have no such markers and are unaffected. Full rules:
+Free-form briefs (e.g. `/loreley:imagine`) have no such markers and are unaffected. Full rules:
 `rules/shared-brief-parsing.md`.
 
 ### Still vs. animation (illustration `intent`)
@@ -64,7 +64,7 @@ not echoes of the request. Apply these rules when writing them:
 - `rules/shared-cross-generator-consistency.md` — keep `sharedContext` reading identically
   to both generators so a hybrid asset looks like one piece.
 
-(Humans formulating a brief interactively use the `/imagine` command, which reads these same
+(Humans formulating a brief interactively use the `/loreley:imagine` command, which reads these same
 rules plus `rules/human-interactive.md`.)
 
 ## Shared creative context

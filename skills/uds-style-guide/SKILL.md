@@ -9,7 +9,7 @@ description: >
   identity", "which colors should I use", "brand typography", "IONOS blue",
   "Overpass", "Open Sans", "Poppins", "Nunito Sans", "Lato", "Inter", "strato
   colors", "fasthosts brand", "homepl style". For component usage and CSS token
-  code patterns, see uds-usage-best-practices.
+  code patterns, see uds-components.
 ---
 
 <!-- codegen:omit -->
@@ -70,7 +70,7 @@ IONOS typefaces: **Overpass** for headlines, **Open Sans** for everything else.
 > `@ionos-web-design-system/core` **semantic** tokens for UI roles — `var(--surface-base)` /
 > `var(--text-base)`, `var(--surface-base-invert)` / `var(--text-base-invert)`,
 > `var(--surface-subtlest)`, `var(--surface-semantic-ai)` / `var(--text-semantic-ai)` — always
-> pairing a `--surface-*` with its matching `--text-*`. See `uds-usage-best-practices`.
+> pairing a `--surface-*` with its matching `--text-*`. See `uds-components`.
 
 ## Quick Reference — Strato Brand
 
@@ -128,5 +128,5 @@ Activate a brand via HTML attribute:
 
 ## Scope
 
-For technical implementation (React components, Tailwind variants, token names in code), see `uds-usage-best-practices`. This skill covers visual identity: which colors, which fonts, and why.
+For technical implementation (React components, Tailwind variants, token names in code), see `uds-components`. This skill covers visual identity: which colors, which fonts, and why.
 <!-- /codegen:omit -->

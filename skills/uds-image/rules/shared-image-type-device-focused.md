@@ -76,7 +76,7 @@ product grid, a form — whatever that app really looks like), in sharp focus an
   showroom → an online-shop admin / storefront UI; an email-marketing showroom → a campaign
   dashboard; a website-builder showroom → the builder canvas). If the showroom implies no
   specific product, show an interface that **reflects the image's own scenario**. In the
-  `/imagine` flow, the agent ASKS the user what the screen should show (see `human-interactive`).
+  `/loreley:imagine` flow, the agent ASKS the user what the screen should show (see `human-interactive`).
 - **Layout over fine text.** Describe the app by its recognisable UI regions with at most short
   plausible labels/headings — never paragraphs of legible body text (image models still garble
   dense copy). The interface must read as the right product at a glance even if fine text is

@@ -4,11 +4,11 @@ description: >
   Set up, update, check or release the UDS (Universal Design System) as a Claude
   design system — the Design System artifact that Claude designs, slide decks and
   prototypes are built with — in the user's own Claude organization, from a UDS
-  release ZIP. Use when the user runs /design-system, asks to install, import, set
+  release ZIP. Use when the user runs /loreley:uds-design-system, asks to install, import, set
   up, update or audit "the UDS design system" in Claude, has a
   uds-design-system-<version>.zip, wants UDS as their team's default design system,
   or (UDS team) wants to sync from source or publish a release. Does NOT trigger
-  for adding UDS packages to a code project — see uds-project-setup.
+  for adding UDS packages to a code project — see uds-setup.
 argument-hint: "[setup|update|check|sync|release] [path/to/uds-design-system-<version>.zip]"
 allowed-tools: ["Bash", "Read", "Write", "Glob", "Grep"]
 ---
@@ -27,7 +27,7 @@ allowed-tools: ["Bash", "Read", "Write", "Glob", "Grep"]
 
 With only a ZIP path, or nothing, pick the mode as section 2 says. Read `references/release-format.md` before any mode, and finish with section 4's summary, including the fonts the organization still has to add.
 
-This skill gets UDS into a Claude organization as a **design system**: a shareable artifact with UDS's tokens for eight brands, logos, icons, live component previews, the usage rules and the IONOS and STRATO visual language. Claude then builds designs, decks and prototypes with it. Installing the npm packages in a codebase is a different job: `uds-project-setup`.
+This skill gets UDS into a Claude organization as a **design system**: a shareable artifact with UDS's tokens for eight brands, logos, icons, live component previews, the usage rules and the IONOS and STRATO visual language. Claude then builds designs, decks and prototypes with it. Installing the npm packages in a codebase is a different job: `uds-setup`.
 
 Two kinds of people use it:
 
@@ -68,7 +68,7 @@ With no mode: a release install means `update` when a ZIP was given and `check` 
 
 ### 3a. The usage page
 
-Every UDS system carries the plugin's usage rules, so anything built from it follows the same rules as code built with `uds-usage-best-practices`. The page is generated from the **installed plugin**, never taken from a release, so an older release still gets today's rules.
+Every UDS system carries the plugin's usage rules, so anything built from it follows the same rules as code built with `uds-components`. The page is generated from the **installed plugin**, never taken from a release, so an older release still gets today's rules.
 
 1. Run `node <this skill's folder>/scripts/usage-page.mjs > <staging>/usage-best-practices.md`. It copies the usage skill's Critical Rules and Theme Variants word for word, dropping only the pointers to its `rules/` files, and adds the IONOS and STRATO visual language from `uds-style-guide` (`references/visual-language-ionos-strato.md`) word for word. To change those rules, edit those files, never the page. If the script exits with an error, stop and report it.
 2. Send it at `project/usage-best-practices.md`. A re-run replaces it whole; edits made on the page are not kept.
@@ -98,7 +98,7 @@ Then say:
 - Their organization adds only the fonts it is licensed to use. Fonts with an open licence (such as Open Sans, Overpass, Inter, Poppins, Montserrat) can come from the font's official source; the brand's licensed fonts come from whoever holds their licence.
 - To add them: anyone who can edit the system uploads each file under **Files** on the system's page into `fonts/`, with exactly that file name. The tokens already point to those names, so text switches to the brand font as soon as the file is there. Until then the system falls back to a system font for that family.
 - If they hand you the files and ask you to add them, send each one at `project/fonts/<exact name>`, then run `check`.
-- After adding fonts, run `/design-system check`, which records them and confirms each is the same file the UDS team built with (a different file is reported, not refused).
+- After adding fonts, run `/loreley:uds-design-system check`, which records them and confirms each is the same file the UDS team built with (a different file is reported, not refused).
 
 ### 3d. The version record
 
@@ -123,9 +123,9 @@ Either file is the `<listing>` the references name. List again after the last fi
   3. New designs, decks and documents then start with UDS.
 - That the brand is picked with the three switches the README explains, and that the system includes the usage best practices and the IONOS and STRATO visual language.
 - For code, the plugin and the Storybook:
-  - In Claude Code: `/plugin marketplace add IONOS-Web-Design-System/uds-orchestrator`, then `/plugin install uds-orchestrator@ionos-uds`. To give the whole organization the plugin, an Owner adds it to the organization's plugins.
+  - In Claude Code: `/plugin marketplace add IONOS-Web-Design-System/uds-orchestrator`, then `/plugin install loreley@ionos-uds`. To give the whole organization the plugin, an Owner adds it to the organization's plugins.
   - The UDS docs MCP server (`release.json` `storybook.mcp`) gives agents every component's stories, props and usage. With the plugin installed, Claude Code connects to it automatically as `uds-docs`. Without the plugin: `claude mcp add --transport http uds-docs <mcp>`. In claude.ai, an Owner can add it as a custom connector so design sessions can use it too.
   Offer these once, and install nothing without the person's go-ahead.
-- How to update later: download the newer release and run `/design-system update <zip>`.
+- How to update later: download the newer release and run `/loreley:uds-design-system update <zip>`.
 
 Keep the reply short and free of jargon. Don't mention file paths, ids or tool names unless asked, except the font file names, which they need.

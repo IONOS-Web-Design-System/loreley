@@ -12,7 +12,7 @@ Engage the parsing below ONLY on text carrying an explicit structural marker: a 
 
 - **No markers → no-op.** A brief written as ordinary prose is free-form: parse nothing, strip
   nothing, enrich it exactly as `shared-brief-enrichment.md` says. Both the machine `/create` path
-  and the `/imagine` interactive path load this file — this gate is what keeps `/imagine` briefs
+  and the `/loreley:imagine` interactive path load this file — this gate is what keeps `/loreley:imagine` briefs
   untouched.
 - **Per-field, not wholesale.** Detect each part independently; one marker never implies another.
 - **Partial is normal — never fabricate.** `Context:`, the `##` subheading, and the description may

@@ -137,4 +137,4 @@ load-bearing detail so truncation never drops the subject.
 
 When the request is terse, enrich from the params (see `shared-param-mapping.md`) and the
 brand identity — do not ask questions here (this is the machine plan path; the interactive
-path is `/imagine`). When the request is already rich, tighten rather than pad.
+path is `/loreley:imagine`). When the request is already rich, tighten rather than pad.

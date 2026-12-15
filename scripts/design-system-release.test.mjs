@@ -227,3 +227,10 @@ test('pluginInfo reads the plugin name and version from the loreley marketplace 
   const e = m.plugins.find((p) => p.name === 'loreley');
   assert.deepEqual(lib.pluginInfo(ROOT), { name: 'loreley', version: e.version });
 });
+
+test('usage page names loreley, not uds-orchestrator', () => {
+  const page = execFileSync(process.execPath, [join(SCRIPTS, 'usage-page.mjs')], { encoding: 'utf8' });
+  assert.match(page, /loreley@ionos-uds/);
+  assert.doesNotMatch(page, /uds-orchestrator@|uds-orchestrator plugin/);
+  assert.match(page.split('\n')[0], /Generated from the loreley plugin v\d/);
+});

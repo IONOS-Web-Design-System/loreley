@@ -112,7 +112,7 @@ supported ratio: `1:1 | 16:9 | 4:3 | 3:2 | 9:16 | 2:3 | 3:4`.
     and a person holding/turning the device up to "present" the screen to the lens (fake-demo
     look). The screen shows a **relevant, real app interface** (recognisable layout, short labels,
     no paragraphs), defaulting to the **product the `showroom` refers to** else the scenario; in
-    `/imagine` the agent asks what it shows. For a pixel-accurate UI use hybrid `interface-asset`.
+    `/loreley:imagine` the agent asks what it shows. For a pixel-accurate UI use hybrid `interface-asset`.
   - **Device is just context** (screen content not the point): vary the angle — over-the-shoulder /
     back shot, telephoto/compressed, or three-quarter; the screen may be indistinct.
 

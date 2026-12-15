@@ -114,4 +114,4 @@ code, pre, .spec-text {
 }
 ```
 
-For Tailwind CSS font utilities and UDS component typography props, see `uds-usage-best-practices`.
+For Tailwind CSS font utilities and UDS component typography props, see `uds-components`.

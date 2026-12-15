@@ -1,65 +1,55 @@
-# uds-orchestrator
+# Loreley (repository: uds-orchestrator)
 
-Claude Code plugin for the IONOS Universal Design System (UDS).
+Claude plugins for IONOS Group's design and creative work. One marketplace, `ionos-uds`
+(`.claude-plugin/marketplace.json`), with two plugins over the same repository root:
+`loreley` (designers and frontend developers) and `loreley-agen` (the Agen pipeline team).
 
 ## Repository Structure
 
 ```
-.claude-plugin/plugin.json     — Plugin identity (name, description, author)
-.mcp.json                      — Playwright and UDS docs MCP configuration
-commands/                      — Slash commands (/uds-setup, /uds-audit, etc.)
-internal/                      — Non-public items not loaded by the plugin
-  commands/                    — Internal slash commands (e.g. iter-skill)
-  skills/                      — Non-public skills (skill-iteration, uds-wireframe-workspace)
-skills/
-  uds-usage-best-practices/    — Component/token usage skill (SKILL.md + 51 rules)
-  uds-project-setup/           — Project scaffolding skill (SKILL.md + 5 rules)
-  vercel-react-best-practices/ — React/Next.js perf skill (SKILL.md + AGENTS.md + 51 rules)
+.claude-plugin/marketplace.json — The marketplace: both plugins' entries (name, version, skills list,
+                                  MCP or hooks path), and `renames` (uds-orchestrator -> loreley)
+mcp/loreley.json               — loreley's MCP servers (uds-docs, playwright)
+skills/<name>/SKILL.md         — Every skill, user-facing and pipeline; each plugin lists its own
+  uds-design-system, uds-style-guide, imagine, uds-setup, uds-components, uds-figma,
+  vercel-react-best-practices                        — loreley
+  uds-asset-moderator, uds-image, uds-showroom, uds-wireframe, uds-interface, uds-ui-core,
+  remotion-best-practices, uds-style-guide, iter-skill — loreley-agen
+scripts/                       — Guards (check-*.mjs), tests (*.test.mjs), helper clients
+internal/                      — Not in any plugin (local/dev only)
 ```
+
+The Agen services (uds-moderator, agent-svc, image-svc) read the pipeline skills from a checkout
+of this repository by path, `skills/<name>/`. Never rename or move those folders, and keep text
+meant only for people out of their `rules/` folders (put it in a `references/` folder instead).
 
 ## Conventions
 
-- **Rule files** go in `skills/{skill-name}/rules/` with kebab-case names
-- **Component rules** use prefix `react-` (e.g., `react-button.md`)
-- **Token rules** use prefix `core-` (e.g., `core-spacing-tokens.md`)
-- **Workflow rules** use prefix `workflow-` (e.g., `workflow-figma-to-code.md`)
-- **Setup rules** use prefix `setup-` (e.g., `setup-css-imports.md`)
-- **Commands** go in `commands/` with YAML frontmatter (`description`, `allowed-tools`)
-- **SKILL.md** files must have YAML frontmatter with `name` and `description`
-- **internal/** items are not loaded by the plugin and are for local/dev use only
-
-## Adding a New Component Rule
-
-1. Create `skills/uds-usage-best-practices/rules/react-{component-name}.md`
-2. Include: import statement, key props, usage examples, common mistakes
-3. Add the component to the quick reference table in `skills/uds-usage-best-practices/SKILL.md` section 4
-
-## Adding a New Command
-
-1. Create `commands/{command-name}.md` with YAML frontmatter
-2. Required frontmatter: `description` and `allowed-tools`
-3. Document in README.md
+- **No files at default component paths.** Nothing at the repo root's `commands/`, `agents/`,
+  `.mcp.json`, `hooks/hooks.json` or `.claude-plugin/plugin.json`: Claude Code loads those into
+  every plugin entry. A plugin's MCP or hooks file lives at its own path, named in its entry.
+- **Skills, not commands.** A slash command is a skill with `argument-hint` and `$ARGUMENTS`.
+- **SKILL.md** files have YAML frontmatter with `name` (equal to the folder name) and `description`.
+- **A new skill** is listed in one plugin's `skills` in `marketplace.json`
+  (`scripts/plugins.test.mjs` fails on a skill folder no plugin lists).
+- **Component documentation is not copied here.** `uds-components` looks components up in the UDS
+  docs MCP and the installed package's guidelines. Keep only rules that aren't about one component.
+- **Rule files** go in `skills/{skill-name}/rules/` with kebab-case names.
 
 ## MCP Configuration
 
-- **Playwright MCP**: Declared in `.mcp.json` — uses `npx @playwright/mcp@latest`
-- **UDS docs MCP** (`uds-docs`): Declared in `.mcp.json` — the public UDS Storybook's MCP server over HTTP, no sign-in
-- **Figma MCP**: Platform-managed by Claude Code — NOT declared in `.mcp.json`
+- **UDS docs MCP** (`uds-docs`) and **Playwright MCP**: declared in `mcp/loreley.json`, named by the
+  `loreley` entry. `loreley-agen` has none.
+- **Figma MCP**: platform-managed by Claude Code, not declared here.
 
 ## Local Testing
 
 ```bash
-# Launch Claude Code with this plugin loaded from the local directory
-claude --plugin-dir .
-
-# Verify:
-# 1. /uds-component button — should read rules/react-button.md and summarize
-# 2. /uds-audit — should scan project for UDS issues
-# 3. Ask "how do I set up UDS with Tailwind v4?" — should trigger uds-project-setup skill
-# 4. Ask about React performance — should trigger vercel-react-best-practices skill
-# 5. Playwright MCP should appear in available tools
-
-# Use /reload-plugins to pick up file changes without restarting
+claude plugin validate . --strict        # the marketplace and both entries
+node --test scripts/*.test.mjs            # structure, release scripts, imagine client
+# Exactly what each plugin installs, in a throwaway Claude config:
+CLAUDE_CONFIG_DIR=$(mktemp -d) sh -c 'claude plugin marketplace add "$PWD" && \
+  claude plugin install loreley@ionos-uds && claude plugin details loreley@ionos-uds'
 ```
 
 ## Checked scripts
@@ -117,8 +107,7 @@ Releases are automated via [release-please](https://github.com/googleapis/releas
 4. Merge the Release PR to trigger the release:
    - Git tag (`vX.Y.Z`) created automatically
    - GitHub Release with changelog published automatically
-   - `plugin.json` and `marketplace.json` versions bumped automatically
-5. Users update via: `/plugin update uds-orchestrator@ionos-uds`
+   - Both plugin versions in `marketplace.json` bumped automatically
+5. Users update via: `/plugin update loreley@ionos-uds` (the team also `loreley-agen@ionos-uds`)
 
-**Important:** Do NOT manually edit version numbers in `.claude-plugin/plugin.json`
-or `.claude-plugin/marketplace.json`. Let release-please handle all version bumps.
+**Important:** Do NOT manually edit version numbers in `.claude-plugin/marketplace.json`. Let release-please handle all version bumps.
