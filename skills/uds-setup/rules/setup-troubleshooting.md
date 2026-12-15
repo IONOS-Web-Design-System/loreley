@@ -194,5 +194,6 @@ Or in `index.html`:
 **Explanation:** UDS spacing tokens don't follow Tailwind's default scale. `p-4`
 = `--space-4` = 24px (comfortable platform).
 
-**Fix:** Always look up the spacing token table in
-`rules/core-spacing-tokens.md`. For 16px, use `p-3` (comfortable).
+**Fix:** Always look up the spacing token table: `design-tokens/spacing-tokens.md` in the core
+package's guidelines (`node_modules/@ionos-web-design-system/core/guidelines/`). For 16px, use `p-3`
+(comfortable).

@@ -97,13 +97,15 @@ test('ai-gradient keeps the team decisions', () => {
   assert.match(text, /sparkles/);
 });
 
-test('no file in uds-components or uds-figma points at a rule file the skill does not have', () => {
-  for (const skill of ['uds-components', 'uds-figma']) {
+test('no file in a loreley skill points at a rule file the skill does not have', () => {
+  const skills = JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'))
+    .plugins.find((p) => p.name === 'loreley').skills.map((s) => s.replace(/^\.\/skills\//, ''));
+  for (const skill of skills) {
     const dir = join(ROOT, 'skills', skill);
-    const files = ['SKILL.md', ...readdirSync(join(dir, 'rules')).map((f) => `rules/${f}`)];
+    const files = ['SKILL.md', ...(existsSync(join(dir, 'rules')) ? readdirSync(join(dir, 'rules'), { recursive: true }).filter((f) => String(f).endsWith('.md')).map((f) => `rules/${f}`) : [])];
     for (const f of files) {
       const text = readFileSync(join(dir, f), 'utf8');
-      for (const m of text.matchAll(/rules\/([\w.-]+\.md)/g)) {
+      for (const m of text.matchAll(/(?<![\w/.-])rules\/([\w./-]+\.md)/g)) {
         assert.ok(existsSync(join(dir, 'rules', m[1])), `${skill}/${f} points at rules/${m[1]}, which ${skill} does not have`);
       }
     }
