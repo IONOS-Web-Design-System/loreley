@@ -8,7 +8,10 @@ on:
   # edits the workflow does not re-run it, so a fix to the check cannot be verified until
   # someone happens to touch the templates. `workflow_dispatch` exists for the same
   # reason — to exercise it on demand rather than by contriving a template edit.
+  # Pushes to main only: a pull request runs through pull_request below, and a release tag would
+  # re-run the commit main already checked (GitHub ignores path filters for tag pushes).
   push:
+    branches: [main]
     paths:
       - 'skills/uds-ui-core/templates/**'
       - '.github/workflows/templates-ci.yml'

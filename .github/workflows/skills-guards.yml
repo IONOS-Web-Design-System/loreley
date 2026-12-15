@@ -9,7 +9,10 @@
 name: skills-guards
 on:
   # The workflow's own path is in the filter so an edit to it re-runs it; workflow_dispatch runs it on demand.
+  # Pushes to main only: a pull request runs through pull_request below, and a release tag would
+  # re-run the commit main already checked (GitHub ignores path filters for tag pushes).
   push:
+    branches: [main]
     paths:
       - 'scripts/check-jira-sync-hooks.mjs'
       - 'scripts/*.mjs'
