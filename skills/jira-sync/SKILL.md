@@ -64,7 +64,7 @@ started). A key only in a commit body (`Refs: UDS-12`) marks partial work and mo
 |---|---|
 | Assigned to someone else | Tell the person. Move or resolve it only after their yes. |
 | No direct move to In Progress / Resolved from its status (Waiting, In Review, …) | Tell the person what the status is; take another transition only after their yes. |
-| Needs a resolution with no default and no "Done" | Ask which resolution, then resolve after their yes. |
+| Needs a resolution with no default and nothing like "Done" ("Done", "Fixed", "Done/Fixed") | Ask which resolution, then resolve after their yes. |
 | The pushed commits also name another ticket | Leave it unless the person says otherwise. |
 | Jira couldn't be reached, or refused the token | Say it once; the hook retries. A refused token means it expired: make a new one in Jira (profile → Personal Access Tokens). |
 | JIRA_URL and a token (`JIRA_AUTOMATION_TOKEN` or `JIRA_PERSONAL_TOKEN`) aren't set | Point the person at the README's Jira sync setup, once. |

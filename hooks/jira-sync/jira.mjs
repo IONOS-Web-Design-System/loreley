@@ -6,6 +6,8 @@
 // Claude Code's hook timeout, so a slow Jira never stalls the session.
 const TIMEOUT_MS = 3_000;
 const DONE = new Set(['resolved', 'closed', 'rejected', 'done']);
+/** A resolution that means the work was done: "Done", "Fixed", or both joined ("Done/Fixed"). */
+const DONE_RESOLUTION = /^\s*(done|fixed)(\s*[/,&]\s*(done|fixed))?\s*$/i;
 
 export class JiraError extends Error {
   constructor(message, status) {
@@ -77,8 +79,8 @@ const same = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').
  * - it isn't there or past it already;
  * - it is assigned to the token's user, or unassigned;
  * - Jira offers a transition to `target` directly from its current status.
- * A Resolution the transition requires is its default, else "Done" if offered; with neither,
- * nothing moves. Never comments.
+ * A Resolution the transition requires is its default, else "Done" if offered, else a done-type
+ * name ("Fixed", "Done/Fixed": Jira sites name it differently); with none of them, nothing moves. Never comments.
  *
  * Returns { moved, reason, status, resolution? }: reason is 'moved' | 'already' | 'not-mine' |
  * 'no-direct-transition' | 'needs-resolution' | 'unreachable' | 'unauthorized' | 'no-such-issue'.
@@ -103,7 +105,7 @@ export async function moveStatus(client, key, target) {
     const res = t.fields?.resolution;
     if (res?.required) {
       const offered = (res.allowedValues ?? []).map((v) => v.name);
-      const name = res.defaultValue?.name ?? offered.find((n) => same(n, 'Done'));
+      const name = res.defaultValue?.name ?? offered.find((n) => same(n, 'Done')) ?? offered.find((n) => DONE_RESOLUTION.test(n));
       if (!name) return { moved: false, reason: 'needs-resolution', status };
       fields = { resolution: { name } };
     }

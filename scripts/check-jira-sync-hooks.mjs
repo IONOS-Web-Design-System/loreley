@@ -383,6 +383,18 @@ const resolvable = (resolution) => ({ status: 'In Progress', category: 'indeterm
   jira.server.close();
 }
 {
+  // UDS's Jira names its done resolution "Done/Fixed", with no default: the exact list it offers.
+  const uds = ['Done/Fixed', 'Duplicate', "Won't Fix", 'Incomplete', 'Cannot Reproduce', 'Not An Issue', 'Canceled', 'Rejected'];
+  const jira = await fakeJira({ 'FAKE-267': resolvable({ required: true, allowedValues: uds.map((name) => ({ name })) }) });
+  await pushIn(mergedRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('merge: no default, "Done/Fixed" offered → "Done/Fixed"', posts(jira.requests)[0]?.body.fields?.resolution?.name === 'Done/Fixed', JSON.stringify(posts(jira.requests)));
+  jira.server.close();
+  const jira2 = await fakeJira({ 'FAKE-267': resolvable({ required: true, allowedValues: [{ name: 'Fixed' }, { name: 'Done' }] }) });
+  await pushIn(mergedRepo(), session(), { JIRA_URL: jira2.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('merge: "Done" still wins when it is offered too', posts(jira2.requests)[0]?.body.fields?.resolution?.name === 'Done', JSON.stringify(posts(jira2.requests)));
+  jira2.server.close();
+}
+{
   const jira = await fakeJira({ 'FAKE-267': resolvable({ required: true, allowedValues: [{ name: "Won't Fix" }] }) });
   const r = await pushIn(mergedRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
   check('merge: no "Done" → left, one line', posts(jira.requests).length === 0 && /resolution/.test(ctx(r)), r.out);

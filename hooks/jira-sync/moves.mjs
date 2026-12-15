@@ -20,7 +20,7 @@ export function aboutMove(key, target, r) {
     case 'no-direct-transition':
       return `[jira-sync] ${key} is ${r.status}, and Jira offers no direct move to ${target}, so it was left as it is. Tell the person.`;
     case 'needs-resolution':
-      return `[jira-sync] ${key}'s move to Resolved needs a resolution with no default and no "Done", so it was left as it is. Tell the person.`;
+      return `[jira-sync] ${key}'s move to Resolved needs a resolution with no default and nothing like "Done", so it was left as it is. Tell the person.`;
     case 'no-such-issue':
       return `[jira-sync] ${key} isn't in Jira (or the token can't see it), so its status wasn't moved.`;
     case 'unauthorized':
