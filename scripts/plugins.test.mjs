@@ -3,7 +3,7 @@
 // Run: node --test scripts/plugins.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,4 +52,60 @@ test('uds-setup has the setup, audit and troubleshoot modes', () => {
   for (const f of named) assert.ok(exists(`skills/uds-setup/rules/${f}`), `rules/${f} is named but missing`);
   assert.equal(exists('skills/uds-project-setup'), false, 'skills/uds-project-setup is still there');
   for (const c of ['uds-setup', 'uds-audit']) assert.equal(exists(`commands/${c}.md`), false, `commands/${c}.md is still there`);
+});
+
+const CORE_COPIES = ['action-utilities', 'border-tokens', 'button-tokens', 'corner-radius', 'gradient-tokens', 'semantic-tokens',
+  'spacing-tokens', 'surface-tokens', 'tailwind-utilities', 'tailwind-variants', 'text-tokens', 'theme-system'];
+
+test('uds-components carries rules, not copies', () => {
+  const rules = join('skills', 'uds-components', 'rules');
+  assert.equal(readSkill('uds-components').frontmatter.name, 'uds-components');
+  assert.equal(exists('skills/uds-usage-best-practices'), false, 'skills/uds-usage-best-practices is still there');
+  const files = readdirSync(join(ROOT, rules));
+  assert.deepEqual(files.filter((f) => f.startsWith('react-')), [], 'component copies left');
+  for (const c of CORE_COPIES) assert.equal(files.includes(`core-${c}.md`), false, `core-${c}.md is a copy`);
+  assert.equal(files.includes('quick-ref-components.md'), false, 'quick-ref-components.md is a copy');
+  assert.equal(exists('skills/uds-components/AGENTS.md'), false, 'AGENTS.md compiles the copies');
+  for (const keep of ['ai-gradient.md', 'common-mistakes.md', 'core-icon-name-lookup.md', 'icon-groups.md',
+    'quick-ref-icons.md', 'quick-ref-tokens.md', 'quick-ref-typography.md']) {
+    assert.ok(files.includes(keep), `${keep} is missing`);
+  }
+  const { body } = readSkill('uds-components');
+  for (const f of namedRules(body)) assert.ok(files.includes(f), `rules/${f} is named but missing`);
+});
+
+test('uds-components says how to look a component up', () => {
+  const { body } = readSkill('uds-components');
+  assert.match(body, /docs-show/);
+  assert.match(body, /node_modules\/@ionos-web-design-system\/react\/guidelines/);
+  assert.match(body, /never from memory/i);
+  assert.match(body, /hand-written/i, 'says code wins over a hand-written props table');
+});
+
+test('uds-figma has build and verify', () => {
+  const { frontmatter, body } = readSkill('uds-figma');
+  assert.equal(frontmatter.name, 'uds-figma');
+  for (const mode of ['build', 'verify']) assert.match(frontmatter['argument-hint'] ?? '', new RegExp(`\\b${mode}\\b`));
+  for (const f of ['workflow-figma-to-code.md', 'workflow-verification.md']) assert.ok(exists(`skills/uds-figma/rules/${f}`), `${f} missing`);
+  for (const f of namedRules(body)) assert.ok(exists(`skills/uds-figma/rules/${f}`), `rules/${f} is named but missing`);
+  for (const c of ['uds-component', 'uds-figma-build', 'uds-verify']) assert.equal(exists(`commands/${c}.md`), false, `commands/${c}.md is still there`);
+});
+
+test('ai-gradient keeps the team decisions', () => {
+  const text = readFileSync(join(ROOT, 'skills', 'uds-components', 'rules', 'ai-gradient.md'), 'utf8');
+  assert.match(text, /RETIRED/);
+  assert.match(text, /sparkles/);
+});
+
+test('no file in uds-components or uds-figma points at a rule file the skill does not have', () => {
+  for (const skill of ['uds-components', 'uds-figma']) {
+    const dir = join(ROOT, 'skills', skill);
+    const files = ['SKILL.md', ...readdirSync(join(dir, 'rules')).map((f) => `rules/${f}`)];
+    for (const f of files) {
+      const text = readFileSync(join(dir, f), 'utf8');
+      for (const m of text.matchAll(/rules\/([\w.-]+\.md)/g)) {
+        assert.ok(existsSync(join(dir, 'rules', m[1])), `${skill}/${f} points at rules/${m[1]}, which ${skill} does not have`);
+      }
+    }
+  }
 });

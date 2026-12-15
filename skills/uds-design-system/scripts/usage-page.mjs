@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = join(here, '..', '..', '..');
-const skill = readFileSync(join(pluginRoot, 'skills', 'uds-usage-best-practices', 'SKILL.md'), 'utf8');
+const skill = readFileSync(join(pluginRoot, 'skills', 'uds-components', 'SKILL.md'), 'utf8');
 const { version } = JSON.parse(readFileSync(join(pluginRoot, '.claude-plugin', 'plugin.json'), 'utf8'));
 
 function fail(msg) {
@@ -30,7 +30,7 @@ function fail(msg) {
 function section(title) {
   const re = new RegExp(`^## \\d+\\. ${title}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm');
   const m = skill.match(re);
-  if (!m) fail(`section "${title}" not found in uds-usage-best-practices/SKILL.md`);
+  if (!m) fail(`section "${title}" not found in uds-components/SKILL.md`);
   return m[1].trim();
 }
 
