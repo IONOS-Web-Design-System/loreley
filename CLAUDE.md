@@ -10,11 +10,13 @@ Claude plugins for IONOS Group's design and creative work. One marketplace, `ion
 .claude-plugin/marketplace.json — The marketplace: both plugins' entries (name, version, skills list,
                                   MCP or hooks path), and `renames` (uds-orchestrator -> loreley)
 mcp/loreley.json               — loreley's MCP servers (uds-docs, playwright)
+hooks/jira-sync/               — loreley-agen's Jira sync hooks (hooks.json + plain Node ESM scripts)
+.jira-sync.json                — Links this repo to its Jira project, component and default epic
 skills/<name>/SKILL.md         — Every skill, user-facing and pipeline; each plugin lists its own
   uds-design-system, uds-style-guide, imagine, uds-setup, uds-components, uds-figma,
   vercel-react-best-practices                        — loreley
   uds-asset-moderator, uds-image, uds-showroom, uds-wireframe, uds-interface, uds-ui-core,
-  remotion-best-practices, uds-style-guide, iter-skill — loreley-agen
+  remotion-best-practices, uds-style-guide, iter-skill, jira-sync — loreley-agen
 scripts/                       — Guards (check-*.mjs), tests (*.test.mjs), helper clients
 internal/                      — Not in any plugin (local/dev only)
 ```
@@ -35,6 +37,9 @@ meant only for people out of their `rules/` folders (put it in a `references/` f
 - **Component documentation is not copied here.** `uds-components` looks components up in the UDS
   docs MCP and the installed package's guidelines. Keep only rules that aren't about one component.
 - **Rule files** go in `skills/{skill-name}/rules/` with kebab-case names.
+- **Hook scripts** must fail open: on any error they exit 0 with at most one line of output, so a
+  broken helper never blocks a session.
+- **No internal hostnames, URLs, IP addresses or tokens** in committed files: this repository is public.
 
 ## MCP Configuration
 
@@ -89,6 +94,13 @@ is for designs, prototypes and product UI only. Wired into CI
 
 ```bash
 node --test scripts/design-system-release.test.mjs
+```
+
+`scripts/check-jira-sync-hooks.mjs` — fixture checks for the jira-sync hooks: throwaway git repos, the JSON
+Claude Code sends each hook, and the hook's output. Needs node and git. Wired into CI (`skills-guards.yml`):
+
+```bash
+node scripts/check-jira-sync-hooks.mjs [--verbose]   # 0 green, 1 a check failed
 ```
 
 ## Release Workflow

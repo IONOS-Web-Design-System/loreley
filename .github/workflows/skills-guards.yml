@@ -11,6 +11,7 @@ on:
   # The workflow's own path is in the filter so an edit to it re-runs it; workflow_dispatch runs it on demand.
   push:
     paths:
+      - 'scripts/check-jira-sync-hooks.mjs'
       - 'scripts/*.mjs'
       - '.claude-plugin/**'
       - 'mcp/**'
@@ -22,6 +23,7 @@ on:
       - '.github/workflows/skills-guards.yml'
   pull_request:
     paths:
+      - 'scripts/check-jira-sync-hooks.mjs'
       - 'scripts/*.mjs'
       - '.claude-plugin/**'
       - 'mcp/**'
@@ -60,3 +62,11 @@ jobs:
         with:
           node-version: '22'
       - run: node --test scripts/*.test.mjs
+  jira-sync-hooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-jira-sync-hooks.mjs

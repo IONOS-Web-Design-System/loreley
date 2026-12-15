@@ -172,3 +172,18 @@ test('every skill folder is listed by a plugin', () => {
     if (d.isDirectory()) assert.ok(all.has(d.name), `skills/${d.name} is in no plugin`);
   }
 });
+
+test('loreley-agen carries the jira-sync hooks; loreley carries none', () => {
+  const agen = entry('loreley-agen');
+  assert.equal(agen.hooks, './hooks/jira-sync/hooks.json');
+  assert.ok(listed(agen).includes('jira-sync'), 'loreley-agen does not list jira-sync');
+  const hooks = JSON.parse(readFileSync(join(ROOT, agen.hooks), 'utf8')).hooks;
+  assert.deepEqual(Object.keys(hooks).sort(), ['PostToolUse', 'SessionStart', 'Stop']);
+  for (const h of Object.values(hooks).flat().flatMap((g) => g.hooks)) {
+    const script = /\$\{CLAUDE_PLUGIN_ROOT\}\/([\w/.-]+\.mjs)/.exec(h.command)?.[1];
+    assert.ok(script && exists(script), `hook command runs a missing script: ${h.command}`);
+  }
+  assert.equal('hooks' in entry('loreley'), false);
+  assert.equal(readSkill('jira-sync').frontmatter.name, 'jira-sync');
+  assert.ok(readSkill('jira-sync').frontmatter['argument-hint'], 'jira-sync has no argument-hint');
+});

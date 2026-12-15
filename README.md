@@ -91,6 +91,7 @@ Sets up UDS as a Claude design system (the artifact Claude designs, decks and pr
 | --- | --- |
 | `uds-asset-moderator`, `uds-image`, `uds-showroom`, `uds-wireframe`, `uds-interface`, `uds-ui-core`, `remotion-best-practices`, `uds-style-guide` | The rule sets the Agen pipeline services read from this repository. Installed here so the team can read and test them while changing them |
 | `iter-skill <runId>` | Suggest-only iteration on a codegen skill against a recorded pipeline run |
+| `jira-sync [status\|link <KEY>\|start\|done\|new]` | The Jira ticket for the current branch; its hooks keep the status in step with the work (see [Jira sync](#jira-sync)) |
 
 The pipeline services read these folders from a checkout of this repository (`skills/<name>/`), not from an installed plugin. Their folders and names don't change.
 

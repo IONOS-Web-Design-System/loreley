@@ -20,7 +20,14 @@
       },
       "repository": "https://github.com/IONOS-Web-Design-System/uds-orchestrator",
       "license": "Apache-2.0",
-      "keywords": ["uds", "design-system", "ionos", "strato", "figma", "tailwind"],
+      "keywords": [
+        "uds",
+        "design-system",
+        "ionos",
+        "strato",
+        "figma",
+        "tailwind"
+      ],
       "skills": [
         "./skills/uds-design-system",
         "./skills/uds-style-guide",
@@ -44,7 +51,12 @@
       },
       "repository": "https://github.com/IONOS-Web-Design-System/uds-orchestrator",
       "license": "Apache-2.0",
-      "keywords": ["agen", "asset-pipeline", "skills", "jira"],
+      "keywords": [
+        "agen",
+        "asset-pipeline",
+        "skills",
+        "jira"
+      ],
       "skills": [
         "./skills/uds-asset-moderator",
         "./skills/uds-style-guide",
@@ -54,8 +66,10 @@
         "./skills/uds-interface",
         "./skills/uds-ui-core",
         "./skills/remotion-best-practices",
-        "./skills/iter-skill"
-      ]
+        "./skills/iter-skill",
+        "./skills/jira-sync"
+      ],
+      "hooks": "./hooks/jira-sync/hooks.json"
     }
   ]
 }
