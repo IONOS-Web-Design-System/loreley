@@ -472,6 +472,20 @@ function silentJira() {
   jira.server.close();
 }
 
+{
+  // Errors say what to fix: an http address that redirects, a Jira that never answers.
+  const redirecting = createServer((req, res) => { res.writeHead(301, { location: 'https://127.0.0.1/' }); res.end(); });
+  await new Promise((ok) => redirecting.listen(0, '127.0.0.1', ok));
+  const r = await editIn(makeRepo(), session(), { JIRA_URL: `http://127.0.0.1:${redirecting.address().port}`, JIRA_PERSONAL_TOKEN: 't' });
+  check('errors: a redirecting JIRA_URL is told to use the https address', /https/.test(ctx(r)) && !/TypeError/.test(ctx(r)), r.out);
+  redirecting.close();
+  const slow = await silentJira();
+  const r2 = await editIn(makeRepo(), session(), { JIRA_URL: slow.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('errors: a Jira that never answers says it timed out', /timed out/.test(ctx(r2)), r2.out);
+  slow.server.closeAllConnections?.();
+  slow.server.close();
+}
+
 for (const t of temps) rmSync(t, { recursive: true, force: true });
 console.log(failures ? `\n${failures} check(s) failed` : 'all checks passed');
 process.exit(failures ? 1 : 0);

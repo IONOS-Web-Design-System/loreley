@@ -14,6 +14,18 @@ export class JiraError extends Error {
   }
 }
 
+/** What went wrong with a request that got no HTTP answer, in words a person can act on. fetch wraps
+ *  the cause: a socket error carries a code (ECONNREFUSED, ENOTFOUND, a certificate code), a refused
+ *  redirect and a timeout don't. */
+function networkReason(err) {
+  const cause = err?.cause;
+  if (err?.name === 'TimeoutError' || err?.name === 'AbortError') return 'timed out';
+  if (/redirect/i.test(cause?.message ?? '')) return 'it redirects: set JIRA_URL to the https address';
+  const code = cause?.code ?? cause?.errors?.[0]?.code;
+  if (code && /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/.test(code)) return `${code}: point NODE_EXTRA_CA_CERTS at your company's CA bundle`;
+  return code || cause?.message || err?.message || 'network error';
+}
+
 /** A client from JIRA_URL and JIRA_PERSONAL_TOKEN, or null when either is unset. No call starts or
  *  runs past `deadline` (epoch ms), when given. */
 export function jiraFromEnv(env = process.env, { deadline } = {}) {
@@ -34,7 +46,7 @@ export function jiraFromEnv(env = process.env, { deadline } = {}) {
         redirect: 'error',
       });
     } catch (err) {
-      throw new JiraError(err?.cause?.code || err?.name || 'network error', 0);
+      throw new JiraError(networkReason(err), 0);
     }
     if (!res.ok) throw new JiraError(`HTTP ${res.status}`, res.status);
     const text = await res.text();

@@ -124,6 +124,8 @@ In a Claude Code session in that repo:
 
    An unpinned `uvx mcp-atlassian` updates itself, and recent versions refuse a `JIRA_URL` that redirects (`http` to `https`) to an internal address, which fails every call.
 
+If a `[jira-sync]` line says Jira couldn't be reached, its reason says what to fix: *it redirects* means `JIRA_URL` must be the `https` address; a certificate code means pointing `NODE_EXTRA_CA_CERTS` at your company's CA bundle; *timed out* usually means no VPN. A refused token means `JIRA_PERSONAL_TOKEN` expired.
+
 After installing `loreley-agen`, a session in an opted-in repo starts with a `[jira-sync]` line naming the branch's ticket. Check the hooks themselves with `node scripts/check-jira-sync-hooks.mjs`.
 
 ## MCP servers
