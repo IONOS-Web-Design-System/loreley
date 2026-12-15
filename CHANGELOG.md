@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.0.1...v4.1.0) (2026-12-15)
+
+
+### Features
+
+* **jira-sync:** baseBranch for git-flow repos, and JIRA_AUTOMATION_TOKEN ([1d8e20d](https://github.com/IONOS-Web-Design-System/loreley/commit/1d8e20dc97b2e2b7e9bd52873b89973ec3979a17))
+
 ## [4.0.1](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.0.0...v4.0.1) (2026-12-15)
 
 

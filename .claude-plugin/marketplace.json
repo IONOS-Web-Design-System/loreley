@@ -12,7 +12,7 @@
       "name": "loreley",
       "source": "./",
       "strict": false,
-      "version": "4.0.1",
+      "version": "4.1.0",
       "description": "For designers and frontend developers: the UDS design system in Claude, brand style guides, UDS component rules and setup, Figma to code and verification, and Agen asset briefs.",
       "author": {
         "name": "IONOS Web Design System",
@@ -43,7 +43,7 @@
       "name": "loreley-agen",
       "source": "./",
       "strict": false,
-      "version": "4.0.1",
+      "version": "4.1.0",
       "description": "For the Agen pipeline team: the rule sets the asset pipeline reads, skill iteration against pipeline runs, and Jira status sync.",
       "author": {
         "name": "IONOS Web Design System",
