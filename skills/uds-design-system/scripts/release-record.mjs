@@ -16,7 +16,7 @@
 // For --action fonts, --release and --staged may be left out: the record's release and files stay.
 
 import { dirname, join, resolve } from 'node:path';
-import { args, compareVersions, fail, isFont, isGenerated, readJson, readLive, sameSha, sha256File, walk } from './lib.mjs';
+import { args, compareVersions, fail, pluginInfo, isFont, isGenerated, readJson, readLive, sameSha, sha256File, walk } from './lib.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -26,7 +26,7 @@ if (!['setup', 'update', 'fonts'].includes(a.action)) fail(S, '--action must be 
 if (!a.by || a.by === true) fail(S, '--by is required (the person you work for)', 2);
 
 const here = dirname(fileURLToPath(import.meta.url));
-const plugin = JSON.parse(readFileSync(join(here, '..', '..', '..', '.claude-plugin', 'plugin.json'), 'utf8'));
+const plugin = pluginInfo(join(here, '..', '..', '..'));
 const prev = a.previous ? readJson(a.previous, S) : null;
 if (a.action !== 'setup' && !prev) fail(S, `--action ${a.action} needs --previous (the current uds-release.json)`, 2);
 if (a.action === 'setup' && prev) fail(S, 'a setup starts a new record; for an existing system use --action update', 2);

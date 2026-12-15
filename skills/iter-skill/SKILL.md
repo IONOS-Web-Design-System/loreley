@@ -1,9 +1,33 @@
 ---
-name: skill-iteration
-description: Suggest-only iteration loop for improving AI-codegen skills. Use this skill when invoked via /iter-skill <runId>. Loads a pipeline-specific overlay from rules/ that supplies the concrete DB path, SQL queries, and replay endpoint. Drives a 7-step conversation (load context → present summary → collect feedback → identify implicated skill → propose diff → apply on approval → hand off to replay). NEVER applies an edit or triggers a replay without explicit per-action human approval.
+name: iter-skill
+description: Suggest-only iteration loop for improving AI-codegen skills. Use this skill when invoked as /loreley-agen:iter-skill <runId>. Loads a pipeline-specific overlay from rules/ that supplies the concrete DB path, SQL queries, and replay endpoint. Drives a 7-step conversation (load context → present summary → collect feedback → identify implicated skill → propose diff → apply on approval → hand off to replay). NEVER applies an edit or triggers a replay without explicit per-action human approval.
+argument-hint: "<runId>"
 metadata:
   tags: eval, skill-iteration, internal, suggest-only
 ---
+
+## Invocation
+
+Use this skill with the `rules/illustration-pipeline.md` overlay to
+drive a suggest-only iteration on the run `$ARGUMENTS`.
+
+The skill markdown describes the 7-step loop in full. Steps in brief:
+1. Load context (SQL queries from
+   `${CLAUDE_PLUGIN_ROOT}/skills/iter-skill/rules/illustration-pipeline.md`)
+2. Present the summary + Player URL
+3. Ask the human what looked wrong
+4. Identify the implicated skill (with ranked triage on uncertainty)
+5. Propose a diff
+6. Apply ONLY on explicit yes; loop on "no, change it"
+7. Print the replay curl; hand off
+
+**HARD RULE — DO NOT VIOLATE:**
+- Never apply an edit without an explicit "yes" in the same chat turn
+- Never run the replay curl yourself — print it only
+- One skill edited per round; if multiple plausible, surface a triage
+
+Run ID argument: `$ARGUMENTS`. If missing, prompt: "Pass a runId. Use
+`cd ~/agent-svc/eval-cli && DB_PATH=~/pipeline-local/agent-data/agent-svc.db node . list --limit 30` to find one."
 
 ## When to use
 

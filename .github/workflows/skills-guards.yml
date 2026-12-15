@@ -4,21 +4,29 @@
 # and the moderator keep a malformed block's whole file, so a typo here silently undoes the context diet).
 # scripts/check-movement-slices.mjs (illustration movements, Task 10): the per-movement tables and sections agent-svc cuts
 # by the brief's movement and class, and the ones the moderator reads for its planner line, keep the shape they read.
-# scripts/design-system-release.test.mjs: the uds-design-system release scripts end to end, and the visual-language rule
-# stays outside rules/, where the prompt loaders (moderator, agent-svc, image-svc) read.
+# scripts/*.test.mjs (node --test): the plugins' structure (plugins.test.mjs), the uds-design-system release scripts,
+# the imagine client, and that the visual-language rule stays outside rules/, where the prompt loaders read.
 name: skills-guards
 on:
   # The workflow's own path is in the filter so an edit to it re-runs it; workflow_dispatch runs it on demand.
   push:
     paths:
-      - 'scripts/design-system-release.test.mjs'
+      - 'scripts/*.mjs'
+      - '.claude-plugin/**'
+      - 'mcp/**'
+      - 'hooks/**'
+      - 'release-please-config.json'
       - 'scripts/check-movement-slices.mjs'
       - 'skills/**'
       - 'scripts/check-codegen-omit.mjs'
       - '.github/workflows/skills-guards.yml'
   pull_request:
     paths:
-      - 'scripts/design-system-release.test.mjs'
+      - 'scripts/*.mjs'
+      - '.claude-plugin/**'
+      - 'mcp/**'
+      - 'hooks/**'
+      - 'release-please-config.json'
       - 'scripts/check-movement-slices.mjs'
       - 'skills/**'
       - 'scripts/check-codegen-omit.mjs'
@@ -44,11 +52,11 @@ jobs:
           node-version: '22'
       - run: node scripts/check-movement-slices.mjs --self-test
       - run: node scripts/check-movement-slices.mjs
-  design-system-release:
+  node-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test scripts/design-system-release.test.mjs
+      - run: node --test scripts/*.test.mjs

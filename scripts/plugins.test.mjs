@@ -109,3 +109,66 @@ test('no file in uds-components or uds-figma points at a rule file the skill doe
     }
   }
 });
+
+const PIPELINE = ['uds-asset-moderator', 'uds-style-guide', 'uds-image', 'uds-showroom', 'uds-wireframe', 'uds-interface',
+  'uds-ui-core', 'remotion-best-practices'];
+const marketplace = () => JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'));
+const entry = (name) => marketplace().plugins.find((p) => p.name === name);
+const listed = (e) => (e.skills ?? []).map((s) => s.replace(/^\.\/skills\//, ''));
+
+test('marketplace: ionos-uds with loreley and loreley-agen, renames uds-orchestrator', () => {
+  const m = marketplace();
+  assert.equal(m.name, 'ionos-uds');
+  assert.deepEqual(m.renames, { 'uds-orchestrator': 'loreley' });
+  assert.deepEqual(m.plugins.map((p) => p.name), ['loreley', 'loreley-agen']);
+  for (const p of m.plugins) {
+    assert.equal(p.source, './', `${p.name} source`);
+    assert.equal(p.strict, false, `${p.name} strict`);
+    assert.ok(p.version && p.description, `${p.name} needs version and description`);
+  }
+});
+
+test('every listed skill folder has a SKILL.md whose name matches the folder', () => {
+  for (const p of marketplace().plugins) {
+    for (const s of p.skills) {
+      assert.match(s, /^\.\/skills\/[\w-]+$/, `${p.name} lists ${s}`);
+      assert.equal(readSkill(s.slice('./skills/'.length)).frontmatter.name, s.slice('./skills/'.length), s);
+    }
+  }
+});
+
+test('loreley lists no pipeline skill but the style guide, and no hooks', () => {
+  const e = entry('loreley');
+  assert.deepEqual(listed(e).filter((s) => PIPELINE.includes(s)), ['uds-style-guide']);
+  assert.equal('hooks' in e, false);
+  assert.equal(e.mcpServers, './mcp/loreley.json');
+  const mcp = JSON.parse(readFileSync(join(ROOT, 'mcp', 'loreley.json'), 'utf8')).mcpServers;
+  assert.deepEqual(Object.keys(mcp).sort(), ['playwright', 'uds-docs']);
+});
+
+test('loreley-agen lists every pipeline skill and iter-skill, and no MCP servers', () => {
+  const e = entry('loreley-agen');
+  for (const s of [...PIPELINE, 'iter-skill']) assert.ok(listed(e).includes(s), `loreley-agen misses ${s}`);
+  assert.equal('mcpServers' in e, false);
+});
+
+test('nothing sits at a default component path (it would load into every plugin)', () => {
+  for (const p of ['commands', '.mcp.json', 'hooks/hooks.json', '.claude-plugin/plugin.json', 'agents']) {
+    assert.equal(exists(p), false, `${p} exists`);
+  }
+});
+
+test('release-please bumps both plugin versions', () => {
+  const cfg = JSON.parse(readFileSync(join(ROOT, 'release-please-config.json'), 'utf8'));
+  const paths = cfg.packages['.']['extra-files'].map((f) => `${f.path} ${f.jsonpath}`);
+  assert.ok(paths.includes('.claude-plugin/marketplace.json $.plugins[0].version'));
+  assert.ok(paths.includes('.claude-plugin/marketplace.json $.plugins[1].version'));
+  assert.equal(paths.some((p) => p.startsWith('.claude-plugin/plugin.json')), false);
+});
+
+test('every skill folder is listed by a plugin', () => {
+  const all = new Set(marketplace().plugins.flatMap(listed));
+  for (const d of readdirSync(join(ROOT, 'skills'), { withFileTypes: true })) {
+    if (d.isDirectory()) assert.ok(all.has(d.name), `skills/${d.name} is in no plugin`);
+  }
+});

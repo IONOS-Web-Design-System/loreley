@@ -15,11 +15,12 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pluginInfo } from './lib.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = join(here, '..', '..', '..');
 const skill = readFileSync(join(pluginRoot, 'skills', 'uds-components', 'SKILL.md'), 'utf8');
-const { version } = JSON.parse(readFileSync(join(pluginRoot, '.claude-plugin', 'plugin.json'), 'utf8'));
+const { version } = pluginInfo(pluginRoot);
 
 function fail(msg) {
   process.stderr.write(`usage-page: ${msg}\n`);

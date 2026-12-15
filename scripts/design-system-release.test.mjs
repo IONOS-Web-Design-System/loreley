@@ -221,3 +221,9 @@ test('visual language: the style guide SKILL.md, which every planner prompt carr
   const line = skillMd().split('\n').find((l) => l.includes('visual-language'));
   assert.doesNotMatch(line, /border|shadow|compact|comfortable|e-commerce/i);
 });
+
+test('pluginInfo reads the plugin name and version from the loreley marketplace entry', () => {
+  const m = JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'));
+  const e = m.plugins.find((p) => p.name === 'loreley');
+  assert.deepEqual(lib.pluginInfo(ROOT), { name: 'loreley', version: e.version });
+});

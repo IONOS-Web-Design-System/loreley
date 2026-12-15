@@ -13,6 +13,15 @@ export function sha256File(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
+// The plugin's name and version as installed: the `loreley` entry of the repo's marketplace (the
+// plugins have no plugin.json; both entries share the repo root). `root` is the repo root.
+export function pluginInfo(root) {
+  const m = JSON.parse(readFileSync(join(root, '.claude-plugin', 'marketplace.json'), 'utf8'));
+  const e = (m.plugins || []).find((p) => p.name === 'loreley');
+  if (!e) throw new Error('marketplace.json has no loreley entry');
+  return { name: e.name, version: e.version };
+}
+
 export function readJson(path, script) {
   try {
     return JSON.parse(readFileSync(path, 'utf8'));

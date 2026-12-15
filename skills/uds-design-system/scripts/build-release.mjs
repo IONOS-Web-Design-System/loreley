@@ -15,7 +15,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, wr
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  args, compareVersions, countSystem, fail, isFont, isGenerated, isAssetFile, parseVersion, readJson, sha256File, walk,
+  args, compareVersions, pluginInfo, countSystem, fail, isFont, isGenerated, isAssetFile, parseVersion, readJson, sha256File, walk,
 } from './lib.mjs';
 
 const S = 'build-release';
@@ -30,7 +30,7 @@ for (const k of ['storybook', 'mcp']) if (!/^https:\/\//.test(a[k])) fail(S, `--
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = join(here, '..', '..', '..');
-const plugin = JSON.parse(readFileSync(join(pluginRoot, '.claude-plugin', 'plugin.json'), 'utf8'));
+const plugin = pluginInfo(pluginRoot);
 
 const sys = resolve(a.system);
 const all = walk(sys);

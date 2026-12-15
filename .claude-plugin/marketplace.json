@@ -1,15 +1,61 @@
 {
   "name": "ionos-uds",
-  "description": "IONOS Web Design System plugins for Claude Code",
+  "description": "Loreley, the IONOS Group creative AI plugins for Claude: UDS design system, brand rules and the Agen asset pipeline",
   "owner": {
     "name": "IONOS Web Design System"
   },
+  "renames": {
+    "uds-orchestrator": "loreley"
+  },
   "plugins": [
     {
-      "name": "uds-orchestrator",
+      "name": "loreley",
       "source": "./",
-      "description": "UDS project setup, component/token best practices, Figma-to-code orchestration, and browser verification.",
-      "version": "3.13.0"
+      "strict": false,
+      "version": "3.13.0",
+      "description": "For designers and frontend developers: the UDS design system in Claude, brand style guides, UDS component rules and setup, Figma to code and verification, and Agen asset briefs.",
+      "author": {
+        "name": "IONOS Web Design System",
+        "email": "bowei.xiao@ionos.com"
+      },
+      "repository": "https://github.com/IONOS-Web-Design-System/uds-orchestrator",
+      "license": "Apache-2.0",
+      "keywords": ["uds", "design-system", "ionos", "strato", "figma", "tailwind"],
+      "skills": [
+        "./skills/uds-design-system",
+        "./skills/uds-style-guide",
+        "./skills/imagine",
+        "./skills/uds-setup",
+        "./skills/uds-components",
+        "./skills/uds-figma",
+        "./skills/vercel-react-best-practices"
+      ],
+      "mcpServers": "./mcp/loreley.json"
+    },
+    {
+      "name": "loreley-agen",
+      "source": "./",
+      "strict": false,
+      "version": "3.13.0",
+      "description": "For the Agen pipeline team: the rule sets the asset pipeline reads, skill iteration against pipeline runs, and Jira status sync.",
+      "author": {
+        "name": "IONOS Web Design System",
+        "email": "bowei.xiao@ionos.com"
+      },
+      "repository": "https://github.com/IONOS-Web-Design-System/uds-orchestrator",
+      "license": "Apache-2.0",
+      "keywords": ["agen", "asset-pipeline", "skills", "jira"],
+      "skills": [
+        "./skills/uds-asset-moderator",
+        "./skills/uds-style-guide",
+        "./skills/uds-image",
+        "./skills/uds-showroom",
+        "./skills/uds-wireframe",
+        "./skills/uds-interface",
+        "./skills/uds-ui-core",
+        "./skills/remotion-best-practices",
+        "./skills/iter-skill"
+      ]
     }
   ]
 }
