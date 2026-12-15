@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.0.1](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.0.0...v4.0.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **imagine:** find the script under zsh, and never a stale uds-orchestrator copy ([90cc0cb](https://github.com/IONOS-Web-Design-System/loreley/commit/90cc0cb0eadacdc6d307e2960c8e9547ab0062fc))
+
+
+### Miscellaneous
+
+* the repository is loreley ([54290e8](https://github.com/IONOS-Web-Design-System/loreley/commit/54290e827c959f435c086f5831352e4ccbe53f5d))
+
 ## [4.0.0](https://github.com/IONOS-Web-Design-System/uds-orchestrator/compare/v3.13.0...v4.0.0) (2026-12-15)
 
 
