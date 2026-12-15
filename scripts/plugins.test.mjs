@@ -175,9 +175,14 @@ test('every skill folder is listed by a plugin', () => {
 
 test('loreley-agen carries the jira-sync hooks; loreley carries none', () => {
   const agen = entry('loreley-agen');
-  assert.equal(agen.hooks, './hooks/jira-sync/hooks.json');
+  // A marketplace entry takes its hooks only inline: Claude Code refuses a file path there
+  // ("the file-path and array forms are not yet supported in a marketplace entry") and loads none.
+  // Inline, it is the event map itself: a { "hooks": ... } wrapper (a hooks file's shape) makes the
+  // whole entry unparseable ("hooks: Unrecognized key"), so the plugin loads stubbed, with no hooks.
+  assert.equal(typeof agen.hooks, 'object', 'loreley-agen hooks must be an inline object, not a path');
+  assert.ok(agen.hooks && !Array.isArray(agen.hooks) && !('hooks' in agen.hooks), 'loreley-agen hooks is the event map, with no "hooks" wrapper');
   assert.ok(listed(agen).includes('jira-sync'), 'loreley-agen does not list jira-sync');
-  const hooks = JSON.parse(readFileSync(join(ROOT, agen.hooks), 'utf8')).hooks;
+  const hooks = agen.hooks;
   assert.deepEqual(Object.keys(hooks).sort(), ['PostToolUse', 'SessionStart', 'Stop']);
   for (const h of Object.values(hooks).flat().flatMap((g) => g.hooks)) {
     const script = /\$\{CLAUDE_PLUGIN_ROOT\}\/([\w/.-]+\.mjs)/.exec(h.command)?.[1];

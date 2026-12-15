@@ -10,7 +10,8 @@ Claude plugins for IONOS Group's design and creative work. One marketplace, `ion
 .claude-plugin/marketplace.json — The marketplace: both plugins' entries (name, version, skills list,
                                   MCP or hooks path), and `renames` (uds-orchestrator -> loreley)
 mcp/loreley.json               — loreley's MCP servers (uds-docs, playwright)
-hooks/jira-sync/               — loreley-agen's Jira sync hooks (hooks.json + plain Node ESM scripts)
+hooks/jira-sync/               — loreley-agen's Jira sync hook scripts (plain Node ESM); the hook wiring is inline
+                                  in its marketplace entry (an entry cannot name a hooks file)
 .jira-sync.json                — Links this repo to its Jira project, component and default epic
 skills/<name>/SKILL.md         — Every skill, user-facing and pipeline; each plugin lists its own
   uds-design-system, uds-style-guide, imagine, uds-setup, uds-components, uds-figma,
@@ -29,7 +30,8 @@ meant only for people out of their `rules/` folders (put it in a `references/` f
 
 - **No files at default component paths.** Nothing at the repo root's `commands/`, `agents/`,
   `.mcp.json`, `hooks/hooks.json` or `.claude-plugin/plugin.json`: Claude Code loads those into
-  every plugin entry. A plugin's MCP or hooks file lives at its own path, named in its entry.
+  every plugin entry. A plugin's MCP file lives at its own path, named in its entry; its hooks are inline in the entry
+  (Claude Code refuses a hooks file path in a marketplace entry and loads none).
 - **Skills, not commands.** A slash command is a skill with `argument-hint` and `$ARGUMENTS`.
 - **SKILL.md** files have YAML frontmatter with `name` (equal to the folder name) and `description`.
 - **A new skill** is listed in one plugin's `skills` in `marketplace.json`
@@ -56,6 +58,11 @@ node --test scripts/*.test.mjs            # structure, release scripts, imagine 
 CLAUDE_CONFIG_DIR=$(mktemp -d) sh -c 'claude plugin marketplace add "$PWD" && \
   claude plugin install loreley@ionos-uds && claude plugin details loreley@ionos-uds'
 ```
+
+`validate` doesn't read the entries' paths and `details` doesn't count an entry's hooks, so a broken
+entry passes both. Check what a session actually loads in a throwaway config, from a repo with a
+`.jira-sync.json`: install both plugins, run `claude -p x --debug-file <f>`, and expect
+`Registered 3 hooks` and no `Hook load failed` or `Stubbing unparseable marketplace plugin entry` in `<f>`.
 
 ## Checked scripts
 

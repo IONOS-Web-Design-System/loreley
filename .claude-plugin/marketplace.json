@@ -69,7 +69,42 @@
         "./skills/iter-skill",
         "./skills/jira-sync"
       ],
-      "hooks": "./hooks/jira-sync/hooks.json"
+      "hooks": {
+        "SessionStart": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jira-sync/session-start.mjs\"",
+                "timeout": 10
+              }
+            ]
+          }
+        ],
+        "PostToolUse": [
+          {
+            "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jira-sync/post-tool-use.mjs\"",
+                "timeout": 10
+              }
+            ]
+          }
+        ],
+        "Stop": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/jira-sync/stop.mjs\"",
+                "timeout": 15
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
