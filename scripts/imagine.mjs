@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// imagine.mjs — the /imagine command's moderator client. Zero dependencies (Node >= 18).
+// imagine.mjs — the imagine skill's (/loreley:imagine) moderator client. Zero dependencies (Node >= 18).
 // Results go to stdout as JSON; progress goes to stderr.
 //
 //   node imagine.mjs health

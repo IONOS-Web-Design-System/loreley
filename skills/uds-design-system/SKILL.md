@@ -9,9 +9,23 @@ description: >
   uds-design-system-<version>.zip, wants UDS as their team's default design system,
   or (UDS team) wants to sync from source or publish a release. Does NOT trigger
   for adding UDS packages to a code project — see uds-project-setup.
+argument-hint: "[setup|update|check|sync|release] [path/to/uds-design-system-<version>.zip]"
+allowed-tools: ["Bash", "Read", "Write", "Glob", "Grep"]
 ---
 
 # UDS design system in Claude
+
+## Arguments
+
+`$ARGUMENTS`: an optional mode, then an optional path to a release ZIP.
+
+- `setup <zip>`: create the organization's UDS system from a release.
+- `update <zip>`: bring an existing UDS system to a newer release.
+- `check`: audit the system: installed version, changes made on the page, missing fonts.
+- `sync`: UDS team only: refresh the team's system from the internal source.
+- `release`: UDS team only: publish a release ZIP from the team's system.
+
+With only a ZIP path, or nothing, pick the mode as section 2 says. Read `references/release-format.md` before any mode, and finish with section 4's summary, including the fonts the organization still has to add.
 
 This skill gets UDS into a Claude organization as a **design system**: a shareable artifact with UDS's tokens for eight brands, logos, icons, live component previews, the usage rules and the IONOS and STRATO visual language. Claude then builds designs, decks and prototypes with it. Installing the npm packages in a codebase is a different job: `uds-project-setup`.
 

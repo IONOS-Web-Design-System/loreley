@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // set-moderator-token.mjs — store the uds-moderator bearer key (and optional base
 // URL) in the user's Claude Code settings (~/.claude/settings.json) `env` block,
-// merge-safe. Once set, the /imagine command finds $MODERATOR_TOKEN automatically
+// merge-safe. Once set, the imagine skill (/loreley:imagine) finds $MODERATOR_TOKEN automatically
 // with no re-entry — the key lives in the user's own config, never in the command.
 //
 // Usage:

@@ -1,9 +1,15 @@
 ---
-description: "Interactively formulate a UDS visual-asset brief and (optionally) submit it to the uds-moderator"
+name: imagine
+description: >
+  Interactively formulate a UDS visual-asset brief (a photo, an illustration or an animation)
+  and, with the person's yes, submit it to the Agen pipeline (uds-moderator), wait for it, and
+  show the result. Use when the user runs /loreley:imagine, or asks to create, generate or
+  request an image, illustration or animation asset for an IONOS Group brand.
+argument-hint: "[what the asset should show, and where it will live]"
 allowed-tools: ["Read", "Bash", "Write"]
 ---
 
-# /imagine
+# imagine
 
 Help a person get a visual asset (a photo, an illustration or an animation) from the UDS pipeline.
 The uds-moderator's planner does the prompt engineering. Your job is to find out where the asset
@@ -18,7 +24,7 @@ will live, collect the words, keep them as the person wrote them, and submit.
 
 ## Steps
 
-1. **Read `skills/uds-asset-moderator/rules/human-interactive.md` in this plugin.** It is the
+1. **Read `${CLAUDE_PLUGIN_ROOT}/skills/uds-asset-moderator/rules/human-interactive.md`.** It is the
    whole interview: destination → canvas and module, the brief shape for each kind of asset, and
    the payload fields. Read nothing else: the planner reads the brand, layout and image rules
    itself.
@@ -33,12 +39,12 @@ will live, collect the words, keep them as the person wrote them, and submit.
 
 ## Submit
 
-`scripts/imagine.mjs` in this plugin makes every moderator call and prints JSON. Locate it once
+`${CLAUDE_PLUGIN_ROOT}/scripts/imagine.mjs` makes every moderator call and prints JSON. Locate it once
 per session:
 
 ```bash
 P="${CLAUDE_PLUGIN_ROOT:-}"
-[ -f "$P/scripts/imagine.mjs" ] || P=$(ls -d "$HOME"/.claude/plugins/cache/*/uds-orchestrator/*/ 2>/dev/null | sort -V | tail -1)
+[ -f "$P/scripts/imagine.mjs" ] || P=$(ls -d "$HOME"/.claude/plugins/cache/*/{loreley,uds-orchestrator}/*/ 2>/dev/null | sort -V | tail -1)
 [ -f "$P/scripts/imagine.mjs" ] || P=$(git rev-parse --show-toplevel 2>/dev/null)
 IM="$P/scripts/imagine.mjs"
 ```
@@ -67,7 +73,7 @@ IM="$P/scripts/imagine.mjs"
 `imagine.mjs` reads `MODERATOR_TOKEN` and `MODERATOR_BASE` from the environment, which Claude Code
 fills from the `env` block of `~/.claude/settings.json`. With no `MODERATOR_BASE` it uses the
 public cloud moderator, reachable from any network. The key is never printed and never goes in
-this command. A local dev stack: set `MODERATOR_BASE=http://localhost:8082` and `MODERATOR_TOKEN` to the
+this skill. A local dev stack: set `MODERATOR_BASE=http://localhost:8082` and `MODERATOR_TOKEN` to the
 stack's own key, and add `--rewrite http://pipeline-agent-svc:8080=http://localhost:8080` to `wait`.
 
 With no key (exit 3), ask the person for the key an operator gave them, then store it:
@@ -78,7 +84,7 @@ for this run (`MODERATOR_TOKEN="<key>" node "$IM" submit …`). A new session fi
 
 When the moderator is unreachable from this session, the brief is still done. Say so plainly,
 print the payload plus its `requestId` as one copy-paste ```json block, and tell the person: in a
-Claude Code session that can reach the moderator (the desktop app or the CLI), run `/imagine` and
+Claude Code session that can reach the moderator (the desktop app or the CLI), run `/loreley:imagine` and
 paste it. Show `curl` only if they ask to run it in a terminal themselves (see **Raw API**).
 
 If the person declines to submit, print the same block for them to keep.
