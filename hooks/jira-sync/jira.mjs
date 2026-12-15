@@ -2,7 +2,9 @@
 // REST API v2 with a personal access token (Bearer). Creating, editing and commenting are never
 // done here: Claude drafts those and only acts after the person approves (skills/jira-sync).
 
-const TIMEOUT_MS = 10_000;
+// Per call, and never past the hook's deadline: the hook must finish (and say why) well inside
+// Claude Code's hook timeout, so a slow Jira never stalls the session.
+const TIMEOUT_MS = 3_000;
 const DONE = new Set(['resolved', 'closed', 'rejected', 'done']);
 
 export class JiraError extends Error {
@@ -12,20 +14,23 @@ export class JiraError extends Error {
   }
 }
 
-/** A client from JIRA_URL and JIRA_PERSONAL_TOKEN, or null when either is unset. */
-export function jiraFromEnv(env = process.env) {
+/** A client from JIRA_URL and JIRA_PERSONAL_TOKEN, or null when either is unset. No call starts or
+ *  runs past `deadline` (epoch ms), when given. */
+export function jiraFromEnv(env = process.env, { deadline } = {}) {
   const base = String(env.JIRA_URL ?? '').trim().replace(/\/+$/, '');
   const token = String(env.JIRA_PERSONAL_TOKEN ?? '').trim();
   if (!base || !token) return null;
 
   async function call(method, path, body) {
+    const left = deadline ? deadline - Date.now() : TIMEOUT_MS;
+    if (left <= 0) throw new JiraError('timed out', 0);
     let res;
     try {
       res = await fetch(`${base}${path}`, {
         method,
         headers: { authorization: `Bearer ${token}`, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, left)),
         redirect: 'error',
       });
     } catch (err) {

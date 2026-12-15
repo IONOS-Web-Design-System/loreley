@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 // SessionStart: tell Claude which Jira ticket this session's branch belongs to.
 import { currentBranch, emit, isDisabled, loadConfig, readHookInput, repoRoot, resolveTicket, runHook } from './lib.mjs';
+import { jiraFromEnv } from './jira.mjs';
+import { retryPending } from './moves.mjs';
+
+// Well inside the hook's timeout, so a slow Jira can't hold up the session's start.
+const DEADLINE_MS = 6_500;
 
 await runHook(async () => {
   const input = await readHookInput();
@@ -49,5 +54,8 @@ await runHook(async () => {
       : 'No comments on tickets.',
     'Skip Jira for questions and read-only work. JIRA_SYNC=off turns these hooks off for a session.',
   );
+  // Resolved moves this repository still owes from an earlier session.
+  const client = jiraFromEnv(process.env, { deadline: Date.now() + DEADLINE_MS });
+  if (client) lines.push(...(await retryPending(root, client, { sayStillOwed: true })));
   say(lines.join('\n'));
 });

@@ -223,8 +223,8 @@ console.log('jira-sync hooks');
 {
   // gh pr merge on the remote.
   const dir = makeRepo();
-  const merged = post(dir, 'gh pr merge 67 --merge', { stdout: '✓ Merged pull request #67 (Rename the plugin)\n' });
-  check('merge: gh pr merge resolves the branch ticket', ctx(merged).includes('FAKE-267'), merged.out);
+  const merged = post(dir, 'gh pr merge --merge', { stdout: '✓ Merged pull request #67 (Rename the plugin)\n' });
+  check('merge: a bare gh pr merge (this branch\'s PR) resolves the branch ticket', ctx(merged).includes('FAKE-267') && /Resolved/.test(ctx(merged)), merged.out);
   const auto = post(dir, 'gh pr merge 67 --auto', { stdout: 'Pull request #67 will be automatically merged when all requirements are met\n' });
   check('merge: gh pr merge --auto (not merged yet) stays silent', auto.out === '', auto.out);
 }
@@ -417,6 +417,59 @@ const resolvable = (resolution) => ({ status: 'In Progress', category: 'indeterm
   const r1 = await editIn(dir, s, {});
   const r2 = await editIn(dir, s, {});
   check('no JIRA_URL/token: no call, one line once per session pointing at the README', /JIRA_URL/.test(ctx(r1)) && /README/.test(ctx(r1)) && r2.out === '', `${r1.out} | ${r2.out}`);
+}
+
+// ── Review fixes: slow Jira, lost Resolves, the wrong ticket ────────────────
+/** A server that accepts and never answers. */
+function silentJira() {
+  const server = createServer(() => {});
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ server, url: `http://127.0.0.1:${server.address().port}` })));
+}
+{
+  const slow = await silentJira();
+  const t0 = Date.now();
+  const r = await editIn(makeRepo(), session(), { JIRA_URL: slow.url, JIRA_PERSONAL_TOKEN: 't' });
+  const ms = Date.now() - t0;
+  check('slow Jira: a server that never answers → the hook ends in under 8 s and says so', ms < 8000 && /reach/i.test(ctx(r)), `${ms} ms ${r.out}`);
+  slow.server.closeAllConnections?.();
+  slow.server.close();
+}
+{
+  // Jira down for the whole session: the edit's line spends the "unreachable" warning, and the
+  // push must still say, by key, that the Resolve didn't happen.
+  const probe = await fakeJira({});
+  const dead = probe.url;
+  probe.server.close();
+  const m = mergedRepo();
+  const s = session();
+  await editIn(m.dir, s, { JIRA_URL: dead, JIRA_PERSONAL_TOKEN: 't' });
+  const r = await pushIn(m, s, { JIRA_URL: dead, JIRA_PERSONAL_TOKEN: 't' });
+  check('lost Resolve: a failed Resolve is always named in a line', ctx(r).includes('FAKE-267') && /Resolved/.test(ctx(r)), r.out);
+  // The next session, Jira up: SessionStart retries it.
+  const jira = await fakeJira({ 'FAKE-267': resolvable(null) });
+  const s2 = await runAsync('session-start.mjs', { cwd: m.dir, session_id: session(), source: 'startup' }, { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('lost Resolve: the next session retries it and says so', posts(jira.requests).length === 1 && ctx(s2).includes('FAKE-267'), `${JSON.stringify(jira.requests)} ${s2.out}`);
+  const again = await runAsync('session-start.mjs', { cwd: m.dir, session_id: session(), source: 'startup' }, { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check('lost Resolve: retried once, then forgotten', posts(jira.requests).length === 1, `${JSON.stringify(jira.requests)} ${again.out}`);
+  jira.server.close();
+}
+{
+  // On this ticket's branch, merging someone else's PR by number.
+  const jira = await fakeJira({ 'FAKE-267': resolvable(null) });
+  const dir = makeRepo();
+  const r = await runAsync('post-tool-use.mjs', { cwd: dir, session_id: session(), tool_name: 'Bash', tool_input: { command: 'gh pr merge 456 --squash' }, tool_response: { stdout: '✓ Squashed and merged pull request #456 (Colleague work)\n' } }, { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  check("wrong ticket: gh pr merge <another PR> doesn't resolve this branch's ticket", posts(jira.requests).length === 0 && /#456/.test(ctx(r)), `${JSON.stringify(jira.requests)} ${r.out}`);
+  jira.server.close();
+}
+{
+  // Merge FAKE-267 into main locally, start FAKE-268's branch on those unpushed commits, push main.
+  const jira = await fakeJira({ 'FAKE-267': resolvable(null), 'FAKE-268': resolvable(null) });
+  const m = mergedRepo();
+  gitIn(m.dir)('branch', 'FAKE-268-next-task');
+  const r = await pushIn(m, session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  const keys = posts(jira.requests).map((x) => x.path.split('/')[5]);
+  check('wrong ticket: an empty ticket branch on unpushed commits is not resolved', keys.includes('FAKE-267') && !keys.includes('FAKE-268'), `${JSON.stringify(keys)} ${r.out}`);
+  jira.server.close();
 }
 
 for (const t of temps) rmSync(t, { recursive: true, force: true });

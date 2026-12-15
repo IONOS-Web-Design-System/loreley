@@ -5,7 +5,11 @@
 // Only the branch's own ticket, only when assigned to the person or unassigned, only by a
 // transition Jira offers directly (jira.mjs moveStatus). Never comments, never creates or edits a
 // ticket: those are Claude's, after the person approves a draft. Also names a new branch's ticket.
+// Every Jira call ends by DEADLINE_MS, well inside the hook's timeout, so a slow Jira costs at most
+// that once and the line saying so still arrives. Resolved moves Jira didn't take are kept per
+// repository and retried by the next hook, in any session.
 import {
+  addPending,
   changesRepo,
   currentBranch,
   emit,
@@ -17,18 +21,18 @@ import {
   noteStarted,
   once,
   readHookInput,
-  readState,
+  removePending,
   repoRoot,
   resolveTicket,
   runHook,
   startedKeys,
-  writeState,
 } from './lib.mjs';
 import { jiraFromEnv, moveStatus } from './jira.mjs';
+import { RETRY, aboutMove, retryPending } from './moves.mjs';
 
+const DEADLINE_MS = 6_500;
 const NEW_BRANCH = /\bgit\b.*\b(?:checkout\s+-[bB]|switch\s+(?:-c|--create))\s/;
 const MAY_MERGE = /\b(?:git\b.*\bpush|gh\s+pr\s+merge|glab\s+mr\s+merge)\b/;
-const RETRY = new Set(['unreachable', 'unauthorized']);
 const NO_ENV = "[jira-sync] JIRA_URL and JIRA_PERSONAL_TOKEN aren't set, so ticket status can't move by itself (README → Jira sync).";
 
 /** Bash results arrive as { stdout, stderr }; git push reports the updated refs on stderr. */
@@ -36,30 +40,6 @@ function responseText(response) {
   if (typeof response === 'string') return response;
   const parts = [response?.stdout, response?.stderr, response?.output].filter((p) => typeof p === 'string' && p);
   return parts.length ? parts.join('\n') : JSON.stringify(response ?? '');
-}
-
-/** One line about a status move, or null when there is nothing to say. */
-function aboutMove(key, target, r) {
-  switch (r.reason) {
-    case 'moved':
-      return `[jira-sync] ${key} moved to ${target}${r.resolution ? ` (resolution ${r.resolution})` : ''}.`;
-    case 'already':
-      return null;
-    case 'not-mine':
-      return target === 'Resolved'
-        ? `[jira-sync] ${key} was merged and pushed, but it's assigned to someone else, so it wasn't resolved. Ask the person whether it should be.`
-        : `[jira-sync] ${key} is assigned to someone else, so its status was left as it is.`;
-    case 'no-direct-transition':
-      return `[jira-sync] ${key} is ${r.status}, and Jira offers no direct move to ${target}, so it was left as it is. Tell the person.`;
-    case 'needs-resolution':
-      return `[jira-sync] ${key}'s move to Resolved needs a resolution with no default and no "Done", so it was left as it is. Tell the person.`;
-    case 'no-such-issue':
-      return `[jira-sync] ${key} isn't in Jira (or the token can't see it), so its status wasn't moved.`;
-    case 'unauthorized':
-      return `[jira-sync] Jira refused the token (check JIRA_PERSONAL_TOKEN), so ${key}'s status wasn't moved; it will try again.`;
-    default:
-      return `[jira-sync] Jira couldn't be reached (${r.error ?? 'no answer'}), so ${key}'s status wasn't moved; it will try again on the next change.`;
-  }
 }
 
 await runHook(async () => {
@@ -74,25 +54,14 @@ await runHook(async () => {
 
   const branch = currentBranch(root);
   const ticket = resolveTicket(root, branch, cfg.project);
-  const client = jiraFromEnv();
+  const client = jiraFromEnv(process.env, { deadline: Date.now() + DEADLINE_MS });
   const lines = [];
   const warnOnce = (r, line) => {
     if (line && (!RETRY.has(r.reason) || once(sid, `warn:${r.reason}`))) lines.push(line);
   };
 
-  // Resolved moves that couldn't reach Jira earlier in this session.
-  if (client) {
-    const state = readState(sid);
-    if (state.pending.length) {
-      const still = [];
-      for (const key of state.pending) {
-        const r = await moveStatus(client, key, 'Resolved');
-        if (RETRY.has(r.reason)) still.push(key);
-        else if (aboutMove(key, 'Resolved', r)) lines.push(aboutMove(key, 'Resolved', r));
-      }
-      writeState(sid, { ...readState(sid), pending: still });
-    }
-  }
+  // Resolved moves this repository still owes (a merge pushed while Jira was down).
+  if (client) lines.push(...(await retryPending(root, client)));
 
   // Work starts: the first change in this repo for the branch's ticket.
   if (ticket && changesRepo({ name: tool, input: input.tool_input ?? {} }, root)) {
@@ -112,11 +81,12 @@ await runHook(async () => {
   if (tool === 'Bash') {
     const command = String(input.tool_input?.command ?? '');
     if (MAY_MERGE.test(command)) {
-      const { fromBranches, fromSubjects } = mergeFindings({
+      const { fromBranches, fromSubjects, otherPr } = mergeFindings({
         command,
         output: responseText(input.tool_response),
         root,
         project: cfg.project,
+        branch,
         branchKey: ticket?.key ?? null,
       });
       const started = new Set(startedKeys(sid));
@@ -127,13 +97,13 @@ await runHook(async () => {
           lines.push(`[jira-sync] ${key} was merged and pushed, but JIRA_URL and JIRA_PERSONAL_TOKEN aren't set, so it can't move to Resolved by itself (README → Jira sync).`);
           continue;
         }
+        // Owed before asking, so a hook cut short still leaves it for the next one.
+        addPending(root, key);
         const r = await moveStatus(client, key, 'Resolved');
-        if (RETRY.has(r.reason)) {
-          const s = readState(sid);
-          if (!s.pending.includes(key)) s.pending.push(key);
-          writeState(sid, s);
-        }
-        warnOnce(r, aboutMove(key, 'Resolved', r));
+        if (!RETRY.has(r.reason)) removePending(root, key);
+        // A Resolve that didn't happen is always said, by key: it is the last chance in this turn.
+        const line = aboutMove(key, 'Resolved', r);
+        if (line) lines.push(line);
         if (r.moved && cfg.comments === 'ask') {
           lines.push(`[jira-sync] This repo allows a comment on ${key} with the person's yes: offer a short draft (first person, one to three plain sentences on what changed and what it means now) and post it only if they say yes.`);
         }
@@ -141,6 +111,9 @@ await runHook(async () => {
       if (others.length) {
         const many = others.length > 1;
         lines.push(`[jira-sync] The pushed commits also name ${others.join(', ')}: not this branch's ticket, so ${many ? 'their status was' : 'its status was'} left. Ask the person before changing ${many ? 'them' : 'it'}.`);
+      }
+      if (otherPr) {
+        lines.push(`[jira-sync] Pull request ${/^\d+$/.test(otherPr) ? `#${otherPr}` : otherPr} was merged; the command doesn't say which ticket it closes, so nothing moved.${ticket ? ` If it closes ${ticket.key}, ask the person before resolving it.` : ''}`);
       }
     } else if (NEW_BRANCH.test(command) && branch) {
       lines.push(

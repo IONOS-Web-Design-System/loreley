@@ -7,7 +7,7 @@
 // person approves a draft (skills/jira-sync/SKILL.md).
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 
@@ -92,9 +92,9 @@ function stateFile(sessionId) {
 export function readState(sessionId) {
   try {
     const s = JSON.parse(readFileSync(stateFile(sessionId), 'utf8'));
-    return { done: s.done ?? {}, started: s.started ?? [], pending: s.pending ?? [] };
+    return { done: s.done ?? {}, started: s.started ?? [] };
   } catch {
-    return { done: {}, started: [], pending: [] };
+    return { done: {}, started: [] };
   }
 }
 
@@ -132,6 +132,37 @@ export function noteStarted(sessionId, key) {
 }
 
 export const startedKeys = (sessionId) => readState(sessionId).started;
+
+// ── Resolved moves still owed, per repository (not per session): a merge pushed while Jira was
+//    down is retried by the next hook in any session, SessionStart included. Kept in git's own
+//    directory, so it never shows up as a change in the work tree.
+function pendingFile(root) {
+  const dir = git(['rev-parse', '--git-common-dir'], root);
+  return dir ? resolve(root, dir, 'jira-sync-pending.json') : null;
+}
+
+export function readPending(root) {
+  try {
+    const keys = JSON.parse(readFileSync(pendingFile(root), 'utf8'));
+    return Array.isArray(keys) ? keys : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePending(root, keys) {
+  const f = pendingFile(root);
+  if (!f) return;
+  try {
+    if (keys.length) writeFileSync(f, JSON.stringify([...new Set(keys)]));
+    else rmSync(f, { force: true });
+  } catch {
+    // Best effort: without it, a Resolve that failed is only named in the moment.
+  }
+}
+
+export const addPending = (root, key) => writePending(root, [...readPending(root), key]);
+export const removePending = (root, key) => writePending(root, readPending(root).filter((k) => k !== key));
 
 export function currentBranch(root) {
   const branch = git(['rev-parse', '--abbrev-ref', 'HEAD'], root);
@@ -255,33 +286,67 @@ function branches(root, mergedInto) {
  * - `gh pr merge` / `glab mr merge` that reports a merge: keys in its output, plus the
  *   current branch's ticket.
  */
+const VALUE_FLAGS = new Set(['-b', '--body', '-F', '--body-file', '-t', '--subject', '-A', '--author-email', '--match-head-commit', '-R', '--repo', '-m', '--message']);
+
+/** What `gh pr merge` / `glab mr merge` names (a number, URL or branch), or null for the current branch's. */
+export function prSelector(command) {
+  const tokens = String(command).trim().split(/\s+/);
+  const at = tokens.findIndex((tok, i) => tok === 'merge' && ['pr', 'mr'].includes(tokens[i - 1]));
+  for (let i = at + 1; at >= 0 && i < tokens.length; i++) {
+    const tok = tokens[i].replace(/^["']|["']$/g, '');
+    if (/^(&&|\||;|\|\|)$/.test(tok)) break;
+    if (tok.startsWith('-')) {
+      if (VALUE_FLAGS.has(tok)) i++;
+      continue;
+    }
+    return tok;
+  }
+  return null;
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
- * What a command merged into the default branch: `fromBranches`, the tickets of branches the push
- * merged (or, for `gh pr merge` / `glab mr merge`, the current branch's), and `fromSubjects`, keys
- * in the subject lines of the pushed commits (or of the merge output). A key only in a commit
- * body (`Refs: UDS-12`) is partial work and counts for neither.
+ * What a command merged into the default branch.
+ * - `fromBranches`: tickets whose work this command certainly merged: a branch the pushed commits'
+ *   merge subjects name ("Merge branch 'X'", "Merge pull request #N from owner/X"), or, for a
+ *   `gh pr merge` / `glab mr merge` with no other PR named, the current branch's.
+ * - `fromSubjects`: other candidates: keys in the pushed subject lines, and branches that became
+ *   merged without a merge subject naming them (a fast-forward, or a new branch made on the pushed
+ *   commits). The caller counts these only for tickets this session worked on.
+ * - `otherPr`: the PR a `gh pr merge` named when it is not the current branch's.
+ * A key only in a commit body (`Refs: UDS-12`) is partial work and counts for neither.
  */
-export function mergeFindings({ command, output, root, project, branchKey }) {
+export function mergeFindings({ command, output, root, project, branch, branchKey }) {
   const fromBranches = new Set();
-  const fromSubjects = new Set();
+  const candidates = new Set();
+  let otherPr = null;
   const text = String(output ?? '');
   if (GIT_PUSH.test(command)) {
     const target = defaultBranch(root);
     for (const [, from, to, , dest] of text.matchAll(PUSH_LINE)) {
       if (dest.replace(/^refs\/heads\//, '') !== target) continue;
-      for (const k of keysIn(git(['log', '--format=%s', `${from}..${to}`], root), project)) fromSubjects.add(k);
+      const subjects = git(['log', '--format=%s', `${from}..${to}`], root);
+      for (const k of keysIn(subjects, project)) candidates.add(k);
       const before = new Set(branches(root, from));
       for (const b of branches(root, to)) {
         if (b === target || before.has(b)) continue;
         const ticket = resolveTicket(root, b, project);
-        if (ticket) fromBranches.add(ticket.key);
+        if (!ticket) continue;
+        const named = new RegExp(`^Merge (?:remote-tracking )?branch '(?:[^']*/)?${escapeRe(b)}'|^Merge pull request #\\d+ from \\S+/${escapeRe(b)}$`, 'm');
+        (named.test(subjects) ? fromBranches : candidates).add(ticket.key);
       }
     }
   } else if (PR_MERGE.test(command) && PR_MERGED_OUTPUT.test(text)) {
-    for (const k of keysIn(text, project)) fromSubjects.add(k);
-    if (branchKey) fromBranches.add(branchKey);
+    for (const k of keysIn(text, project)) candidates.add(k);
+    const sel = prSelector(command);
+    if (!sel || sel === branch) {
+      if (branchKey) fromBranches.add(branchKey);
+    } else {
+      otherPr = sel;
+    }
   }
-  return { fromBranches: [...fromBranches], fromSubjects: [...fromSubjects].filter((k) => !fromBranches.has(k)) };
+  return { fromBranches: [...fromBranches], fromSubjects: [...candidates].filter((k) => !fromBranches.has(k)), otherPr };
 }
 
 /** Every key `mergeFindings` finds, from branches and subjects alike. */
