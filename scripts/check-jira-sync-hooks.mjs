@@ -16,17 +16,18 @@ import { fileURLToPath } from 'node:url';
 
 const HOOKS = join(dirname(fileURLToPath(import.meta.url)), '..', 'hooks', 'jira-sync');
 const verbose = process.argv.includes('--verbose');
-const CONFIG = { project: 'UDS', component: 'Loreley', epic: 'UDS-273' };
+const CONFIG = { project: 'FAKE', component: 'Loreley', epic: 'FAKE-273' };
 const STATE_STOP = mkdtempSync(join(tmpdir(), 'jira-sync-stop-'));
 let failures = 0;
 const temps = [STATE_STOP];
+process.on('exit', () => rmSync(STATE_RUN, { recursive: true, force: true }));
 
 function gitIn(dir) {
   return (...args) =>
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, encoding: 'utf8' }).trim();
 }
 
-function makeRepo({ branch = 'UDS-267-rename-to-loreley', config = CONFIG, link } = {}) {
+function makeRepo({ branch = 'FAKE-267-rename-to-loreley', config = CONFIG, link } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'jira-sync-'));
   temps.push(dir);
   const g = gitIn(dir);
@@ -67,11 +68,23 @@ function transcript(dir, uses) {
   return file;
 }
 
+// Every hook run gets this environment: never the Jira of whoever runs the suite (the README puts
+// JIRA_URL and JIRA_PERSONAL_TOKEN in Claude Code's settings, so every command inherits them), and
+// never a non-loopback JIRA_URL, even if a check asks for one.
+const STATE_RUN = mkdtempSync(join(tmpdir(), 'jira-sync-run-'));
+function childEnv(extra = {}) {
+  const env = { ...process.env, JIRA_SYNC: '', JIRA_URL: '', JIRA_PERSONAL_TOKEN: '', TMPDIR: STATE_RUN, ...extra };
+  if (env.JIRA_URL && !/^http:\/\/127\.0\.0\.1[:/]/.test(env.JIRA_URL)) {
+    throw new Error(`refusing to give a hook JIRA_URL=${env.JIRA_URL}: the suite only talks to its own fake Jira`);
+  }
+  return env;
+}
+
 function run(hook, input, env = {}) {
   const res = spawnSync('node', [join(HOOKS, hook)], {
     input: JSON.stringify(input),
     encoding: 'utf8',
-    env: { ...process.env, JIRA_SYNC: '', ...env },
+    env: childEnv(env),
   });
   const out = res.stdout.trim();
   return { code: res.status, out, json: out ? JSON.parse(out) : null };
@@ -88,8 +101,8 @@ function check(name, cond, detail) {
 
 const ctx = (r) => r.json?.hookSpecificOutput?.additionalContext ?? '';
 const edit = (dir, file = 'README.md') => ['Edit', { file_path: join(dir, file), old_string: 'x', new_string: 'y' }];
-const getIssue = (key = 'UDS-267') => ['mcp__jira__jira_get_issue', { issue_key: key }];
-const transition = (key = 'UDS-267', id = '91') => ['mcp__jira__jira_transition_issue', { issue_key: key, transition_id: id }];
+const getIssue = (key = 'FAKE-267') => ['mcp__jira__jira_get_issue', { issue_key: key }];
+const transition = (key = 'FAKE-267', id = '91') => ['mcp__jira__jira_transition_issue', { issue_key: key, transition_id: id }];
 const pushLine = (from, to, dest = 'main') => `To github.com:org/repo.git\n   ${from.slice(0, 7)}..${to.slice(0, 7)}  ${dest} -> ${dest}\n`;
 const post = (dir, command, response) => run('post-tool-use.mjs', { cwd: dir, tool_name: 'Bash', tool_input: { command }, tool_response: response });
 
@@ -102,27 +115,27 @@ console.log('jira-sync hooks');
 
   const dir = makeRepo();
   const r = run('session-start.mjs', { cwd: dir, source: 'startup' });
-  check('session-start: key in branch name resolves the ticket', ctx(r).includes('belongs to UDS-267'), ctx(r));
+  check('session-start: key in branch name resolves the ticket', ctx(r).includes('belongs to FAKE-267'), ctx(r));
   check('session-start: says the status moves by itself', ctx(r).includes('In Progress') && ctx(r).includes('Resolved') && ctx(r).includes('by itself'), ctx(r));
   check('session-start: says creating or editing a ticket shows a draft first', /draft/.test(ctx(r)) && /yes/.test(ctx(r)), ctx(r));
   check('session-start: comments off (the default) means no comments', ctx(r).includes('No comments') && !/comment only with/.test(ctx(r)), ctx(r));
   const ask = makeRepo({ config: { ...CONFIG, comments: 'ask' } });
   const ra = run('session-start.mjs', { cwd: ask });
   check("session-start: comments ask means a comment only with the person's yes", /comment only with/.test(ctx(ra)) && !ctx(ra).includes('No comments'), ctx(ra));
-  check('session-start: names component and epic', ctx(r).includes('"Loreley"') && ctx(r).includes('UDS-273'), ctx(r));
+  check('session-start: names component and epic', ctx(r).includes('"Loreley"') && ctx(r).includes('FAKE-273'), ctx(r));
 
-  const lower = makeRepo({ branch: 'feat/uds-12-lowercase' });
-  check('session-start: lowercase key in a prefixed branch', ctx(run('session-start.mjs', { cwd: lower })).includes('UDS-12 '));
+  const lower = makeRepo({ branch: 'feat/fake-12-lowercase' });
+  check('session-start: lowercase key in a prefixed branch', ctx(run('session-start.mjs', { cwd: lower })).includes('FAKE-12 '));
 
-  const linked = makeRepo({ branch: 'feat/strato-stage', link: 'UDS-271' });
+  const linked = makeRepo({ branch: 'feat/strato-stage', link: 'FAKE-271' });
   const rl = run('session-start.mjs', { cwd: linked });
-  check('session-start: git config link resolves the ticket', ctx(rl).includes('UDS-271') && ctx(rl).includes('git config'), ctx(rl));
+  check('session-start: git config link resolves the ticket', ctx(rl).includes('FAKE-271') && ctx(rl).includes('git config'), ctx(rl));
 
   const none = makeRepo({ branch: 'feat/no-ticket' });
   check('session-start: branch without ticket asks to find one', ctx(run('session-start.mjs', { cwd: none })).includes('no Jira ticket'));
 
-  const longer = makeRepo({ branch: 'UDS-2670-other' });
-  check('session-start: UDS-2670 is not read as UDS-267', ctx(run('session-start.mjs', { cwd: longer })).includes('UDS-2670'));
+  const longer = makeRepo({ branch: 'FAKE-2670-other' });
+  check('session-start: FAKE-2670 is not read as FAKE-267', ctx(run('session-start.mjs', { cwd: longer })).includes('FAKE-2670'));
 
   const broken = makeRepo({ config: '{ not json' });
   check('session-start: broken config is reported', ctx(run('session-start.mjs', { cwd: broken })).includes('not valid JSON'));
@@ -152,7 +165,7 @@ console.log('jira-sync hooks');
   const rn = stopIn(none, [edit(none)], { session_id: s });
   check('stop: changed files, no ticket → a block asking to find or draft one', rn.json?.decision === 'block' && rn.json.reason.includes('no ticket') && /draft/.test(rn.json.reason) && /yes/.test(rn.json.reason), rn.out);
   check('stop: ... only once per session', stopIn(none, [edit(none)], { session_id: s }).out === '');
-  check('stop: a Jira call already made this session counts', stopIn(none, [edit(none), getIssue('UDS-1')]).out === '');
+  check('stop: a Jira call already made this session counts', stopIn(none, [edit(none), getIssue('FAKE-1')]).out === '');
   check('stop: edits outside the repo are ignored', stopIn(none, [['Write', { file_path: '/tmp/elsewhere.txt', content: 'x' }]]).out === '');
   check('stop: stop_hook_active never blocks twice', stopIn(none, [edit(none)], { stop_hook_active: true }).out === '');
   check('stop: missing transcript is harmless', run('stop.mjs', { cwd: none, transcript_path: '/nope.jsonl' }).out === '');
@@ -163,10 +176,10 @@ console.log('jira-sync hooks');
   // Merge commit: the feature branch merged into main with --no-ff, then pushed.
   const dir = makeRepo();
   const g = gitIn(dir);
-  commitFile(dir, 'a.txt', 'feat!: rename the plugin\n\nRefs: UDS-267');
+  commitFile(dir, 'a.txt', 'feat!: rename the plugin\n\nRefs: FAKE-267');
   g('checkout', '-q', 'main');
   const before = g('rev-parse', 'HEAD');
-  g('merge', '-q', '--no-ff', '-m', "Merge branch 'UDS-267-rename-to-loreley'", 'UDS-267-rename-to-loreley');
+  g('merge', '-q', '--no-ff', '-m', "Merge branch 'FAKE-267-rename-to-loreley'", 'FAKE-267-rename-to-loreley');
   const after = g('rev-parse', 'HEAD');
   const push = ['Bash', { command: 'git push origin main' }, pushLine(before, after)];
   const stop = (uses) => run('stop.mjs', { cwd: dir, transcript_path: transcript(dir, uses) });
@@ -174,44 +187,44 @@ console.log('jira-sync hooks');
   check('merge: a pushed merge never blocks the turn (the hook resolves it)', stop([push]).out === '');
 
   const p1 = post(dir, 'git push origin main', { stdout: '', stderr: pushLine(before, after) });
-  check('merge: post-tool-use reports it right after the push', ctx(p1).includes('UDS-267') && ctx(p1).includes('Resolved'), p1.out);
+  check('merge: post-tool-use reports it right after the push', ctx(p1).includes('FAKE-267') && ctx(p1).includes('Resolved'), p1.out);
 
-  const toFeature = post(dir, 'git push', { stderr: pushLine(before, after, 'UDS-267-rename-to-loreley') });
+  const toFeature = post(dir, 'git push', { stderr: pushLine(before, after, 'FAKE-267-rename-to-loreley') });
   check('merge: pushing a feature branch is not a merge', toFeature.out === '', toFeature.out);
 
-  check('merge: a merge that is not pushed yet stays silent', stop([['Bash', { command: 'git merge --no-ff UDS-267-rename-to-loreley' }, 'Merge made by the ort strategy.']]).out === '');
+  check('merge: a merge that is not pushed yet stays silent', stop([['Bash', { command: 'git merge --no-ff FAKE-267-rename-to-loreley' }, 'Merge made by the ort strategy.']]).out === '');
 }
 {
   // Fast-forward: no merge commit, key only in the body footer; caught through the merged branch.
   const dir = makeRepo();
   const g = gitIn(dir);
-  commitFile(dir, 'b.txt', 'feat: something\n\nRefs: UDS-267');
+  commitFile(dir, 'b.txt', 'feat: something\n\nRefs: FAKE-267');
   g('checkout', '-q', 'main');
   const before = g('rev-parse', 'HEAD');
-  g('merge', '-q', '--ff-only', 'UDS-267-rename-to-loreley');
+  g('merge', '-q', '--ff-only', 'FAKE-267-rename-to-loreley');
   const after = g('rev-parse', 'HEAD');
   const r = post(dir, 'git push', { stderr: pushLine(before, after) });
-  check('merge: a fast-forward push is caught through the merged branch', ctx(r).includes('UDS-267'), r.out);
+  check('merge: a fast-forward push is caught through the merged branch', ctx(r).includes('FAKE-267'), r.out);
 }
 {
   // Partial work: a commit on main that only mentions a ticket in its body is not a finish.
   const dir = makeRepo({ branch: null });
   const g = gitIn(dir);
   const before = g('rev-parse', 'HEAD');
-  const after = commitFile(dir, 'c.txt', 'fix: small thing\n\nRefs: UDS-12');
+  const after = commitFile(dir, 'c.txt', 'fix: small thing\n\nRefs: FAKE-12');
   const r = post(dir, 'git push', { stderr: pushLine(before, after) });
   check('merge: a key only in a commit body does not resolve the ticket', r.out === '', r.out);
 
   // Squash merge: the PR title is the subject line.
-  const after2 = commitFile(dir, 'd.txt', 'UDS-280: add the thing (#71)');
+  const after2 = commitFile(dir, 'd.txt', 'FAKE-280: add the thing (#71)');
   const r2 = post(dir, 'git push', { stderr: pushLine(after, after2) });
-  check('merge: a squash commit subject with the key counts', ctx(r2).includes('UDS-280'), r2.out);
+  check('merge: a squash commit subject with the key counts', ctx(r2).includes('FAKE-280'), r2.out);
 }
 {
   // gh pr merge on the remote.
   const dir = makeRepo();
   const merged = post(dir, 'gh pr merge 67 --merge', { stdout: '✓ Merged pull request #67 (Rename the plugin)\n' });
-  check('merge: gh pr merge resolves the branch ticket', ctx(merged).includes('UDS-267'), merged.out);
+  check('merge: gh pr merge resolves the branch ticket', ctx(merged).includes('FAKE-267'), merged.out);
   const auto = post(dir, 'gh pr merge 67 --auto', { stdout: 'Pull request #67 will be automatically merged when all requirements are met\n' });
   check('merge: gh pr merge --auto (not merged yet) stays silent', auto.out === '', auto.out);
 }
@@ -224,8 +237,31 @@ console.log('jira-sync hooks');
 
   const nb = makeRepo({ branch: 'feat/x' });
   const rb = post(nb, 'git checkout -b feat/x', {});
-  check('post-tool-use: new branch without ticket suggests a name', ctx(rb).includes('UDS-123-short-slug'), rb.out);
+  check('post-tool-use: new branch without ticket suggests a name', ctx(rb).includes('FAKE-123-short-slug'), rb.out);
   check('post-tool-use: other tools are ignored', run('post-tool-use.mjs', { cwd: dir, tool_name: 'Edit', tool_input: {} }).out === '');
+}
+
+
+// ── The suite never hands a hook your Jira ──────────────────────────────────
+// With JIRA_URL and JIRA_PERSONAL_TOKEN in your Claude Code settings (the README's setup), every
+// command inherits them. The fixtures push merges of real-looking tickets, so a hook that saw them
+// would move a real ticket. run() must clear them (and the fixtures use FAKE, a key no Jira has).
+{
+  const saved = { url: process.env.JIRA_URL, token: process.env.JIRA_PERSONAL_TOKEN };
+  process.env.JIRA_URL = 'http://127.0.0.1:9';
+  process.env.JIRA_PERSONAL_TOKEN = 'leak-probe';
+  const dir = makeRepo();
+  const g = gitIn(dir);
+  commitFile(dir, 'a.txt', 'feat: the work');
+  g('checkout', '-q', 'main');
+  const before = g('rev-parse', 'HEAD');
+  g('merge', '-q', '--no-ff', '-m', "Merge branch 'FAKE-267-rename-to-loreley'", 'FAKE-267-rename-to-loreley');
+  const r = post(dir, 'git push origin main', { stderr: pushLine(before, g('rev-parse', 'HEAD')) });
+  check("isolation: the suite's own JIRA_URL never reaches a hook", !/reach|refused/i.test(ctx(r)), r.out);
+  process.env.JIRA_URL = saved.url ?? '';
+  process.env.JIRA_PERSONAL_TOKEN = saved.token ?? '';
+  if (saved.url === undefined) delete process.env.JIRA_URL;
+  if (saved.token === undefined) delete process.env.JIRA_PERSONAL_TOKEN;
 }
 
 // ── The hooks move the status themselves (fake Jira) ────────────────────────
@@ -267,7 +303,7 @@ const openIssue = (extra = {}) => ({ status: 'Open', category: 'new', assignee: 
 
 function runAsync(hook, input, env = {}) {
   return new Promise((ok) => {
-    const child = spawn('node', [join(HOOKS, hook)], { env: { ...process.env, JIRA_SYNC: '', TMPDIR: STATE, JIRA_URL: '', JIRA_PERSONAL_TOKEN: '', ...env } });
+    const child = spawn('node', [join(HOOKS, hook)], { env: childEnv({ TMPDIR: STATE, ...env }) });
     let out = '';
     child.stdout.on('data', (c) => (out += c));
     child.on('close', (code) => { out = out.trim(); ok({ code, out, json: out ? JSON.parse(out) : null }); });
@@ -278,39 +314,39 @@ const editIn = (dir, s, env) => runAsync('post-tool-use.mjs', { cwd: dir, sessio
 const posts = (reqs, what = 'transitions') => reqs.filter((r) => r.method === 'POST' && r.path.endsWith(`/${what}`));
 
 {
-  const jira = await fakeJira({ 'UDS-267': openIssue() });
+  const jira = await fakeJira({ 'FAKE-267': openIssue() });
   const env = { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' };
   const dir = makeRepo();
   const s = session();
   const r1 = await editIn(dir, s, env);
   check('work start: first edit moves an Open ticket assigned to me to In Progress',
     posts(jira.requests).length === 1 && posts(jira.requests)[0].body.transition.id === '11' && posts(jira.requests, 'comment').length === 0, JSON.stringify(jira.requests));
-  check('work start: says it moved, in one line', ctx(r1).includes('UDS-267') && ctx(r1).includes('In Progress') && !ctx(r1).includes('\n'), r1.out);
+  check('work start: says it moved, in one line', ctx(r1).includes('FAKE-267') && ctx(r1).includes('In Progress') && !ctx(r1).includes('\n'), r1.out);
   const before = jira.requests.length;
   await editIn(dir, s, env);
   check('work start: a second edit in the same session makes no Jira call', jira.requests.length === before, JSON.stringify(jira.requests.slice(before)));
   jira.server.close();
 }
 {
-  const jira = await fakeJira({ 'UDS-267': openIssue({ assignee: 'colleague' }) });
+  const jira = await fakeJira({ 'FAKE-267': openIssue({ assignee: 'colleague' }) });
   const r = await editIn(makeRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
   check('work start: a ticket assigned to someone else is left; one line says so', posts(jira.requests).length === 0 && /someone else/.test(ctx(r)), r.out);
   jira.server.close();
 }
 {
-  const jira = await fakeJira({ 'UDS-267': openIssue({ status: 'Waiting', transitions: [{ id: '31', name: 'Reopen', to: { name: 'Open' } }] }) });
+  const jira = await fakeJira({ 'FAKE-267': openIssue({ status: 'Waiting', transitions: [{ id: '31', name: 'Reopen', to: { name: 'Open' } }] }) });
   const r = await editIn(makeRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
   check('work start: Waiting has no direct In Progress transition → left, one line', posts(jira.requests).length === 0 && /no direct/.test(ctx(r)) && ctx(r).includes('Waiting'), r.out);
   jira.server.close();
 }
 {
-  const jira = await fakeJira({ 'UDS-267': openIssue({ status: 'In Review', category: 'indeterminate' }) });
+  const jira = await fakeJira({ 'FAKE-267': openIssue({ status: 'In Review', category: 'indeterminate' }) });
   const r = await editIn(makeRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
   check('work start: a ticket already past In Progress is left silently', posts(jira.requests).length === 0 && r.out === '', r.out);
   jira.server.close();
 }
 
-/** A repo whose UDS-267 branch is merged into main with --no-ff; returns the push to report. */
+/** A repo whose FAKE-267 branch is merged into main with --no-ff; returns the push to report. */
 function mergedRepo(extraSubject) {
   const dir = makeRepo();
   const g = gitIn(dir);
@@ -318,14 +354,14 @@ function mergedRepo(extraSubject) {
   g('checkout', '-q', 'main');
   const before = g('rev-parse', 'HEAD');
   if (extraSubject) commitFile(dir, 'x.txt', extraSubject);
-  g('merge', '-q', '--no-ff', '-m', "Merge branch 'UDS-267-rename-to-loreley'", 'UDS-267-rename-to-loreley');
+  g('merge', '-q', '--no-ff', '-m', "Merge branch 'FAKE-267-rename-to-loreley'", 'FAKE-267-rename-to-loreley');
   return { dir, push: { stdout: '', stderr: pushLine(before, g('rev-parse', 'HEAD')) } };
 }
 const pushIn = (m, s, env) => runAsync('post-tool-use.mjs', { cwd: m.dir, session_id: s, tool_name: 'Bash', tool_input: { command: 'git push origin main' }, tool_response: m.push }, env);
 const resolvable = (resolution) => ({ status: 'In Progress', category: 'indeterminate', assignee: 'me', transitions: [T_RESOLVE(resolution)] });
 
 {
-  const jira = await fakeJira({ 'UDS-267': resolvable({ required: true, defaultValue: { name: 'Fixed' }, allowedValues: [{ name: 'Fixed' }, { name: 'Done' }] }) });
+  const jira = await fakeJira({ 'FAKE-267': resolvable({ required: true, defaultValue: { name: 'Fixed' }, allowedValues: [{ name: 'Fixed' }, { name: 'Done' }] }) });
   const r = await pushIn(mergedRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
   const p = posts(jira.requests);
   check('merge: pushed merge resolves the branch ticket with the default resolution', p.length === 1 && p[0].body.fields?.resolution?.name === 'Fixed' && posts(jira.requests, 'comment').length === 0, JSON.stringify(p));
@@ -333,7 +369,7 @@ const resolvable = (resolution) => ({ status: 'In Progress', category: 'indeterm
   jira.server.close();
 }
 {
-  const jira = await fakeJira({ 'UDS-267': resolvable(null) });
+  const jira = await fakeJira({ 'FAKE-267': resolvable(null) });
   const m = mergedRepo();
   writeFileSync(join(m.dir, '.jira-sync.json'), JSON.stringify({ ...CONFIG, comments: 'ask' }));
   const r = await pushIn(m, session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
@@ -341,22 +377,22 @@ const resolvable = (resolution) => ({ status: 'In Progress', category: 'indeterm
   jira.server.close();
 }
 {
-  const jira = await fakeJira({ 'UDS-267': resolvable({ required: true, allowedValues: [{ name: "Won't Fix" }, { name: 'Done' }] }) });
+  const jira = await fakeJira({ 'FAKE-267': resolvable({ required: true, allowedValues: [{ name: "Won't Fix" }, { name: 'Done' }] }) });
   await pushIn(mergedRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
   check('merge: no default resolution → "Done"', posts(jira.requests)[0]?.body.fields?.resolution?.name === 'Done', JSON.stringify(jira.requests));
   jira.server.close();
 }
 {
-  const jira = await fakeJira({ 'UDS-267': resolvable({ required: true, allowedValues: [{ name: "Won't Fix" }] }) });
+  const jira = await fakeJira({ 'FAKE-267': resolvable({ required: true, allowedValues: [{ name: "Won't Fix" }] }) });
   const r = await pushIn(mergedRepo(), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
   check('merge: no "Done" → left, one line', posts(jira.requests).length === 0 && /resolution/.test(ctx(r)), r.out);
   jira.server.close();
 }
 {
-  const jira = await fakeJira({ 'UDS-267': resolvable(null), 'UDS-500': resolvable(null) });
-  const r = await pushIn(mergedRepo('UDS-500: a colleague fix'), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
+  const jira = await fakeJira({ 'FAKE-267': resolvable(null), 'FAKE-500': resolvable(null) });
+  const r = await pushIn(mergedRepo('FAKE-500: a colleague fix'), session(), { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 't' });
   const keys = posts(jira.requests).map((x) => x.path.split('/')[5]);
-  check("merge: a colleague's key in a pushed subject is not resolved", keys.includes('UDS-267') && !keys.includes('UDS-500') && ctx(r).includes('UDS-500') && /ask/i.test(ctx(r)), `${JSON.stringify(keys)} ${r.out}`);
+  check("merge: a colleague's key in a pushed subject is not resolved", keys.includes('FAKE-267') && !keys.includes('FAKE-500') && ctx(r).includes('FAKE-500') && /ask/i.test(ctx(r)), `${JSON.stringify(keys)} ${r.out}`);
   jira.server.close();
 }
 {
@@ -368,7 +404,7 @@ const resolvable = (resolution) => ({ status: 'In Progress', category: 'indeterm
   const s = session();
   const r = await editIn(dir, s, { JIRA_URL: deadUrl, JIRA_PERSONAL_TOKEN: 't' });
   check('unreachable: connection refused → exit 0, one line, no block', r.code === 0 && /reach/i.test(ctx(r)) && r.json?.decision === undefined, r.out);
-  const jira = await fakeJira({ 'UDS-267': openIssue() }, { token: 'right' });
+  const jira = await fakeJira({ 'FAKE-267': openIssue() }, { token: 'right' });
   const r401 = await editIn(dir, s, { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 'wrong' });
   check('unreachable: 401 → exit 0, one line naming the token', r401.code === 0 && /token/i.test(ctx(r401)) && posts(jira.requests).length === 0, r401.out);
   await editIn(dir, s, { JIRA_URL: jira.url, JIRA_PERSONAL_TOKEN: 'right' });
