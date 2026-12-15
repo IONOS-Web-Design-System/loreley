@@ -45,7 +45,7 @@ moderator call and prints JSON. Locate it once per session:
 
 ```bash
 P="${CLAUDE_PLUGIN_ROOT:-}"
-[ -f "$P/scripts/imagine.mjs" ] || P=$(ls -d "$HOME"/.claude/plugins/cache/*/{loreley,uds-orchestrator}/*/ 2>/dev/null | sort -V | tail -1)
+[ -f "$P/scripts/imagine.mjs" ] || P=$(find "$HOME/.claude/plugins/cache" -mindepth 3 -maxdepth 3 -type d -path '*/loreley/*' 2>/dev/null | sort -V | tail -1)
 [ -f "$P/scripts/imagine.mjs" ] || P=$(git rev-parse --show-toplevel 2>/dev/null)
 IM="$P/scripts/imagine.mjs"
 ```

@@ -227,3 +227,34 @@ test('the repository is loreley: no file names the old GitHub address or a home-
   }
   assert.deepEqual(hits, [], `old repository address or checkout path in:\n${hits.join('\n')}`);
 });
+
+test('imagine finds its script from the loreley cache, in bash and zsh, and never a stale uds-orchestrator copy', async () => {
+  // The Bash tool runs the person's login shell (zsh on a Mac) without CLAUDE_PLUGIN_ROOT, so the
+  // locating block falls back to the plugin cache. zsh aborts a command when any glob matches
+  // nothing, and an old uds-orchestrator cache must not win over loreley's.
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync, realpathSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const body = readSkill('imagine').body;
+  const block = [...body.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1]).find((b) => b.includes('CLAUDE_PLUGIN_ROOT'));
+  assert.ok(block, 'imagine has a bash block that locates scripts/imagine.mjs');
+  const shells = ['bash', 'zsh'].filter((s) => spawnSync('sh', ['-c', `command -v ${s}`]).status === 0);
+  for (const stale of [false, true]) {
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'imagine-home-')));
+    const plant = (plugin, version) => {
+      const dir = join(home, '.claude', 'plugins', 'cache', 'ionos-uds', plugin, version, 'scripts');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'imagine.mjs'), '');
+    };
+    plant('loreley', '4.0.0');
+    if (stale) plant('uds-orchestrator', '3.13.0');
+    for (const shell of shells) {
+      const r = spawnSync(shell, ['-c', `${block}\nprintf '%s' "$IM"`], {
+        cwd: home, encoding: 'utf8', env: { HOME: home, PATH: process.env.PATH, ZDOTDIR: home },
+      });
+      assert.equal(r.stdout.replace(/\/+/g, '/'), join(home, '.claude/plugins/cache/ionos-uds/loreley/4.0.0/scripts/imagine.mjs'),
+        `${shell}${stale ? ' with a stale uds-orchestrator cache' : ''}: ${r.stderr}`);
+    }
+    rmSync(home, { recursive: true, force: true });
+  }
+});
