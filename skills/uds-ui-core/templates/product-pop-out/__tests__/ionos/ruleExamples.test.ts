@@ -200,6 +200,61 @@ describe('Task 3 (2026-12-17): frame-choice.md, the IONOS large frame examples',
       }
     });
   }
+
+  // Fix round 1, R10: the frame is sized and cropped like any product frame, per canvas shape (frame-anatomy.md,
+  // constrained-viewport.md 6 and 7, wide-format.md, agent-svc's FRAME SHAPE line), and the highlight hangs on the FRAME's
+  // bottom-left corner (floating-card.md), never on the canvas: review 1 found it 233 px below the frame on 1080×1080 and
+  // 653 px on 1080×1920. The example's highlight is empty (codegen fills it), so the test gives it a 120 px body.
+  type Rect = { x: number; y: number; w: number; h: number };
+  const geometry = async (i: number, width: number, height: number) => {
+    const saved = { ...clock };
+    try {
+      Object.assign(clock, { width, height, durationInFrames: 150, frame: 149 });
+      const block = examples()[i]!.replace(/\{\/\* the highlight frame[^}]*\*\/\}/, '<div style={{ height: 120 }} />');
+      const c = await runExample(wrapExample(block, i));
+      return layoutInChromium<{ frame: Rect; highlight: Rect | null }>(
+        `<div id="canvas" style="position:relative;width:${width}px;height:${height}px;overflow:hidden">${renderToStaticMarkup(createElement(c, { texts: TEXTS }))}</div>`,
+        `const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
+         const root = document.getElementById('canvas').firstElementChild;
+         return { frame: box(root.children[0]), highlight: root.children[1] ? box(root.children[1]) : null };`);
+    } finally {
+      Object.assign(clock, saved);
+    }
+  };
+  const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  for (const [width, height] of [[1280, 720], [1080, 1080], [1080, 1920], [1920, 640], [1280, 549]] as const) {
+    it.skipIf(!chromiumAvailable())(`${width}x${height}: the highlight straddles the frame's bottom-left, inside the canvas (Chromium)`, async () => {
+      const { frame, highlight } = await geometry(0, width, height);
+      expect(highlight).not.toBeNull();
+      expect(highlight!.h).toBeGreaterThan(100);
+      expect(overlaps(highlight!, frame)).toBe(true);
+      expect(highlight!.x).toBeLessThan(frame.x); // it pops out past the frame's left edge
+      expect(highlight!.y + highlight!.h).toBeGreaterThan(Math.min(frame.y + frame.h, height) - 60); // at the frame's (visible) bottom
+      // a pivot: inside the canvas, ≥ 5 % from its edges
+      expect(highlight!.x).toBeGreaterThanOrEqual(0.05 * width - 0.5);
+      expect(highlight!.x + highlight!.w).toBeLessThanOrEqual(0.95 * width + 0.5);
+      expect(highlight!.y + highlight!.h).toBeLessThanOrEqual(0.95 * height + 0.5);
+    });
+  }
+  for (const i of [0, 1]) {
+    it.skipIf(!chromiumAvailable())(`example ${i + 1}: the frame is sized per canvas shape: a centred 50–65 % band on wide, 1.13–1.18× on square, 1.2–1.4× on tall, 16:10 (Chromium)`, async () => {
+      for (const [width, height] of [[1920, 640], [1280, 549]] as const) {
+        const { frame } = await geometry(i, width, height);
+        expect(frame.w / width).toBeGreaterThanOrEqual(0.5 - 0.005);
+        expect(frame.w / width).toBeLessThanOrEqual(0.65);
+        expect(Math.abs(frame.x - (width - frame.x - frame.w))).toBeLessThanOrEqual(1);
+        expect(frame.w / frame.h).toBeCloseTo(1.6, 1);
+      }
+      const square = (await geometry(i, 1080, 1080)).frame;
+      expect(square.w / 1080).toBeGreaterThanOrEqual(1.13);
+      expect(square.w / 1080).toBeLessThanOrEqual(1.18);
+      const tall = (await geometry(i, 1080, 1920)).frame;
+      expect(tall.w / 1080).toBeGreaterThanOrEqual(1.2);
+      expect(tall.w / 1080).toBeLessThanOrEqual(1.4);
+      expect(tall.x).toBeGreaterThanOrEqual(0.08 * 1080 - 0.5); // air on one side, off the other
+      expect(tall.w / tall.h).toBeCloseTo(1.6, 1);
+    }, 60_000);
+  }
 });
 
 describe('Task 12 fix round 1: an icon row is always `row`, its glyph plain', () => {
