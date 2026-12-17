@@ -52,11 +52,28 @@ describe.skipIf(!chromiumAvailable())('ContainerShell (Figma IONOS Config)', () 
     expect(m.logo.w).toBeCloseTo(m.rail.w, 0);
     expect(m.logo.h).toBeCloseTo(m.rail.w, 0);
     expect(m.icons).toHaveLength(6);
-    for (const i of m.icons) { expect(i.w).toBe(48); expect(i.h).toBe(40); }
-    expect(m.icons[1]!.y - (m.icons[0]!.y + 40)).toBe(2);
+    const f = m.rail.w / 69;
+    for (const i of m.icons) { expect(i.w).toBeCloseTo(48 * f, 0); expect(i.h).toBeCloseTo(40 * f, 0); }
+    expect(m.icons[1]!.y - (m.icons[0]!.y + m.icons[0]!.h)).toBeCloseTo(2 * f, 0);
     expect(m.icons[0]!.y - m.shell.y).toBeCloseTo((89 / 415) * 830, 0);
     expect(m.areas).toHaveLength(2);
     for (const a of m.areas) { expect(a.bg).toBe(rgb(AREA_FILL)); expect(a.shadow).not.toBe('none'); expect(a.shadow).not.toBe(''); }
+  });
+
+  it('rail contents are board-sized on the 563x415 board and scale with the rail', () => {
+    const b = measure({ width: 563, height: 415, areas: [area('a')] });
+    expect(b.rail.w).toBe(69);
+    for (const i of b.icons) { expect(i.w).toBe(48); expect(i.h).toBe(40); }
+    expect(b.icons[1]!.y - (b.icons[0]!.y + 40)).toBe(2);
+    expect(b.icons[0]!.y - (b.logo.y + b.logo.h)).toBeGreaterThanOrEqual(20 - 0.5);
+    const w = measure({ width: 1280, height: 720, areas: [area('a')] });
+    const f = w.icons[0]!.w / 48;
+    expect(f).toBeGreaterThan(1.8);
+    expect(f).toBeLessThanOrEqual(w.rail.w / 69 + 0.01);
+    expect(w.icons[0]!.h).toBeCloseTo(40 * f, 0);
+    expect(w.icons[0]!.y - (w.logo.y + w.logo.h)).toBeGreaterThanOrEqual(20 * f - 0.5);
+    const last = w.icons[5]!;
+    expect(last.y + last.h).toBeLessThanOrEqual(w.shell.y + w.shell.h);
   });
 
   it('honours railIcons', () => {
