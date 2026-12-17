@@ -91,3 +91,16 @@ export const IONOS_MD_SHADOW =
 
 /** `ionos/cool-grey-300`: muted day numbers (outside the booked range) in a calendar. */
 export const TEXT_MUTED = '#B8C4D3';
+
+/** ContainerShell (Figma "IONOS Config", layout only): the shell's radius and dark-to-blue gradient. */
+export const SHELL_RADIUS = 20;
+export const SHELL_GRADIENT = 'linear-gradient(135deg, #02102B 0%, #003D8F 100%)';
+/** The icon rail's fill, one step darker than the shell's blue. */
+export const SHELL_RAIL = '#0B2A63';
+/** The logo tile: square, as wide as the rail, carrying the white IONOS mark. */
+export const SHELL_LOGO_TILE = '#003D8F';
+/** A function area (the customer's site, a panel): light fill, radius and the deep soft shadow of the board. */
+export const AREA_FILL = '#F4F7FA';
+export const AREA_RADIUS = 7.4;
+export const AREA_SHADOW =
+  '2px 12px 26px rgba(0,0,0,.22), 6px 48px 48px rgba(0,0,0,.19), 15px 107px 65px rgba(0,0,0,.11), 26px 191px 77px rgba(0,0,0,.03)';

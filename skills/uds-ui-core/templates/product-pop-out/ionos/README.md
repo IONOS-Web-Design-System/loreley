@@ -7,6 +7,8 @@ state) and the placement. There is no `style`, `className`, `height` or padding 
 
 Colours are hardcoded hex from the sheet (the Figma token name sits in a comment); shared values
 are in `tokens.ts`, shared pieces (skeleton bars, flat icons, AI text lines) in `parts.tsx`. `BadgeSlot` (the ai-badge) renders in any host, even a 0x0 anchor: it opts out of preflight's `img { max-width: 100% }`. It casts no shadow (Figma's KI-Badge has none). No piece sets Overpass above 600 (user ruling 2026-11-30; the font catalog has no 700 face).
+`ContainerShell` (Figma "IONOS Config"): the product frame for hosting and other non-AI products and for any frame that shows a customer's website. A rounded dark-to-blue shell with a darker icon rail (logo tile, 48 × 40 outlined glyph buttons; a top bar on a slim canvas, `width / height < 0.75`) and 1 to 3 light function areas with the board's deep soft shadow, 24 px from the rail and the shell's edges; the main area runs past the shell's bottom edge (`cutBottom`, default). Decorative: no brand text but the logo mark, and the areas' content is never styled. `railIcons` takes `performance`, `layout`, `pen`, `image`, `color-palette`, `comment` (drawn with `chat`), `chat`.
+
 The thinking process animates itself (user ruling 2026-11-30: write-on, no sweep, a breathing glow and fill). One
 frame-driven clock, `useAiThinking()` / `aiThinkingAt()` in `parts.tsx` (no CSS animation; only `width` and
 `opacity` change, so the vector export keeps it), runs in the thinking beat (the card 15 % → 45 % of the clip, the
