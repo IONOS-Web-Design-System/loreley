@@ -302,6 +302,8 @@ only what is taller.
 
 ## Rolling back the IONOS large format: skills first
 
+**Status (2026-12-17): the rule is removed.** `uds-wireframe/rules/ionos/large-format.md` is deleted and IONOS large is back on the product-frame rules. `MomentLayout` and `momentGeometry` are kept so stored runs still re-render (market re-renders and the Figma export rebuild a run's workspace from the current templates); no rule uses them now. The history below describes the period when the rule existed.
+
 The large format is switched on by `uds-wireframe/rules/ionos/large-format.md` together with `MomentLayout.tsx`, and
 the rule's frontmatter carries two keys only agent-svc 287ffae (2026-12-07) and later read: `requires: [templates]`
 (the rule matches only when this run's templates are ready) and `replaces: [...]` (while it matches, its 18 listed

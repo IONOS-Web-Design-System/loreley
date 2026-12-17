@@ -87,25 +87,15 @@
  *       AppWindow and DeviceApp type `layout` with them.
  *       R29: that type is read inside the exported signature only (balanced parentheses); the canvas source is named for
  *       `canvasHeight`; 765:6226's labels are the focus title plus its result card's title and subtitle (the label cap).
- *   (k) the IONOS large-format rule `rules/ionos/large-format.md` (spec 2026-12-07 §5.5) exists and opens with exactly
- *       its frontmatter: the scope `small: false` + `styles: [plain, opaque-embed]` (the only keys this script's
- *       `ruleScope()` and an agent-svc older than the `requires`/`replaces` keys read, so it never fails open), then
- *       `requires: [templates]` and the `replaces:` list agent-svc and the moderator read (each listed file exists).
- *       It stays at or under 33,000 bytes (it is inlined for the planner and for codegen), carries no hex but the
- *       boards' canvas colour, and the IONOS large planner sentence verbatim on a line of its own (the moderator
- *       requires and parses it; illustration movements: the `movement:` / `words:` fields sit before `labels:`). Its examples are the two boards only (765:6226, 765:6210; never an e2e brief),
- *       "result card" there names only the ResultCard piece (`the result card "<title>" / "<subtitle>"`, which the
- *       moderator's outcome check reads), and it maps each layout name to its `MomentLayout` prop.
- *       T12 F2: every quoted word in an example is a `<…>` slot, never sample content (the e2e planner copied the
- *       board's "Paul Lindner" and "Erledigt" into 4 of 5 briefs).
+ *   (k) the IONOS large-format rule `rules/ionos/large-format.md` is ABSENT (2026-12-17: IONOS large is back on the
+ *       product-frame rules; the services gate the MomentLayout path on that file, so it must stay deleted).
  *   (l) the shared movements rule `rules/shared/movements.md` (spec 2026-12-11, illustration movements: the rule file
  *       is the switch) exists and opens with exactly `styles: [plain]` + `stage: false` (every brand's low-fidelity
  *       illustration, small and large; never a hybrid, a device screen, a reconstruction or a STRATO stage leg; a
  *       frontmatter key agent-svc does not read fails OPEN), stays at or under 12,500 characters with no hex (it
  *       reaches every brand's prompt), and its `## Movements` and `## Recipes` tables list, in their first column,
  *       exactly the twelve movement ids, backticked, in the final order (the moderator's closed list mirrors it). The
- *       canvas guardrails and the word limits stay verbatim (whitespace collapsed). IONOS large's `replaces:` list never
- *       drops it. The small motion rule's `## Type test` table lists the same twelve ids, in order (each movement's
+ *       canvas guardrails and the word limits stay verbatim (whitespace collapsed). The small motion rule's `## Type test` table lists the same twelve ids, in order (each movement's
  *       technique; the moderator's planner line mirrors it).
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine ("read nothing" is never "clean").
@@ -717,139 +707,15 @@ if (existsSync(join(IONOS_TEMPLATES, 'DeviceApp.tsx')) && existsSync(PIECES_RULE
   }
 }
 
-// ── (k): the IONOS large-format rule ────────────────────────────────────────
-// Spec 2026-12-07 §5.5/§5.6. The frontmatter is an interface: agent-svc (Task 5) reads `requires`/`replaces`, the
-// moderator (Task 9) gates on the file, both inline it. Its body is the planner's and codegen's only large-format text.
+// ── (k): the IONOS large-format rule is ABSENT ──────────────────────────────
+// 2026-12-17: IONOS large (> 512 px) returned to the product-frame rules. Both services gate the MomentLayout path on
+// `rules/ionos/large-format.md` AND the template existing, so deleting the rule file is the off switch: it must stay
+// deleted (the templates stay, for stored runs). A rule that reintroduces the file reintroduces the path.
 const IONOS_LARGE_RULE = join(WIREFRAME_RULES, 'ionos', 'large-format.md');
-const IONOS_LARGE_REPLACES = [
-  'uds-wireframe/rules/shared/demonstration-frame.md', 'uds-wireframe/rules/shared/floating-card.md',
-  'uds-wireframe/rules/shared/constrained-viewport.md', 'uds-wireframe/rules/shared/connector-line.md',
-  'uds-wireframe/rules/shared/placeholder-bars.md', 'uds-wireframe/rules/ionos/feature-pop-out.md',
-  'uds-wireframe/rules/ionos/ai-animations.md', 'uds-ui-core/rules/shared/frame-anatomy.md',
-  'uds-ui-core/rules/shared/wide-format.md', 'uds-ui-core/rules/ionos/product-frame-color.md',
-  // The hybrid embed geometry, inline-asset included (the rule's own hybrid section places the photo).
-  'uds-ui-core/rules/shared/embed-preamble.md', 'uds-ui-core/rules/shared/embed-image-backdrop-full.md',
-  'uds-ui-core/rules/shared/embed-image-backdrop-pointer.md', 'uds-ui-core/rules/shared/embed-color-harmony.md',
-  'uds-ui-core/rules/shared/embed-floating-intersect.md', 'uds-ui-core/rules/shared/embed-interface-asset.md',
-  'uds-ui-core/rules/ionos/image-backdrop.md', 'uds-ui-core/rules/shared/embed-inline-asset.md',
-];
-const IONOS_LARGE_FRONTMATTER =
-  `---\nsmall: false\nstyles: [plain, opaque-embed]\nrequires: [templates]\nreplaces: [${IONOS_LARGE_REPLACES.join(', ')}]\n---`;
-// 12,000 -> 12,500 (controller ruling, Task 4 fix round 3: the replaced embed geometry moved into the rule).
-// 12,500 -> 13,000 (ruling R-FW9, final-review fix wave: layout precedence, a typechecking example with the pill's fade,
-// the context row, the cursor and the loop clause; duplicated phrasing trimmed first).
-// 13,000 -> 13,500 (T12 fix wave ruling F6: slotted examples, the pill / result-title / chat caps, the window inset;
-// duplicated phrasing trimmed first).
-// 13,500 -> 20,000 (round 2, Task 5: the natural cursor, the interaction table, the six site layouts, margins and a
-// brand-press example; measured 19,159 bytes + 500, rounded up to the next 500). The travel/since, outcome-on-since and review-cleanup follow-ups: 19,596, fits.
-// 20,000 -> 21,000 (round 2 final-review fix wave W11: the list-type clause and caps, the popover placement, the hybrid
-// line, metric-based cursor points and the suggestion/hover timing; measured 20,436 bytes + 500, rounded up to the next 500).
-// Tick boxes as CheckRows (coordinator ruling): 20,429, fits.
-// 21,000 -> 22,000 (Task 9h H3: the focused card hugs its content, menus in `focusOverlay` past the card, a select-box
-// example; measured 21,478 bytes + 500, rounded up to the next 500).
-// 22,000 -> 23,500 (Task 9i: the drawn TextField, the cursor's `rest`, conditional pills, the type / tabs / menu-pick /
-// selection clauses and the chat's verbatim request with `lines`; measured 22,979 bytes + 500, rounded up to the next 500).
-// 23,500 -> 24,000 (Task 9i fix round: precedence (3) names the product the moment happens in as the main frame; the
-// small chat card's 2-line request in a 4 px stack; measured 23,252 bytes + 500, rounded up to the next 500).
-// Task 9j (the card fits its content and grows within the canvas, every card keeps its head row, the chat's 3 + 2 lines
-// in an 8 px stack without the fit arithmetic, neutral placeholders): measured 23,246 bytes + 500 = 23,746, the same
-// bucket: 24,000 stays. Its fix round (`b.h` stays the slot's; the FocusCard sentence reworded): 23,238, the same bucket.
-// 24,000 -> 25,500 (Task 9k K1: a copy with no action is a show moment — the interaction paragraph, the table's show row,
-// no cursor, no button without the copy's verb, the plan sentence's claim, and a show-moment example; measured 24,649
-// bytes + 500, rounded up to the next 500).
-// 25,500 -> 29,500 (illustration movements, Task 7: the sentence's movement and words; a movement fills the four
-// families and picks one only with no routing cue; positions are defaults a movement overrides with `place`; the words
-// are real; the table draws a start state or an act moment; section 5's beats per movement beside the hybrid's kept
-// beats; pills and result titles may take the words; the AI example becomes a `write` and a `gather` example arranges with
-// `place`; the board examples name their movement and words; measured 28,802 bytes + 500, rounded up to the next 500).
-// 29,500 -> 30,000 (Task 7 fix round 1: with a movement a pure claim plays its movement, no claim card (section 2's claim
-// bullet, section 3's show sentence, section 10); the AI board types only the brief's words, by 60 %, else thinking lines;
-// the gather pieces take their box; measured 29,272 bytes + 500, rounded up to the next 500).
-// Task 10 (2026-12-11): 29,391 → 29,763 bytes (the `omit:` marker lines, the gather example's `### \`gather\`` heading;
-// the no-cue family line and the AI clause out). It fits 30,000; measured + 500 (30,263) would raise it, so it stays — the
-// bytes each reader gets went down (codegen: a movement's slice, a hybrid none of the movement text; the planner: none of
-// sections 4 and 5).
-// 30,000 -> 31,500 (Task 12, spec addendum 2026-12-14: the floating context is the template's `row` with the sentence's
-// context words, its quiet motion, the floating examples' icon imports and `row`, section 10's context card grammar and the
-// board example's context card; measured 30,797 bytes + 500, rounded up to the next 500). Its fix round 1 (any card with
-// an icon row is `row`, never an own row or colour; the glyph plain, never `ai-*`): 30,960 bytes + 500, the same bucket.
-// 31,500 -> 32,000 (Task 14, spec Addendum B 2026-12-14: the focused card's head row is the template's `HeadRow`, words
-// only, its pill on its own line when it does not fit; the result card's words few; a control's label the copy's phrase;
-// the examples shorter by their own head rows; measured 31,077 bytes + 500, rounded up to the next 500).
-// 32,000 -> 33,500 (Task 15, spec Addendum B 2026-12-14 item 2: set-up opens on the input the copy names — a `set-up`
-// section whose example types the named input into a `TextField` before the `CheckRows` tick, in an `omit: planner,
-// hybrid` block; measured 32,676 bytes + 500, rounded up to the next 500). Its fix round 1 (the section's prose out: the
-// recipe cell and the Movements row say it): 32,464 bytes + 500 -> 33,000.
-const IONOS_LARGE_MAX_BYTES = 33000;
-/** The boards' navy (MomentLayout's canvas): the only hex the rule may name. */
-const IONOS_LARGE_CANVAS = '#0B2A63';
-// Illustration movements (2026-12-11, Task 7): the sentence names the movement and its words before the labels (the
-// moderator's LARGE-FORMAT line asks for exactly this one when the skills carry `shared/movements.md`).
-const IONOS_LARGE_SENTENCE =
-  'IONOS large moment (floating elements|main frame|phone frame|prompt): <focus> over <context> [with <result>]; ' +
-  'the moment: <what acts> (AI|brand); movement: <id>; words: "<a / b>"; labels: <the copy\'s words, or none>.';
-/** Each planner layout name and the `MomentLayout` prop it maps to. */
-const IONOS_LARGE_LAYOUTS = [
-  ['floating elements', 'layout="floating"'], ['main frame', 'layout="frame"'],
-  ['phone frame', 'layout="phone"'], ['prompt', 'layout="prompt"'],
-];
-const IONOS_LARGE_BOARDS = ['765:6226', '765:6210'];
-let largeBytes = null;
-if (!existsSync(IONOS_LARGE_RULE)) {
-  fail('k', `${rel(IONOS_LARGE_RULE)} is missing`);
-} else {
-  const text = readFileSync(IONOS_LARGE_RULE, 'utf8');
-  largeBytes = Buffer.byteLength(text, 'utf8');
-  if (!text.startsWith(`${IONOS_LARGE_FRONTMATTER}\n`)) {
-    fail('k', `${rel(IONOS_LARGE_RULE)} does not open with exactly ${JSON.stringify(IONOS_LARGE_FRONTMATTER)}`);
-  }
-  const want = { styles: ['plain', 'opaque-embed'], small: false };
-  if (JSON.stringify(ruleScope(text)) !== JSON.stringify(want)) {
-    fail('k', `${rel(IONOS_LARGE_RULE)}'s scope is ${JSON.stringify(ruleScope(text))}, not ${JSON.stringify(want)}`);
-  }
-  for (const path of IONOS_LARGE_REPLACES) {
-    if (!existsSync(join(SKILLS, ...path.split('/')))) fail('k', `${rel(IONOS_LARGE_RULE)} replaces ${path}, which does not exist`);
-  }
-  if (largeBytes > IONOS_LARGE_MAX_BYTES) fail('k', `${rel(IONOS_LARGE_RULE)} is ${largeBytes} bytes (budget: ${IONOS_LARGE_MAX_BYTES})`);
-  for (const m of text.matchAll(HEX)) {
-    if (m[0].toUpperCase() !== IONOS_LARGE_CANVAS) {
-      fail('k', `${rel(IONOS_LARGE_RULE)}:${text.slice(0, m.index).split('\n').length} carries hex ${m[0]} (only the canvas ${IONOS_LARGE_CANVAS})`);
-    }
-  }
-  const lines = text.split('\n');
-  if (!lines.includes(IONOS_LARGE_SENTENCE)) {
-    fail('k', `${rel(IONOS_LARGE_RULE)} lacks the IONOS large planner sentence verbatim, on a line of its own`);
-  }
-  const flat = text.replace(/\s+/g, ' ');
-  for (const [name, prop] of IONOS_LARGE_LAYOUTS) {
-    if (!flat.includes(`${name} → \`${prop}\``)) fail('k', `${rel(IONOS_LARGE_RULE)} does not map ${JSON.stringify(name)} to \`${prop}\` ("${name} → \`${prop}\`")`);
-  }
-  if (!text.includes('ai-badge-l-aus.png')) fail('k', `${rel(IONOS_LARGE_RULE)} does not name the large legs' ai-badge, ai-badge-l-aus.png`);
-  if (/ai-badge-[ms]-aus/.test(text)) fail('k', `${rel(IONOS_LARGE_RULE)} names a small ai-badge (large legs ship ai-badge-l-aus)`);
-  if (text.includes('illustration-pieces')) fail('k', `${rel(IONOS_LARGE_RULE)} names illustration-pieces.md (small only; never inlined here)`);
-  // The examples: exactly the two boards, each a full large sentence; "result card" only as the ResultCard piece.
-  const start = text.indexOf('Examples (the boards):');
-  const listed = start < 0 ? [] : text.slice(start).split('\n').filter((l) => l.startsWith('- '));
-  const nodes = listed.map((l) => l.match(/^- \*\*(\d+:\d+)\*\* \(/)?.[1] ?? null);
-  if (JSON.stringify(nodes) !== JSON.stringify(IONOS_LARGE_BOARDS)) {
-    fail('k', `${rel(IONOS_LARGE_RULE)}'s examples are ${JSON.stringify(nodes)}, not exactly the boards ${JSON.stringify(IONOS_LARGE_BOARDS)} ("- **<node>** (…)" lines after "Examples (the boards):")`);
-  }
-  for (const l of listed) {
-    if (!l.includes('→ IONOS large moment (')) fail('k', `${rel(IONOS_LARGE_RULE)}: example ${JSON.stringify(l.slice(0, 40))} is not "→ IONOS large moment (…"`);
-    const uses = l.match(/result card/gi)?.length ?? 0;
-    const piece = l.match(/the result card "[^"]+" \/ "[^"]+"/g)?.length ?? 0;
-    if (uses > piece) fail('k', `${rel(IONOS_LARGE_RULE)}: an example says "result card" for something other than the ResultCard piece (${JSON.stringify(l.slice(0, 40))}…)`);
-  }
-  if (!(listed[0] ?? '').includes('the result card "<the copy\'s count phrase>" / "<its second clause>"')) {
-    fail('k', `${rel(IONOS_LARGE_RULE)}: 765:6226 does not show its result card as slots ("<the copy's count phrase>" / "<its second clause>")`);
-  }
-  // T12 F2: an example's quoted words are slots only, so the planner has nothing literal to copy.
-  for (const l of listed) {
-    for (const q of l.matchAll(/"([^"]*)"/g)) {
-      if (!/^<[^<>]+>$/.test(q[1])) fail('k', `${rel(IONOS_LARGE_RULE)}: example ${JSON.stringify(l.slice(0, 40))}… quotes ${JSON.stringify(q[1])}, not a <…> slot`);
-    }
-  }
+if (existsSync(IONOS_LARGE_RULE)) {
+  fail('k', `${rel(IONOS_LARGE_RULE)} exists; IONOS large runs on the product-frame rules (its presence turns the MomentLayout path back on)`);
 }
+const largeBytes = 'absent';
 
 // ── (l): the shared movements rule ──────────────────────────────────────────
 // Spec 2026-12-11 (illustration movements) §1/§5. Every low-fidelity illustration, every brand, small and large, shows
@@ -937,14 +803,6 @@ if (existsSync(MOTION_RULE)) {
     fail('l', `${rel(MOTION_RULE)}'s "## Type test" table's first column is ${JSON.stringify(cells)}, not the twelve movement ids, backticked, in order`);
   }
 }
-// IONOS large drops shared rules through its `replaces:` list; the movements rule must reach IONOS large too.
-if (existsSync(IONOS_LARGE_RULE)) {
-  const replaces = readFileSync(IONOS_LARGE_RULE, 'utf8').match(FM)?.[1].match(/^replaces:\s*\[(.*)\]\s*$/m)?.[1] ?? '';
-  if (replaces.includes('shared/movements.md')) {
-    fail('l', `${rel(IONOS_LARGE_RULE)}'s replaces: list drops uds-wireframe/rules/shared/movements.md (IONOS large draws the movements too)`);
-  }
-}
-
 // ── report ──────────────────────────────────────────────────────────────────
 if (VERBOSE) {
   console.log(`rule: ${ruleChars === null ? 'missing' : `${ruleChars} chars`}; motion rule: ${motionChars === null ? 'missing' : `${motionChars} chars`}; movements rule: ${movementsChars === null ? 'missing' : `${movementsChars} chars`}; scanned ${scanned} files (${markdown} .md) under ${rel(SKILLS)}`);
@@ -954,4 +812,4 @@ if (failures.length > 0) {
   console.log(`\n${failures.length} violation(s).`);
   process.exit(1);
 }
-console.log(`OK — (a)–(l) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, movements rule ${movementsChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, IONOS large rule ${largeBytes} bytes, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);
+console.log(`OK — (a)–(l) green: rule ${ruleChars} chars, motion rule ${motionChars} chars, movements rule ${movementsChars} chars, pieces rule ${piecesBytes === null ? 'absent' : `${piecesBytes} bytes`}, IONOS large rule ${largeBytes}, device rules ${deviceBytes.join(', ')} (brands: ${BRANDS.join(', ')}), no hex; ${scanned} files under skills/ clean.`);

@@ -49,9 +49,33 @@ const WITH_CONTEXT = PRESETS.filter((m) => MOMENT_MOVEMENT_PLACE[m]!.context !==
 const M = MOMENT_GLOW_MARGIN;
 const E = 1e-6;
 
-// gather as the IONOS large rule's example draws it: its items (`place.pieces`, which the group holds too) and its marker
-const RULE = readFileSync(join(__dirname, '../../../../../uds-wireframe/rules/ionos/large-format.md'), 'utf8');
-const gatherExample = RULE.slice(RULE.indexOf('### `gather`'), RULE.indexOf('### `set-up`'));
+// gather as the IONOS large rule's example drew it: its items (`place.pieces`, which the group holds too) and its marker.
+// 2026-12-17: the rule file (large-format.md) is removed; the stored example is kept here verbatim so the templates' geometry
+// stays pinned for the stored runs that still use it.
+const gatherExample = `### \`gather\`
+
+A movement's arrangement (\`gather\`): \`movement\` puts the overview card right, no context card; two item cards converge into its rows.
+
+\`\`\`tsx
+// + ListRows: './uds/ionos/interactions'
+const { durationInFrames: d } = useVideoConfig();
+const t = interpolate(useCurrentFrame(), [0.3 * d, 0.55 * d], [0, 1],
+  { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+const items = [texts.itemA ?? '', texts.itemB ?? ''];
+const item = (i: number) => (b: { w: number }) => (
+  <div style={{ opacity: 1 - t, transform: \`translateX(\${(i ? 140 : 180) * t}px)\` }}>
+    <SubContentCard tone="light" width={b.w}><div style={{ fontSize: 15, fontWeight: 600 }}>{items[i]}</div></SubContentCard>
+  </div>);
+<MomentLayout layout="floating" movement="gather" transparent={transparent} context={() => null}
+  place={{ pieces: [{ rect: { x: 0.02, y: 0.12, w: 0.3 }, node: item(0) }, { rect: { x: 0.08, y: 0.58, w: 0.3 }, node: item(1) }] }}
+  focus={(b) => (
+    <FocusCard ai={false} width={b.w} height={b.h}>
+      <HeadRow title={texts.overview ?? ''} line={texts.detail} />
+      <ListRows rows={items.slice(0, Math.round(2 * t)).map((title) => ({ title, line: '' }))} />
+    </FocusCard>
+  )}
+  marker="none" />
+\`\`\``;
 const GATHER: MomentPlace = {
   pieces: [...gatherExample.matchAll(/rect: \{ x: ([\d.]+), y: ([\d.]+), w: ([\d.]+) \}/g)]
     .map((m) => ({ rect: { x: Number(m[1]), y: Number(m[2]), w: Number(m[3]) }, node: () => null })),
