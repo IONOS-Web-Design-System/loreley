@@ -73,7 +73,7 @@ export function wrapExample(block: string, i: number): string {
   const named: Record<string, string> = {};
   for (const group of ['siteLayouts', 'interactions', 'parts']) for (const n of exportsOf(group)) named[n] = group;
   named.useMomentCursor = 'MomentCursor';
-  named.BleedInset = 'windowInset'; // Task 3: a container's padding for a site layout's Bleed (frame-choice.md)
+  named.ShellSite = 'ContainerShell'; // Task 3 / R8: a customer's site in a shell area (frame-choice.md)
   const pieces = [...new Set([...block.matchAll(/\b[A-Z]\w+\b/g)].map((m) => m[0]))].filter((n) => !named[n] && own(n));
   const imports = [
     `import { ${REMOTION.filter(used).join(', ')} } from 'remotion';`,
@@ -140,7 +140,9 @@ describe('Task 3 (2026-12-17): frame-choice.md, the IONOS large frame examples',
   it('carries two examples: a ContainerShell holding a site layout, an AppWindow dashboard', () => {
     const [shell, dashboard, ...rest] = examples();
     expect(rest).toHaveLength(0);
-    expect(shell).toMatch(/<ContainerShell[\s\S]*<SiteHero /);
+    expect(shell).toMatch(/<ContainerShell[\s\S]*<ShellSite>\s*<SiteHero /);
+    // R8: the site's placement is the template's, never hand-written (scale, padding, BleedInset)
+    expect(shell).not.toMatch(/BleedInset|scale\(/);
     expect(dashboard).toMatch(/<AppWindow [^>]*layout="dashboard"/);
   });
 
@@ -175,26 +177,29 @@ describe('Task 3 (2026-12-17): frame-choice.md, the IONOS large frame examples',
   // A site layout's hero sits in a `Bleed`; with no container padding (`BleedInset` 0) that is a zero-width flex item, so
   // the hero and its headline vanish (Task 3's first draft: a blank work surface under the site's nav). And SiteHero sets
   // its headline at the hero's bottom: on a work surface that runs past the shell's edge (`cutBottom`) it is cut away.
-  it.skipIf(!chromiumAvailable())('the shell example draws the site: its hero spans the work surface, its headline inside the shell (Chromium)', async () => {
-    const saved = { ...clock };
-    try {
-      Object.assign(clock, { width: 1280, height: 720, durationInFrames: 150, frame: 149 });
-      const shell = await runExample(wrapExample(examples()[0]!, 0));
-      type Box = { top: number; bottom: number; width: number };
-      const m = layoutInChromium<{ shell: Box; area: Box; headline: Box; hero: Box }>(
-        renderToStaticMarkup(createElement(shell, { texts: TEXTS })),
-        `const box = (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width }; };
-         const head = [...document.querySelectorAll('div')].filter((e) => e.textContent === ${JSON.stringify(TEXTS.headline)}).pop();
-         return { shell: box(document.querySelector('[data-shell]')), area: box(document.querySelector('[data-area]')),
-           headline: box(head), hero: box(head.parentElement.parentElement) };`);
-      expect(m.hero.width).toBeGreaterThan(0.9 * m.area.width);
-      expect(m.headline.width).toBeGreaterThan(0.5 * m.area.width);
-      expect(m.headline.top).toBeGreaterThan(m.shell.top);
-      expect(m.headline.bottom).toBeLessThan(m.shell.bottom);
-    } finally {
-      Object.assign(clock, saved);
-    }
-  });
+  // R8: `ShellSite` owns that placement; checked on a 1280×720 and a wide 1280×549 canvas, inside the shell AND the canvas.
+  for (const [width, height] of [[1280, 720], [1280, 549]] as const) {
+    it.skipIf(!chromiumAvailable())(`${width}x${height}: the shell example draws the site: its hero spans the work surface, hero and headline inside the shell and the canvas (Chromium)`, async () => {
+      const saved = { ...clock };
+      try {
+        Object.assign(clock, { width, height, durationInFrames: 150, frame: 149 });
+        const shell = await runExample(wrapExample(examples()[0]!, 0));
+        type Box = { top: number; bottom: number; width: number };
+        const m = layoutInChromium<{ shell: Box; area: Box; headline: Box; hero: Box }>(
+          `<div style="position:relative;width:${width}px;height:${height}px;overflow:hidden">${renderToStaticMarkup(createElement(shell, { texts: TEXTS }))}</div>`,
+          `const box = (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width }; };
+           const head = [...document.querySelectorAll('div')].filter((e) => e.textContent === ${JSON.stringify(TEXTS.headline)}).pop();
+           return { shell: box(document.querySelector('[data-shell]')), area: box(document.querySelector('[data-area]')),
+             headline: box(head), hero: box(head.parentElement.parentElement) };`);
+        expect(m.hero.width).toBeGreaterThan(0.9 * m.area.width);
+        expect(m.headline.width).toBeGreaterThan(0.5 * m.area.width);
+        expect(m.headline.top).toBeGreaterThan(m.shell.top);
+        expect(m.hero.bottom).toBeLessThan(Math.min(m.shell.bottom, height));
+      } finally {
+        Object.assign(clock, saved);
+      }
+    });
+  }
 });
 
 describe('Task 12 fix round 1: an icon row is always `row`, its glyph plain', () => {

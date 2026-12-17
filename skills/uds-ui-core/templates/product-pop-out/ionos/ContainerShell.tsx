@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { svgData as ionosMark } from '@ionos-web-design-system/icon/brandmark/ionos-mono-dark';
 import { svgData as performance } from '@ionos-web-design-system/icon/system/performance';
 import { svgData as layout } from '@ionos-web-design-system/icon/system/layout';
@@ -6,15 +6,35 @@ import { svgData as pen } from '@ionos-web-design-system/icon/system/pen';
 import { svgData as image } from '@ionos-web-design-system/icon/system/image';
 import { svgData as colorPalette } from '@ionos-web-design-system/icon/system/color-palette';
 import { svgData as chat } from '@ionos-web-design-system/icon/system/chat';
+import { svgData as server } from '@ionos-web-design-system/icon/system/server';
+import { svgData as database } from '@ionos-web-design-system/icon/system/database';
+import { svgData as cloud } from '@ionos-web-design-system/icon/system/cloud';
+import { svgData as globe } from '@ionos-web-design-system/icon/system/globe';
+import { svgData as shield } from '@ionos-web-design-system/icon/system/shield';
+import { svgData as lock } from '@ionos-web-design-system/icon/system/lock';
+import { svgData as envelope } from '@ionos-web-design-system/icon/system/envelope';
+import { svgData as cart } from '@ionos-web-design-system/icon/system/cart';
+import { svgData as contacts } from '@ionos-web-design-system/icon/system/contacts';
+import { svgData as userGroup } from '@ionos-web-design-system/icon/system/user-group';
+import { svgData as gear } from '@ionos-web-design-system/icon/system/gear';
+import { svgData as home } from '@ionos-web-design-system/icon/system/home';
+import { svgData as documentGlyph } from '@ionos-web-design-system/icon/system/document';
+import { svgData as folder } from '@ionos-web-design-system/icon/system/folder';
+import { svgData as calendar } from '@ionos-web-design-system/icon/system/calendar';
 import { FlatIcon } from '../promptWindow.icons';
+import { BleedInset } from './windowInset';
 import { AREA_FILL, AREA_RADIUS, AREA_SHADOW, SHELL_GRADIENT, SHELL_LOGO_TILE, SHELL_RADIUS, SHELL_RAIL, SHELL_RAIL_GLYPH, TEXT_INVERT } from './tokens';
 
 /**
- * The UDS `system` glyphs the rail may show, by name. `comment` is not a UDS icon name; `chat` is its closest. An unknown
- * name throws, so a misspelled glyph fails the still gate rather than drawing an empty button.
+ * The UDS `system` glyphs the rail may show, by their UDS names (icon 0.43 here and the render workspace's 0.44 both
+ * carry them). `comment` is not a UDS icon name; `chat` is its closest. R9 (controller, 2026-12-17): the product and
+ * hosting glyphs, so the rail can follow a product's navigation; UDS has no chart or analytics glyph (`performance` is
+ * the gauge). An unknown name throws, so a misspelled glyph fails the still gate rather than drawing an empty button.
  */
 const RAIL_SVG: Record<string, string> = {
   performance, layout, pen, image, 'color-palette': colorPalette, comment: chat, chat,
+  server, database, cloud, globe, shield, lock, envelope, cart, contacts, 'user-group': userGroup, gear, home,
+  document: documentGlyph, folder, calendar,
 };
 const DEFAULT_ICONS = ['performance', 'layout', 'pen', 'image', 'color-palette', 'comment'];
 
@@ -32,6 +52,43 @@ const FIRST_GAP = 20;
 const GUTTER = 24;
 /** How far the main area runs past the shell's bottom edge when cut (the shell clips it). */
 const CUT_EXTRA = 240;
+
+/**
+ * An area's box in shell px, for what is placed in it (`ShellSite`): its `width` and `height` (the main area's includes
+ * the part past the shell's bottom edge when cut) and `visible`, from its top to where the shell stops showing it.
+ */
+type AreaBox = { width: number; height: number; visible: number };
+const ShellArea = createContext<AreaBox | undefined>(undefined);
+
+/** R8: the board-px width a site layout is laid out at in an area (they are drawn for a ~240 px window body) and its
+ *  padding (a window body's inset, which the hero's `Bleed` cancels). */
+const SITE_W = 250;
+const SITE_PAD = 12;
+
+/**
+ * R8 (controller, 2026-12-17): a customer's site in a ContainerShell area. One `siteLayouts` layout (`SiteHero`, `ShopGrid`,
+ * `BookingSplit`, `PortfolioGallery`) as its child: laid out `SITE_W` board px wide and scaled to the area's width, padded
+ * with a window body's inset (its hero's `Bleed` runs edge to edge), from the area's top. On a cut work surface it runs to
+ * the shell's bottom edge with no bottom padding, so its last row meets the edge as if the page went on (the board's cut)
+ * and nothing is lost: SiteHero's headline sits at its hero's bottom and BookingSplit's call to action is its last row, so
+ * a site as tall as the cut area (or any deeper than the edge) loses them. Else it fills the area. Outside a
+ * ContainerShell area it throws.
+ */
+export function ShellSite({ children }: { children: ReactNode }) {
+  const area = useContext(ShellArea);
+  if (!area) throw new Error('ShellSite goes in a ContainerShell area');
+  const k = area.width / SITE_W;
+  const cut = area.height > area.visible;
+  return (
+    <div data-shell-site="" style={{
+      position: 'absolute', left: 0, top: 0, width: SITE_W, height: (cut ? area.visible : area.height) / k,
+      boxSizing: 'border-box', padding: cut ? `${SITE_PAD}px ${SITE_PAD}px 0` : SITE_PAD,
+      transform: `scale(${k})`, transformOrigin: '0 0',
+    }}>
+      <BleedInset.Provider value={SITE_PAD}>{children}</BleedInset.Provider>
+    </div>
+  );
+}
 
 export type ContainerShellProps = {
   width: number;
@@ -81,14 +138,26 @@ export function ContainerShell({
     );
   });
 
+  // R8: each area's box in shell px, the flex layout below worked out (main flex 2, the others or their column flex 1,
+  // 24 px gaps), handed to what sits in it (ShellSite). The markup is unchanged: a context provider draws nothing.
+  const [main, ...rest] = areas;
+  const contentW = width - (top ? GUTTER : railW + GUTTER) - GUTTER;
+  const contentH = height - ((top ? railH : 0) + GUTTER) - GUTTER;
+  const column = areaDirection === 'column' && rest.length > 0;
+  const unit = column ? (contentW - GUTTER) / 3 : (contentW - rest.length * GUTTER) / (areas.length + 1);
+  const mainBox: AreaBox = {
+    width: 2 * unit, height: contentH + (cutBottom ? CUT_EXTRA : 0), visible: contentH + (cutBottom ? GUTTER : 0),
+  };
+  const sideH = column ? (contentH - (rest.length - 1) * GUTTER) / rest.length : contentH;
+  const sideBox: AreaBox = { width: unit, height: sideH, visible: sideH };
+
   const box = (n: ReactNode, i: number, main: boolean): ReactNode => (
     <div key={i} data-area="" style={{
       flex: main ? 2 : 1, minWidth: 0, boxSizing: 'border-box', position: 'relative', overflow: 'hidden',
       height: main && cutBottom ? `calc(100% + ${CUT_EXTRA}px)` : '100%',
       backgroundColor: AREA_FILL, borderRadius: AREA_RADIUS, boxShadow: AREA_SHADOW,
-    }}>{n}</div>
+    }}><ShellArea.Provider value={main ? mainBox : sideBox}>{n}</ShellArea.Provider></div>
   );
-  const [main, ...rest] = areas;
   const others = areaDirection === 'column'
     ? [rest.length ? (
       <div key="col" style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', gap: GUTTER }}>
@@ -96,7 +165,7 @@ export function ContainerShell({
           <div key={i} data-area="" style={{
             flex: 1, minHeight: 0, boxSizing: 'border-box', position: 'relative', overflow: 'hidden',
             backgroundColor: AREA_FILL, borderRadius: AREA_RADIUS, boxShadow: AREA_SHADOW,
-          }}>{n}</div>
+          }}><ShellArea.Provider value={sideBox}>{n}</ShellArea.Provider></div>
         ))}
       </div>
     ) : null]

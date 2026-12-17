@@ -25,9 +25,9 @@ The chosen template is the one product frame of `demonstration-frame.md`; size a
 ## ContainerShell
 
 - `areas`: one to three containers, the work surface first: the customer's site, the hosting panel or the editor. Add one or two panels beside it only when the moment needs them (settings, a status); the shell allows them despite `demonstration-frame.md`'s "no multiple panels". `areaDirection="column"` stacks them.
-- The customer's site: when the CLIENT SITE line names a catalog site, that image fills the work surface. Otherwise ONE layout from `siteLayouts` (`SiteHero`, `ShopGrid`, `BookingSplit` or `PortfolioGallery`) with the customer's name and words; it is the site's own design, so add none of yours. The layouts are drawn about 240 px wide: wrap yours as the first example does (scaled, padded, `BleedInset`), or its hero vanishes.
-- `railIcons`: only `performance`, `layout`, `pen`, `image`, `color-palette`, `chat`. Choose and order them to match the product's navigation when the copy names it; else leave the default.
-- The work surface runs past the shell's bottom edge (`cutBottom`, the default): keep the feature in its upper part. A site layout takes `cutBottom={false}`: its headline sits low.
+- A customer's site goes in `<ShellSite>`: ONE layout from `siteLayouts` (`SiteHero`, `ShopGrid`, `BookingSplit` or `PortfolioGallery`) with the customer's name and words. It is the site's own design: add none of yours, and never scale or wrap it yourself. A catalog site the CLIENT SITE line names fills the work surface instead.
+- `railIcons`, up to 6 of: `performance`, `layout`, `pen`, `image`, `color-palette`, `chat`, `server`, `database`, `cloud`, `globe`, `shield`, `lock`, `envelope`, `cart`, `contacts`, `user-group`, `gear`, `home`, `document`, `folder`, `calendar`. Choose and order them to match the product's navigation (hosting: `server`, `database`, `globe`, `shield`); else leave the default.
+- The work surface runs past the shell's bottom edge (`cutBottom`, the default): keep the feature in its upper part.
 
 ## AppWindow
 
@@ -46,22 +46,19 @@ For the shell and its containers only, this rule overrides `visual-language.md`'
 A builder: the customer's site in the shell, the feature in the highlight frame.
 
 ```tsx
-// ContainerShell: './uds/ionos/ContainerShell'; SiteHero: './uds/ionos/siteLayouts'; BleedInset: './uds/ionos/windowInset'
+// ContainerShell, ShellSite: './uds/ionos/ContainerShell'; SiteHero: './uds/ionos/siteLayouts'
 const frame = useCurrentFrame();
 const { width, height, durationInFrames: d } = useVideoConfig();
 const still = false; // true on a still: every progress is then 1
 const enter = still ? 1 : interpolate(frame, [0.25 * d, 0.45 * d], [0, 1],
   { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-const w = Math.round(width * 0.72), h = Math.round(w / 1.6);
-const k = w / 300; // the site layout's scale
+const w = Math.round(Math.min(width * 0.72, (height - 64) * 1.6)), h = Math.round(w / 1.6);
 <AbsoluteFill>
   <div style={{ position: 'absolute', left: width - w - 48, top: Math.max(32, (height - h) / 2) }}>
-    <ContainerShell width={w} height={h} railIcons={['layout', 'pen', 'image', 'color-palette']} cutBottom={false} areas={[
-      <BleedInset.Provider value={12}>
-        <div style={{ width: `${100 / k}%`, height: `${100 / k}%`, padding: 12, boxSizing: 'border-box', transform: `scale(${k})`, transformOrigin: '0 0' }}>
-          <SiteHero name={texts.site} headline={texts.headline} cta={texts.cta} />
-        </div>
-      </BleedInset.Provider>,
+    <ContainerShell width={w} height={h} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[
+      <ShellSite>
+        <SiteHero name={texts.site} headline={texts.headline} cta={texts.cta} />
+      </ShellSite>,
     ]} />
   </div>
   <div style={{ position: 'absolute', left: width - w - 120, bottom: 64, opacity: enter, transform: `translateX(${(enter - 1) * 80}px)` }}>
@@ -79,7 +76,7 @@ const { width, height, durationInFrames: d } = useVideoConfig();
 const still = false; // true on a still: every progress is then 1
 const ready = still ? 1 : interpolate(frame, [0.3 * d, 0.5 * d], [0, 1],
   { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-const w = Math.round(width * 0.72), h = Math.round(w / 1.6);
+const w = Math.round(Math.min(width * 0.72, (height - 64) * 1.6)), h = Math.round(w / 1.6);
 <AbsoluteFill>
   <div style={{ position: 'absolute', left: width - w - 48, top: Math.max(32, (height - h) / 2) }}>
     <AppWindow productName={texts.product} width={w} height={h} layout="dashboard">

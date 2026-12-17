@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ContainerShell } from '../../ionos/ContainerShell';
+import { svgData as serverGlyph } from '@ionos-web-design-system/icon/system/server';
+import { svgData as globeGlyph } from '@ionos-web-design-system/icon/system/globe';
+import { ContainerShell, ShellSite } from '../../ionos/ContainerShell';
+import { BookingSplit, SiteHero } from '../../ionos/siteLayouts';
 import { AREA_FILL, SHELL_GRADIENT, SHELL_LOGO_TILE, SHELL_RAIL } from '../../ionos/tokens';
 import { chromiumAvailable, layoutInChromium } from './chromium';
 
@@ -124,7 +127,80 @@ describe.skipIf(!chromiumAvailable())('ContainerShell (Figma IONOS Config)', () 
   });
 });
 
+// R8 (controller, 2026-12-17): a site layout is drawn at board scale (~240 px wide, 7–9 px type) and its hero sits in a
+// `Bleed`, which without a padded container is a zero-width flex item; SiteHero's headline sits at the hero's bottom, so a
+// site as tall as a cut work surface loses it past the shell's edge. `ShellSite` places one in an area: width-fit, padded,
+// from the area's top, its lower part cut by the shell's bottom edge on a cut work surface, the hero and headline kept.
+type SiteBoxes = { shell: Box; area: Box; site: Box; hero: Box; headline: Box };
+const SITE_MEASURE = `
+const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
+const head = [...document.querySelectorAll('div')].filter((e) => e.textContent === 'Frühstück am See').pop();
+return { shell: box(document.querySelector('[data-shell]')), area: box(document.querySelector('[data-area]')),
+  site: box(document.querySelector('[data-shell-site]')), headline: box(head), hero: box(head.parentElement.parentElement) };`;
+const hero = () => createElement(SiteHero, { name: 'Café Sonne', headline: 'Frühstück am See', cta: 'Reservieren' });
+const siteIn = (props: Record<string, unknown>, site = hero()) => layoutInChromium<SiteBoxes>(renderToStaticMarkup(
+  createElement(ContainerShell, { ...props, areas: [createElement(ShellSite, null, site), ...((props.panels as unknown[]) ?? [])] } as never)),
+  SITE_MEASURE);
+const bottom = (b: Box) => b.y + b.h;
+
+describe.skipIf(!chromiumAvailable())('ShellSite: a customer\'s site in a ContainerShell area (R8)', () => {
+  // the rule example's shells on a 1280×720 and a 1280×549 canvas (w = min(0.72·W, 1.6·(H − 64)), 16:10), and the board
+  const SHELLS = [[922, 576], [776, 485], [563, 415]] as const;
+  for (const [width, height] of SHELLS) {
+    for (const cutBottom of [true, false]) {
+      it(`${width}x${height}${cutBottom ? ', cut' : ''}: the site starts at the area's top, its hero spans the area, hero and headline inside the shell`, () => {
+        const m = siteIn({ width, height, cutBottom });
+        expect(m.site.y).toBeCloseTo(m.area.y, 0);
+        expect(m.site.x).toBeCloseTo(m.area.x, 0);
+        expect(m.site.w).toBeCloseTo(m.area.w, 0);
+        expect(m.hero.w).toBeGreaterThan(0.95 * m.area.w);
+        expect(m.hero.h).toBeGreaterThan(0.4 * (bottom(m.shell) - m.area.y));
+        expect(m.headline.w).toBeGreaterThan(0.5 * m.area.w);
+        expect(m.headline.y).toBeGreaterThan(m.hero.y);
+        expect(bottom(m.headline)).toBeLessThan(bottom(m.hero));
+        expect(bottom(m.hero)).toBeLessThan(bottom(m.shell));
+        // cut: the site runs to the shell's bottom edge, no gutter and no bottom padding, so its last row meets the edge as
+        // if the page went on (the board's cut) and nothing is lost (a layout's CTA can be its last row); whole: it fills
+        // the area
+        if (cutBottom) expect(bottom(m.site)).toBeCloseTo(bottom(m.shell), 0);
+        else expect(bottom(m.site)).toBeCloseTo(bottom(m.area), 0);
+      });
+    }
+  }
+
+  it('with a panel beside the work surface, and for another layout (BookingSplit), the site still fits its area', () => {
+    const panel = createElement('div', { id: 'panel' });
+    const m = siteIn({ width: 922, height: 576, panels: [panel] });
+    expect(m.site.w).toBeCloseTo(m.area.w, 0);
+    expect(m.hero.w).toBeGreaterThan(0.95 * m.area.w);
+    expect(bottom(m.headline)).toBeLessThan(bottom(m.shell));
+    const booking = layoutInChromium<{ site: Box; area: Box; shell: Box; cta: Box }>(renderToStaticMarkup(createElement(ContainerShell, {
+      width: 922, height: 576,
+      areas: [createElement(ShellSite, null, createElement(BookingSplit, { services: [{ name: 'Haarschnitt' }], month: 'Mai', slots: ['10:00', '11:00'], cta: 'Buchen' }))],
+    })), `const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
+      const cta = [...document.querySelectorAll('span, div')].filter((e) => e.textContent === 'Buchen').pop();
+      return { site: box(document.querySelector('[data-shell-site]')), area: box(document.querySelector('[data-area]')),
+        shell: box(document.querySelector('[data-shell]')), cta: box(cta) };`);
+    expect(booking.site.w).toBeCloseTo(booking.area.w, 0);
+    expect(bottom(booking.cta)).toBeLessThan(bottom(booking.shell));
+  });
+});
+
 describe('ContainerShell props', () => {
+  it('R9: the rail takes product and hosting glyphs; an unknown name still throws', () => {
+    const html = renderToStaticMarkup(createElement(ContainerShell, { width: 800, height: 600, railIcons: ['server', 'globe', 'database', 'envelope', 'gear'], areas: [createElement('i')] }));
+    expect((html.match(/data-rail-icon/g) ?? [])).toHaveLength(5);
+    expect(html).toContain(serverGlyph);
+    expect(html).toContain(globeGlyph);
+    for (const name of ['chart', 'analytics', 'mail', 'settings']) {
+      expect(() => renderToStaticMarkup(createElement(ContainerShell, { width: 800, height: 600, railIcons: [name], areas: [createElement('i')] }))).toThrow(/unknown rail icon/);
+    }
+  });
+
+  it('R8: ShellSite outside a ContainerShell area throws', () => {
+    expect(() => renderToStaticMarkup(createElement(ShellSite, null, hero()))).toThrow(/ContainerShell area/);
+  });
+
   it('accepts 1 to 3 areas and rejects more', () => {
     const a = createElement('i');
     expect(() => renderToStaticMarkup(createElement(ContainerShell, { width: 800, height: 600, areas: [a, a, a] }))).not.toThrow();
