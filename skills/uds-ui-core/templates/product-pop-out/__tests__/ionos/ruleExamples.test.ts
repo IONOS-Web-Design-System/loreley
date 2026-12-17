@@ -35,8 +35,9 @@ import { chromiumAvailable, layoutInChromium } from './chromium';
 // render workspace's compiler options (agent-svc `template/remotion-starter/tsconfig.json`: strict, Bundler,
 // isolatedModules). Each example is wrapped the way codegen writes a composition: the imports its names need (and, Task 12,
 // its own icon import; Task 14, the template's `HeadRow`, which replaced the composition's own), `texts: Record<string,
-// string>`, the lines before `<MomentLayout` as the body and the JSX as the return. The files are virtual, placed beside
-// the templates, so the real modules resolve; nothing is written to disk.
+// string>`, the lines before the JSX root (the first line that opens with `<`; 2026-12-17: any root, since frame-choice.md's
+// examples open with `<AbsoluteFill`) as the body and the JSX as the return. The files are virtual, placed beside the
+// templates, so the real modules resolve; nothing is written to disk.
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEMPLATES = resolve(HERE, '../..'); // product-pop-out
 const IONOS = join(TEMPLATES, 'ionos');
@@ -49,7 +50,7 @@ const OPTIONS: ts.CompilerOptions = {
   esModuleInterop: true, forceConsistentCasingInFileNames: true, resolveJsonModule: true, skipLibCheck: true,
   isolatedModules: true, noEmit: true,
 };
-const REMOTION = ['Easing', 'interpolate', 'staticFile', 'useCurrentFrame', 'useVideoConfig'];
+const REMOTION = ['AbsoluteFill', 'Easing', 'interpolate', 'staticFile', 'useCurrentFrame', 'useVideoConfig'];
 /** Exported names of a module group (`export function X` / `export const X`). */
 const exportsOf = (file: string) =>
   [...readFileSync(join(IONOS, `${file}.tsx`), 'utf8').matchAll(/^export (?:function|const) (\w+)/gm)].map((m) => m[1]!);
@@ -61,8 +62,8 @@ export function ruleExamples(rule: string): string[] {
 /** One example as a composition file: imports for every template name it uses, the composition's own rows, a body. */
 export function wrapExample(block: string, i: number): string {
   const lines = block.split('\n');
-  const at = lines.findIndex((l) => l.startsWith('<MomentLayout'));
-  if (at < 0) throw new Error(`example ${i + 1} has no <MomentLayout`);
+  const at = lines.findIndex((l) => l.startsWith('<'));
+  if (at < 0) throw new Error(`example ${i + 1} has no JSX root (a line that opens with <)`);
   const body = lines.slice(0, at).filter((l) => !l.startsWith('import ') && !l.startsWith('//'));
   // Task 12: an example's own icon import (the context row's `icon`, an svgData glyph) is kept, hoisted with the rest
   const icons = lines.filter((l) => /^import \{ svgData as \w+ \} from '@ionos-web-design-system\/icon\/system\/[\w-]+';$/.test(l));
@@ -72,6 +73,7 @@ export function wrapExample(block: string, i: number): string {
   const named: Record<string, string> = {};
   for (const group of ['siteLayouts', 'interactions', 'parts']) for (const n of exportsOf(group)) named[n] = group;
   named.useMomentCursor = 'MomentCursor';
+  named.BleedInset = 'windowInset'; // Task 3: a container's padding for a site layout's Bleed (frame-choice.md)
   const pieces = [...new Set([...block.matchAll(/\b[A-Z]\w+\b/g)].map((m) => m[0]))].filter((n) => !named[n] && own(n));
   const imports = [
     `import { ${REMOTION.filter(used).join(', ')} } from 'remotion';`,
@@ -115,8 +117,10 @@ export async function runExample(src: string): Promise<ExampleComponent> {
   const mods: Record<string, unknown> = { remotion, 'react/jsx-runtime': jsxRuntime };
   for (const [, id] of js.matchAll(/require\("([^"]+)"\)/g)) {
     if (id! in mods) continue;
-    const local = id!.startsWith('../ionos/') ? join(IONOS, `${id!.slice('../ionos/'.length)}.tsx`) : null;
-    mods[id!] = await import(local && existsSync(local) ? local : id!);
+    // a template module is a .tsx, or (Task 3: windowInset) a .ts
+    const local = id!.startsWith('../ionos/')
+      ? ['tsx', 'ts'].map((ext) => join(IONOS, `${id!.slice('../ionos/'.length)}.${ext}`)).find((f) => existsSync(f)) : undefined;
+    mods[id!] = await import(local ?? id!);
   }
   const exports: Record<string, unknown> = {};
   new Function('require', 'exports', js)((id: string) => mods[id], exports);
@@ -125,8 +129,73 @@ export async function runExample(src: string): Promise<ExampleComponent> {
 
 
 // 2026-12-17: IONOS large returned to the product-frame rules and `rules/ionos/large-format.md` is gone, so the large rule's
-// TSX examples, rulings and Chromium checks that lived here have no source. The helpers above stay (Task 3 types
-// `frame-choice.md`'s examples with them). What remains reads the rules that still exist.
+// TSX examples, rulings and Chromium checks that lived here have no source. The helpers above stay and type
+// `frame-choice.md`'s examples (Task 3, below). What remains reads the rules that still exist.
+
+describe('Task 3 (2026-12-17): frame-choice.md, the IONOS large frame examples', () => {
+  const RULE = resolve(TEMPLATES, '../../../uds-wireframe/rules/ionos/frame-choice.md');
+  const examples = () => ruleExamples(readFileSync(RULE, 'utf8'));
+  const TEXTS = { site: 'Café Sonne', headline: 'Frühstück am See', cta: 'Reservieren', product: 'CRM' };
+
+  it('carries two examples: a ContainerShell holding a site layout, an AppWindow dashboard', () => {
+    const [shell, dashboard, ...rest] = examples();
+    expect(rest).toHaveLength(0);
+    expect(shell).toMatch(/<ContainerShell[\s\S]*<SiteHero /);
+    expect(dashboard).toMatch(/<AppWindow [^>]*layout="dashboard"/);
+  });
+
+  it('they typecheck against the shipped templates (the render workspace\'s compiler options)', () => {
+    const files = Object.fromEntries(examples().map((b, i) => [join(VIRTUAL_DIR, `FrameChoice${i + 1}.tsx`), wrapExample(b, i)]));
+    expect(typecheck(files)).toEqual([]);
+  }, 60_000);
+
+  it('they are still-safe: every progress is `still ? 1 : …`, and the still is the animation\'s settled last frame', async () => {
+    const saved = { ...clock };
+    try {
+      Object.assign(clock, { width: 1280, height: 720, durationInFrames: 150 });
+      for (const [i, block] of examples().entries()) {
+        const progress = block.split('\n').filter((l) => /\b(?:interpolate|spring)\(/.test(l));
+        expect(progress.length).toBeGreaterThan(0);
+        for (const l of progress) expect(l).toMatch(/= still \? 1 : (?:interpolate|spring)\(/);
+        expect(block).toContain('const still = false;');
+        const animated = await runExample(wrapExample(block, i));
+        const still = await runExample(wrapExample(block.replace('const still = false;', 'const still = true;'), i));
+        const html = (c: ExampleComponent, frame: number) => { clock.frame = frame; return renderToStaticMarkup(createElement(c, { texts: TEXTS })); };
+        const end = html(animated, 149);
+        // the still at its first frame is the animation's end; the animation does move (a guard that can fail)
+        expect(html(still, 0)).toBe(end);
+        expect(html(animated, 0)).not.toBe(end);
+        expect(end).toContain(i === 0 ? TEXTS.site : TEXTS.product);
+      }
+    } finally {
+      Object.assign(clock, saved);
+    }
+  });
+
+  // A site layout's hero sits in a `Bleed`; with no container padding (`BleedInset` 0) that is a zero-width flex item, so
+  // the hero and its headline vanish (Task 3's first draft: a blank work surface under the site's nav). And SiteHero sets
+  // its headline at the hero's bottom: on a work surface that runs past the shell's edge (`cutBottom`) it is cut away.
+  it.skipIf(!chromiumAvailable())('the shell example draws the site: its hero spans the work surface, its headline inside the shell (Chromium)', async () => {
+    const saved = { ...clock };
+    try {
+      Object.assign(clock, { width: 1280, height: 720, durationInFrames: 150, frame: 149 });
+      const shell = await runExample(wrapExample(examples()[0]!, 0));
+      type Box = { top: number; bottom: number; width: number };
+      const m = layoutInChromium<{ shell: Box; area: Box; headline: Box; hero: Box }>(
+        renderToStaticMarkup(createElement(shell, { texts: TEXTS })),
+        `const box = (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width }; };
+         const head = [...document.querySelectorAll('div')].filter((e) => e.textContent === ${JSON.stringify(TEXTS.headline)}).pop();
+         return { shell: box(document.querySelector('[data-shell]')), area: box(document.querySelector('[data-area]')),
+           headline: box(head), hero: box(head.parentElement.parentElement) };`);
+      expect(m.hero.width).toBeGreaterThan(0.9 * m.area.width);
+      expect(m.headline.width).toBeGreaterThan(0.5 * m.area.width);
+      expect(m.headline.top).toBeGreaterThan(m.shell.top);
+      expect(m.headline.bottom).toBeLessThan(m.shell.bottom);
+    } finally {
+      Object.assign(clock, saved);
+    }
+  });
+});
 
 describe('Task 12 fix round 1: an icon row is always `row`, its glyph plain', () => {
   const SMALL = resolve(TEMPLATES, '../../../uds-wireframe/rules/ionos/small-format.md');

@@ -4,6 +4,8 @@
 # and the moderator keep a malformed block's whole file, so a typo here silently undoes the context diet).
 # scripts/check-movement-slices.mjs (illustration movements, Task 10): the per-movement tables and sections agent-svc cuts
 # by the brief's movement and class, and the ones the moderator reads for its planner line, keep the shape they read.
+# scripts/check-frame-choice.mjs (IONOS large reset, 2026-12-17): the frame-choice rule keeps its exact scope, its size cap,
+# the user's frame order and only template names that exist (agent-svc inlines it by its frontmatter alone).
 # scripts/*.test.mjs (node --test): the plugins' structure (plugins.test.mjs), the uds-design-system release scripts,
 # the imagine client, and that the visual-language rule stays outside rules/, where the prompt loaders read.
 name: skills-guards
@@ -57,6 +59,15 @@ jobs:
           node-version: '22'
       - run: node scripts/check-movement-slices.mjs --self-test
       - run: node scripts/check-movement-slices.mjs
+  frame-choice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-frame-choice.mjs --self-test
+      - run: node scripts/check-frame-choice.mjs --verbose
   node-tests:
     runs-on: ubuntu-latest
     steps:
