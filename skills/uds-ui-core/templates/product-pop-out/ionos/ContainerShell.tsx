@@ -7,7 +7,7 @@ import { svgData as image } from '@ionos-web-design-system/icon/system/image';
 import { svgData as colorPalette } from '@ionos-web-design-system/icon/system/color-palette';
 import { svgData as chat } from '@ionos-web-design-system/icon/system/chat';
 import { FlatIcon } from '../promptWindow.icons';
-import { AREA_FILL, AREA_RADIUS, AREA_SHADOW, SHELL_GRADIENT, SHELL_LOGO_TILE, SHELL_RADIUS, SHELL_RAIL, TEXT_INVERT } from './tokens';
+import { AREA_FILL, AREA_RADIUS, AREA_SHADOW, SHELL_GRADIENT, SHELL_LOGO_TILE, SHELL_RADIUS, SHELL_RAIL, SHELL_RAIL_GLYPH, TEXT_INVERT } from './tokens';
 
 /**
  * The UDS `system` glyphs the rail may show, by name. `comment` is not a UDS icon name; `chat` is its closest. An unknown
@@ -61,7 +61,10 @@ export function ContainerShell({
   // until the column of buttons fits the shell's height; in a top bar it follows the bar's thickness.
   const n = railIcons.length;
   const wanted = (top ? railH : railW) / BOARD_RAIL_W;
-  const k = top ? wanted : Math.min(wanted, (height - tile) / (FIRST_GAP + n * (BUTTON_H + BUTTON_GAP)));
+  const TOP_MARGIN = 16;
+  const k = top
+    ? Math.min(wanted, (width - tile - TOP_MARGIN - GUTTER) / (n * BUTTON_W + (n - 1) * BUTTON_GAP))
+    : Math.min(wanted, (height - tile) / (FIRST_GAP + n * (BUTTON_H + BUTTON_GAP)));
   const bw = BUTTON_W * k;
   const bh = BUTTON_H * k;
 
@@ -73,7 +76,7 @@ export function ContainerShell({
         width: bw, height: bh, flexShrink: 0, borderRadius: 8 * k, boxSizing: 'border-box',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
-        <FlatIcon svg={svg} size={GLYPH * k} colour={TEXT_INVERT} />
+        <FlatIcon svg={svg} size={GLYPH * k} colour={SHELL_RAIL_GLYPH} />
       </div>
     );
   });
@@ -117,7 +120,7 @@ export function ContainerShell({
         <div style={{
           display: 'flex', flexDirection: top ? 'row' : 'column', gap: BUTTON_GAP * k,
           ...(top
-            ? { alignItems: 'center', height: RAIL_MIN, marginLeft: 16 }
+            ? { alignItems: 'center', height: RAIL_MIN, marginLeft: TOP_MARGIN }
             : { alignSelf: 'center', marginTop: Math.max(FIRST_GAP * k, Math.round(ICONS_TOP_RATIO * height) - tile) }),
         }}>{buttons}</div>
       </div>

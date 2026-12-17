@@ -104,3 +104,5 @@ export const AREA_FILL = '#F4F7FA';
 export const AREA_RADIUS = 7.4;
 export const AREA_SHADOW =
   '2px 12px 26px rgba(0,0,0,.22), 6px 48px 48px rgba(0,0,0,.19), 15px 107px 65px rgba(0,0,0,.11), 26px 191px 77px rgba(0,0,0,.03)';
+/** The rail's glyphs: the board's muted blue-grey (the logo mark stays white). */
+export const SHELL_RAIL_GLYPH = '#718095';

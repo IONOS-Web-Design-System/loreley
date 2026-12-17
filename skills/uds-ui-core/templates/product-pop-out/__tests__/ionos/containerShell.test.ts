@@ -76,6 +76,15 @@ describe.skipIf(!chromiumAvailable())('ContainerShell (Figma IONOS Config)', () 
     expect(last.y + last.h).toBeLessThanOrEqual(w.shell.y + w.shell.h);
   });
 
+  it('a narrow top bar keeps every button inside the shell', () => {
+    const m = measure({ width: 300, height: 700, areas: [area('a')] });
+    expect(m.icons).toHaveLength(6);
+    for (const i of m.icons) {
+      expect(i.x).toBeGreaterThanOrEqual(m.shell.x);
+      expect(i.x + i.w).toBeLessThanOrEqual(m.shell.x + m.shell.w);
+    }
+  });
+
   it('honours railIcons', () => {
     expect(measure({ width: 800, height: 600, railIcons: ['pen', 'image'], areas: [area('a')] }).icons).toHaveLength(2);
   });
