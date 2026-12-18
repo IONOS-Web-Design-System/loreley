@@ -9,10 +9,11 @@
  * agent-svc's and the moderator's IONOS large lines (they yield to it), and agent-svc inlines it by its frontmatter alone.
  *
  * THE RULES:
- *   1. The frontmatter is exactly `small: false`, `styles: [plain, opaque-embed]`, `stage: false`,
- *      `requires: [templates]` (ledger R1: IONOS large plain renders and opaque-embed hybrids; never a small canvas, a
- *      stage leg, a composite or a workspace without the templates). A missing key widens the scope, and agent-svc's
- *      `ruleScope` ignores a key it does not know (fails OPEN), so no other line either.
+ *   1. The frontmatter is exactly `small: false`, `styles: [plain]`, `stage: false`, `requires: [templates]` (ledger R1:
+ *      IONOS large plain renders; ruling R19 i, 2026-12-18: never an opaque-embed hybrid, which keeps floating cards over
+ *      its photo as prod does; never a small canvas, a stage leg, a composite or a workspace without the templates). A
+ *      missing key widens the scope, and agent-svc's `ruleScope` ignores a key it does not know (fails OPEN), so no other
+ *      line either.
  *   2. At most 6,500 characters, examples included (the plan's 6,000 budget, raised by ruling R12).
  *   3. Every template it names exists in `skills/uds-ui-core/templates/product-pop-out/ionos/`: a backticked PascalCase
  *      name in the prose, a JSX tag in a ```tsx example (comments aside) and a `./uds/ionos/<Name>` path are each a file
@@ -41,7 +42,7 @@ const TEMPLATES = join(SKILLS, 'uds-ui-core', 'templates', 'product-pop-out', 'i
 const SHOWN = (f) => relative(dirname(SKILLS), f);
 const VERBOSE = process.argv.includes('--verbose');
 
-export const FRONTMATTER = ['small: false', 'styles: [plain, opaque-embed]', 'stage: false', 'requires: [templates]'];
+export const FRONTMATTER = ['small: false', 'styles: [plain]', 'stage: false', 'requires: [templates]'];
 /** The plan's 6,000 budget, raised to 6,500 by ruling R12 (fix round 1: per-shape geometry, template precedence). */
 export const MAX_CHARS = 6500;
 export const PHRASES = ["customer's website", 'AI-related', 'dashboard', 'Hosting'];
@@ -139,8 +140,8 @@ const SELF_TEST = [
   ['exactly at the size cap (R12: 6,500)', pad(6500), 0],
   ['rule 1: `small: false` missing', fm('small: false', null) + BODY, 1],
   ['rule 1: `small: true`', fm('small: false', 'small: true') + BODY, 1],
-  ['rule 1: `styles` missing', fm('styles: [plain, opaque-embed]', null) + BODY, 1],
-  ['rule 1: `styles: [plain]`', fm('styles: [plain, opaque-embed]', 'styles: [plain]') + BODY, 1],
+  ['rule 1: `styles` missing', fm('styles: [plain]', null) + BODY, 1],
+  ['rule 1: `styles: [plain, opaque-embed]` (R19 i: a photo hybrid)', fm('styles: [plain]', 'styles: [plain, opaque-embed]') + BODY, 1],
   ['rule 1: `stage: false` missing', fm('stage: false', null) + BODY, 1],
   ['rule 1: `stage: true`', fm('stage: false', 'stage: true') + BODY, 1],
   ['rule 1: `requires` missing', fm('requires: [templates]', null) + BODY, 1],

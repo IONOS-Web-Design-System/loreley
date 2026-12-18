@@ -1,6 +1,6 @@
 ---
 small: false
-styles: [plain, opaque-embed]
+styles: [plain]
 stage: false
 requires: [templates]
 ---
