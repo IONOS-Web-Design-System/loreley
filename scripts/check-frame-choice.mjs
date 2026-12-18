@@ -34,7 +34,8 @@
  *      texts literally and, on a miss, logs and leaves the rule as written, so a reworded sentence would silently bring
  *      back the light canvas or the imageSlug-built photo name. Change a text here and there together. Ruling R28 (Task
  *      6b): the cuts in the files frame-choice.md and large-hybrid.md replace stay; those rules need the run's templates,
- *      and a render whose templates failed carries the files again.
+ *      and a render whose templates failed carries the files again. Ruling R31 (Task 6b fix round 1): large-hybrid.md's
+ *      two frame paragraphs are cuts too, one per embed-style family, so each must occur exactly once.
  *   7. Neither rule names a file it replaces (a backticked `<name>.md` that one of its `replaces` labels ends with): the
  *      prompt that carries the rule never carries that file.
  *   8. `large-hybrid.md` (prompt diet set A, H1): its frontmatter is exactly `LARGE_HYBRID_FRONTMATTER` (`small: false`,
@@ -124,6 +125,12 @@ export const RESET_CUTS = [
     text: '\n- **Reserve `surface-subtlest` for the canvas.** It must NOT be used as an interface chrome\n  surface (frame, sidebar, panel, card, row) — the chrome tiers live in\n  `ionos/product-frame-color.md`.' },
   { file: 'uds-wireframe/rules/shared/constrained-viewport.md', why: "R18: the square example's root gradient",
     text: ', background: /* gradient */' },
+  // Task 6b fix round 1 (ruling R31): large-hybrid.md's two frame paragraphs; agent-svc keeps the one of the render's
+  // embed-style family (backdrop: background-*, floating-card; framed: interface-asset, inline-asset).
+  { file: 'uds-wireframe/rules/ionos/large-hybrid.md', why: 'R31: the backdrop frame, cut on interface-asset and inline-asset',
+    text: "On `background-*` and `floating-card` the photo is the one frame (the canvas or its style's card) and the UI floats over it: no product window, shell or skeleton page.\n\n" },
+  { file: 'uds-wireframe/rules/ionos/large-hybrid.md', why: 'R31: the framed frame, cut on the backdrop styles',
+    text: 'On `interface-asset` and `inline-asset` the one frame is the interface their embed rule describes, the photo in its slot.\n\n' },
 ];
 
 /** Rule 6: every cut text that does not occur exactly once; `read(file)` the file's text, or undefined when missing. */
