@@ -5,16 +5,22 @@
  * colour, a service row, the next section cut by the window's edge) with the selected section ringed and tagged. With
  * `code` the canvas is a code pane (Overpass Mono) over a deploy row. Highlight corner: bottom-left; with `code`
  * bottom-right.
+ * Task 6d (R42, the user's ruling: "a website builder or section editor uses the container shell; email and code editors
+ * use the app window; the editor layout renders in both"): `frame="shell"` puts the panels in ContainerShell areas (shell
+ * B, the stronger area shadow): the work surface (the toolbar over the page or the code pane) first, the sections list in
+ * a second area beside it when it has the room; the rail carries a builder's navigation. `frame="app"` (the default) is
+ * the AppWindow, unchanged.
  * Template clock: the selection ring draws 28 → 38 %, the page recolours `theme[0]` → `theme[1]` at 45 → 60 % (a
  * highlight's swatch pick at 42 % lands just before); code: the lines type 10 → 45 %, the deploy bar fills 45 → 65 %.
  */
 import { interpolateColors } from 'remotion';
 import { AppWindow } from './AppWindow';
+import { ContainerShell } from './ContainerShell';
 import { lineCount } from './textFit';
 import { Button, C, Glyph, ONE_LINE, OVERPASS, Txt, clamp, fitCount, useBeat, wrapText } from './layoutKit';
 
 export type EditorProps = {
-  product: string; width: number; height: number;
+  product: string; width: number; height: number; frame?: 'app' | 'shell';
   sections: string[]; selected?: number; publish?: string;
   site: { name: string; headline: string; text?: string; cta?: string };
   services?: { label: string; glyph?: string }[];
@@ -23,6 +29,17 @@ export type EditorProps = {
 };
 
 const BAR = 30;
+/** The shell's geometry, as ContainerShell lays it out: its side rail (a top bar under 0.75 width / height), its 24 px
+ *  gutter, two areas (the main one 2 : 1) and the main area's part above the shell's bottom edge (`cutBottom`). */
+const SHELL_GUTTER = 24;
+function shellBoxes(width: number, height: number) {
+  const top = width / height < 0.75;
+  const railW = Math.max(56, Math.round((69 / 563) * width));
+  const contentW = width - (top ? SHELL_GUTTER : railW + SHELL_GUTTER) - SHELL_GUTTER;
+  const contentH = height - ((top ? 56 : 0) + SHELL_GUTTER) - SHELL_GUTTER;
+  const unit = (contentW - SHELL_GUTTER) / 3;
+  return { contentW, contentH, mainW: 2 * unit, sideW: unit, visible: contentH + SHELL_GUTTER };
+}
 /** The code pane's face: Overpass Mono (agent-svc embeds it for IONOS), then the platform's monospace. */
 export const MONO = "'Overpass Mono', 'SFMono-Regular', Menlo, Consolas, monospace";
 const KEYWORDS = /^(import|from|export|const|await|return|async|function|default)$/;
@@ -36,19 +53,27 @@ function tint(line: string) {
   });
 }
 
-export function Editor({ product, width, height, sections, selected = 0, publish, site, services = [], theme = ['#003D8F', '#003D8F'], code }: EditorProps) {
+export function Editor({ product, width, height, frame = 'app', sections, selected = 0, publish, site, services = [], theme = ['#003D8F', '#003D8F'], code }: EditorProps) {
   const beat = useBeat();
+  const shell = frame === 'shell' ? shellBoxes(width, height) : null;
   const bodyH = Math.max(0, height - BAR);
   const ring = beat(0.28, 0.38);
   const colour = interpolateColors(beat(0.45, 0.6), [0, 1], theme);
   const deploy = beat(0.45, 0.65);
-  const showPanel = width >= 480;
-  const panelW = width >= 590 ? 172 : 148;
+  // R42: in the shell the sections list is its own area (when a third of the work area is wide enough for it) and the
+  // work area holds the toolbar over the canvas, ending 12 px above the shell's bottom edge
+  const showPanel = shell ? shell.sideW >= 120 : width >= 480;
+  const panelW = shell ? shell.sideW : width >= 590 ? 172 : 148;
+  const colW = shell ? (showPanel ? shell.mainW : shell.contentW) - 24 : width - 24 - (showPanel ? panelW + 12 : 0);
+  const workH = shell ? shell.visible - 12 : bodyH;
+  // a narrow work area (the shell's 2 : 1 split on an M window): the toolbar keeps the device switch and the publish action,
+  // the service row two tiles, so no label is cut to an ellipsis
+  const narrow = !!shell && colW < 340;
   // the page in the canvas card: the nav, the hero (its headline's and line's lines from the Overpass estimate of
   // `textFit.ts`, the line's Open Sans taken 12 % wider), the service row. A page taller than the card drops the line,
   // then the service row, so nothing is sliced by the window's edge; the next section only peeks in under them.
-  const cardH = bodyH - 52 - 24;
-  const heroW = Math.min(360, width - 24 - (showPanel ? panelW + 12 : 0) - 24 - 40);
+  const cardH = workH - 52 - 24;
+  const heroW = Math.min(360, colW - 24 - 40);
   const hl = Math.min(2, lineCount(wrapText(site.headline, heroW, 22, 600, 'overpass'), 22, 600, heroW));
   const textW = Math.min(340, heroW);
   const tl = site.text ? Math.min(2, lineCount(wrapText(site.text, textW, 13), 13, 400, textW / 1.12)) : 0;
@@ -59,7 +84,7 @@ export function Editor({ product, width, height, sections, selected = 0, publish
   const showNext = !!sections[2] && pageH(showText, showServices) + 4 + 20 <= cardH;
   // fix round 1: the panel's sections and the pane's code lines that fit whole (a panel or pane clips at its padding box,
   // so the last one may take part of the bottom padding)
-  const nSections = fitCount(cardH - 8 - 2, 40, 2);
+  const nSections = fitCount((shell ? shell.contentH - 6 : cardH) - 8 - 2, 40, 2);
   const nLines = code ? fitCount(cardH - 10 - 52 - 14 - 2, 20, 4) : 0;
   const ringStyle = (on: boolean) => (on ? { boxShadow: `0 0 0 ${2 * ring}px ${C.base}, 0 0 0 ${4 * ring}px ${C.active}` } : {});
   const tag = (label: string) => (
@@ -74,126 +99,153 @@ export function Editor({ product, width, height, sections, selected = 0, publish
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}><Glyph name={glyph} size={17} colour={on ? C.accent : C.meta} /></div>
   );
+  const toolbar = (
+    <div style={{
+      height: 52, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px',
+      backgroundColor: C.base, boxSizing: 'border-box', minWidth: 0,
+    }}>
+      {narrow ? null : <>{toolBtn('undo')}{toolBtn('redo')}</>}
+      <div style={{ display: 'flex', gap: 2, padding: 2, borderRadius: 10, backgroundColor: C.subtle, marginLeft: narrow ? 0 : 8, flexShrink: 0 }}>
+        {toolBtn(code ? 'code' : 'desktop', true)}{toolBtn(code ? 'eye' : 'mobile')}
+      </div>
+      <div style={{ flex: '1 1 0' }} />
+      {code || narrow ? null : toolBtn('eye')}
+      {publish ? <Button label={publish} small glyph="upload" /> : null}
+    </div>
+  );
+  const list = (
+    <>
+      {sections.slice(0, nSections).map((s, i) => {
+        const on = i === selected;
+        return (
+          <div key={i} style={{
+            height: 40, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px', borderRadius: 8,
+            backgroundColor: on ? C.selected : 'transparent', minWidth: 0,
+          }}>
+            <Glyph name={code ? 'document' : 'layout'} size={16} colour={on ? C.active : C.meta} />
+            <Txt t="strong" style={{ fontSize: 13, color: on ? C.active : C.ink }}>{s}</Txt>
+          </div>
+        );
+      })}
+    </>
+  );
+  const column = code ? (
+    <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{
+        flex: '1 1 0', minHeight: 0, borderRadius: 12, backgroundColor: C.ink, padding: '14px 16px', overflow: 'hidden',
+        display: 'flex', flexDirection: 'column', gap: 4,
+      }}>
+        {code.slice(0, nLines).map((l, i, shown) => {
+          const t = beat(0.1 + (0.35 * i) / shown.length, 0.1 + (0.35 * (i + 1)) / shown.length);
+          return (
+            <div key={i} style={{ display: 'flex', gap: 14, fontFamily: MONO, fontSize: 13, lineHeight: '20px', whiteSpace: 'pre', opacity: t, flexShrink: 0, minWidth: 0 }}>
+              <span style={{ color: '#5B6B80', width: 16, textAlign: 'right', flexShrink: 0 }}>{i + 1}</span>
+              <span style={{ ...ONE_LINE, whiteSpace: 'pre' }}>{tint(l)}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{
+        height: 52, flexShrink: 0, borderRadius: 12, backgroundColor: C.base, display: 'flex', alignItems: 'center',
+        gap: 12, padding: '0 14px', minWidth: 0,
+      }}>
+        <Glyph name={deploy >= 1 ? 'task' : 'upload'} size={20} colour={deploy >= 1 ? C.success : C.accent} />
+        <Txt t="strong" style={{ flexShrink: 0, maxWidth: '50%' }}>{site.name}</Txt>
+        <div style={{ flex: '1 1 0', height: 6, borderRadius: 3, backgroundColor: C.subtle, overflow: 'hidden' }}>
+          <div style={{ width: `${deploy * 100}%`, height: '100%', borderRadius: 3, backgroundColor: deploy >= 1 ? C.success : C.blue }} />
+        </div>
+      </div>
+    </div>
+  ) : (
+    <div style={{ flex: '1 1 0', minWidth: 0, borderRadius: 12, backgroundColor: C.base, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', flexShrink: 0, minWidth: 0 }}>
+        <div style={{ fontFamily: OVERPASS, fontWeight: 600, fontSize: 15, lineHeight: '20px', color: C.ink, ...ONE_LINE, flexShrink: 1 }}>{site.name}</div>
+        <div style={{ flex: '1 1 0' }} />
+        {sections.slice(1, (shell ? colW >= 392 : width >= 600) ? 4 : 3).map((s, i) => (
+          <Txt key={i} t="meta" style={{ fontSize: 12, color: C.sub, flexShrink: 1, maxWidth: 110 }}>{s}</Txt>
+        ))}
+      </div>
+      <div style={{ padding: '0 12px', flexShrink: 0 }}>
+        <div style={{
+          position: 'relative', borderRadius: 10, backgroundColor: colour, padding: '22px 20px', display: 'flex',
+          flexDirection: 'column', gap: 8, alignItems: 'flex-start', ...ringStyle(selected === 0),
+        }}>
+          {selected === 0 ? tag(sections[0] ?? '') : null}
+          <div style={{ fontFamily: OVERPASS, fontWeight: 600, fontSize: 22, lineHeight: '27px', color: C.base, maxWidth: '100%', width: 360, ...clamp(2) }}>{wrapText(site.headline, heroW, 22, 600, 'overpass')}</div>
+          {site.text && showText ? <Txt t="body" lines={2} room={textW} style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: '18px', maxWidth: '100%', width: 340 }}>{site.text}</Txt> : null}
+          {site.cta ? (
+            <div style={{ marginTop: 4, height: 32, padding: '0 14px', borderRadius: 8, backgroundColor: C.base, display: 'flex', alignItems: 'center', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+              <Txt t="strong" style={{ fontSize: 13, color: colour }}>{site.cta}</Txt>
+            </div>
+          ) : null}
+        </div>
+      </div>
+      {showServices ? (
+        <div style={{ position: 'relative', display: 'flex', gap: 8, padding: 12, flexShrink: 0, ...ringStyle(selected === 1) }}>
+          {services.slice(0, narrow ? 2 : 3).map((s, i) => (
+            <div key={i} style={{
+              flex: '1 1 0', minWidth: 0, borderRadius: 8, backgroundColor: C.subtle, padding: '10px 10px',
+              display: 'flex', alignItems: 'center', gap: 8,
+            }}>
+              <div style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: C.base, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Glyph name={s.glyph ?? 'star'} size={14} colour={colour} />
+              </div>
+              <Txt t="strong" style={{ fontSize: 13 }}>{s.label}</Txt>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {/* the next section, cut by the window's edge: the page goes on */}
+      {showNext ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 12px 0', flexShrink: 0 }}>
+          <Txt t="title" style={{ fontSize: 15, lineHeight: '20px' }}>{sections[2]}</Txt>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {[0.16, 0.24, 0.12].map((a, i) => (
+              <div key={i} style={{
+                flex: '1 1 0', height: 90, borderRadius: 8, backgroundColor: C.subtle, position: 'relative', overflow: 'hidden',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <div style={{ position: 'absolute', inset: 0, backgroundColor: colour, opacity: a }} />
+                <Glyph name="image" size={22} colour={colour} />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+  if (shell) {
+    // R42: the work surface first (the toolbar over the canvas), the sections list in a second area beside it
+    const main = (
+      <div style={{ height: workH, display: 'flex', flexDirection: 'column' }}>
+        {toolbar}
+        <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', padding: 12 }}>{column}</div>
+      </div>
+    );
+    const side = (
+      <div style={{
+        height: shell.contentH, padding: 8, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden',
+      }}>{list}</div>
+    );
+    return (
+      <ContainerShell width={width} height={height} railIcons={code ? ['document', 'folder', 'server', 'globe'] : ['layout', 'pen', 'image', 'color-palette']}
+        areas={showPanel ? [main, side] : [main]} />
+    );
+  }
   return (
     <AppWindow productName={product} width={width} height={height}>
       <div style={{ width: '100%', height: bodyH, display: 'flex', flexDirection: 'column', backgroundColor: C.subtle }}>
-        <div style={{
-          height: 52, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px',
-          backgroundColor: C.base, boxSizing: 'border-box', minWidth: 0,
-        }}>
-          {toolBtn('undo')}{toolBtn('redo')}
-          <div style={{ display: 'flex', gap: 2, padding: 2, borderRadius: 10, backgroundColor: C.subtle, marginLeft: 8, flexShrink: 0 }}>
-            {toolBtn(code ? 'code' : 'desktop', true)}{toolBtn(code ? 'eye' : 'mobile')}
-          </div>
-          <div style={{ flex: '1 1 0' }} />
-          {code ? null : toolBtn('eye')}
-          {publish ? <Button label={publish} small glyph="upload" /> : null}
-        </div>
+        {toolbar}
         <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', gap: 12, padding: 12 }}>
           {showPanel ? (
             <div style={{
               width: panelW, flexShrink: 0, borderRadius: 12, backgroundColor: C.base, padding: 8, boxSizing: 'border-box',
               display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden',
             }}>
-              {sections.slice(0, nSections).map((s, i) => {
-                const on = i === selected;
-                return (
-                  <div key={i} style={{
-                    height: 40, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px', borderRadius: 8,
-                    backgroundColor: on ? C.selected : 'transparent', minWidth: 0,
-                  }}>
-                    <Glyph name={code ? 'document' : 'layout'} size={16} colour={on ? C.active : C.meta} />
-                    <Txt t="strong" style={{ fontSize: 13, color: on ? C.active : C.ink }}>{s}</Txt>
-                  </div>
-                );
-              })}
+              {list}
             </div>
           ) : null}
-          {code ? (
-            <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{
-                flex: '1 1 0', minHeight: 0, borderRadius: 12, backgroundColor: C.ink, padding: '14px 16px', overflow: 'hidden',
-                display: 'flex', flexDirection: 'column', gap: 4,
-              }}>
-                {code.slice(0, nLines).map((l, i, shown) => {
-                  const t = beat(0.1 + (0.35 * i) / shown.length, 0.1 + (0.35 * (i + 1)) / shown.length);
-                  return (
-                    <div key={i} style={{ display: 'flex', gap: 14, fontFamily: MONO, fontSize: 13, lineHeight: '20px', whiteSpace: 'pre', opacity: t, flexShrink: 0, minWidth: 0 }}>
-                      <span style={{ color: '#5B6B80', width: 16, textAlign: 'right', flexShrink: 0 }}>{i + 1}</span>
-                      <span style={{ ...ONE_LINE, whiteSpace: 'pre' }}>{tint(l)}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              <div style={{
-                height: 52, flexShrink: 0, borderRadius: 12, backgroundColor: C.base, display: 'flex', alignItems: 'center',
-                gap: 12, padding: '0 14px', minWidth: 0,
-              }}>
-                <Glyph name={deploy >= 1 ? 'task' : 'upload'} size={20} colour={deploy >= 1 ? C.success : C.accent} />
-                <Txt t="strong" style={{ flexShrink: 0, maxWidth: '50%' }}>{site.name}</Txt>
-                <div style={{ flex: '1 1 0', height: 6, borderRadius: 3, backgroundColor: C.subtle, overflow: 'hidden' }}>
-                  <div style={{ width: `${deploy * 100}%`, height: '100%', borderRadius: 3, backgroundColor: deploy >= 1 ? C.success : C.blue }} />
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div style={{ flex: '1 1 0', minWidth: 0, borderRadius: 12, backgroundColor: C.base, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', flexShrink: 0, minWidth: 0 }}>
-                <div style={{ fontFamily: OVERPASS, fontWeight: 600, fontSize: 15, lineHeight: '20px', color: C.ink, ...ONE_LINE, flexShrink: 1 }}>{site.name}</div>
-                <div style={{ flex: '1 1 0' }} />
-                {sections.slice(1, width >= 600 ? 4 : 3).map((s, i) => (
-                  <Txt key={i} t="meta" style={{ fontSize: 12, color: C.sub, flexShrink: 1, maxWidth: 110 }}>{s}</Txt>
-                ))}
-              </div>
-              <div style={{ padding: '0 12px', flexShrink: 0 }}>
-                <div style={{
-                  position: 'relative', borderRadius: 10, backgroundColor: colour, padding: '22px 20px', display: 'flex',
-                  flexDirection: 'column', gap: 8, alignItems: 'flex-start', ...ringStyle(selected === 0),
-                }}>
-                  {selected === 0 ? tag(sections[0] ?? '') : null}
-                  <div style={{ fontFamily: OVERPASS, fontWeight: 600, fontSize: 22, lineHeight: '27px', color: C.base, maxWidth: '100%', width: 360, ...clamp(2) }}>{wrapText(site.headline, heroW, 22, 600, 'overpass')}</div>
-                  {site.text && showText ? <Txt t="body" lines={2} room={textW} style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: '18px', maxWidth: '100%', width: 340 }}>{site.text}</Txt> : null}
-                  {site.cta ? (
-                    <div style={{ marginTop: 4, height: 32, padding: '0 14px', borderRadius: 8, backgroundColor: C.base, display: 'flex', alignItems: 'center', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
-                      <Txt t="strong" style={{ fontSize: 13, color: colour }}>{site.cta}</Txt>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-              {showServices ? (
-                <div style={{ position: 'relative', display: 'flex', gap: 8, padding: 12, flexShrink: 0, ...ringStyle(selected === 1) }}>
-                  {services.slice(0, 3).map((s, i) => (
-                    <div key={i} style={{
-                      flex: '1 1 0', minWidth: 0, borderRadius: 8, backgroundColor: C.subtle, padding: '10px 10px',
-                      display: 'flex', alignItems: 'center', gap: 8,
-                    }}>
-                      <div style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: C.base, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Glyph name={s.glyph ?? 'star'} size={14} colour={colour} />
-                      </div>
-                      <Txt t="strong" style={{ fontSize: 13 }}>{s.label}</Txt>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-              {/* the next section, cut by the window's edge: the page goes on */}
-              {showNext ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 12px 0', flexShrink: 0 }}>
-                  <Txt t="title" style={{ fontSize: 15, lineHeight: '20px' }}>{sections[2]}</Txt>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    {[0.16, 0.24, 0.12].map((a, i) => (
-                      <div key={i} style={{
-                        flex: '1 1 0', height: 90, borderRadius: 8, backgroundColor: C.subtle, position: 'relative', overflow: 'hidden',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      }}>
-                        <div style={{ position: 'absolute', inset: 0, backgroundColor: colour, opacity: a }} />
-                        <Glyph name="image" size={22} colour={colour} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          )}
+          {column}
         </div>
       </div>
     </AppWindow>

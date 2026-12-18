@@ -46,7 +46,7 @@ export const SPECS: Record<string, Record<string, 'optional' | 'required'>> = {
     text: 'optional', options: 'optional', selected: 'optional', fields: 'optional', action: 'optional',
   }),
   Editor: spec<EditorProps>({
-    product: 'required', width: 'required', height: 'required', sections: 'required', selected: 'optional', publish: 'optional',
+    product: 'required', width: 'required', height: 'required', frame: 'optional', sections: 'required', selected: 'optional', publish: 'optional',
     site: 'required', services: 'optional', theme: 'optional', code: 'optional',
   }),
   Calendar: spec<CalendarProps>({

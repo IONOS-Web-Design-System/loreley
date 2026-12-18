@@ -15,16 +15,16 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 - `Conversation`: an AI chat, a call, a prompt and its result
 - `MasterDetail`: a list, an inbox, one record
 - `Setup`: a wizard, onboarding, a form, settings
-- `Editor`: an email or code editor
+- `Editor`: a website builder or section editor (`frame="shell"`), an email or code editor
 - `Calendar`: a booking, a schedule
 - `Console`: a server, cloud or hosting status
 - `Dashboard`: KPIs and a chart
 - `DomainSearch`: a domain search
-- `ShellPage`: the customer's website
+- `ShellPage`: the customer's finished website
 
 ### `Conversation`
 
-`./uds/ionos/Conversation`, its own AppWindow (`product`: the product's name without "IONOS"); highlight at bottom-left; size M.
+`./uds/ionos/Conversation`, its own AppWindow (`product`: the product's name without "IONOS"); `CompactFrame`'s default corner (bottom-left); size M.
 
 ```tsx
 <Conversation product width height title="Sophie Neumann" subtitle?="Anruf · Sa., 18:42"
@@ -37,7 +37,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ### `MasterDetail`
 
-`./uds/ionos/MasterDetail`, its own AppWindow; highlight at bottom-left; size M.
+`./uds/ionos/MasterDetail`, its own AppWindow; the default corner (bottom-left); size M.
 
 ```tsx
 <MasterDetail product width height selected?={0}
@@ -50,7 +50,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ### `Setup`
 
-`./uds/ionos/Setup`, its own AppWindow; highlight at bottom-left; size M.
+`./uds/ionos/Setup`, its own AppWindow; the default corner (bottom-left); size M.
 
 ```tsx
 <Setup product width height steps={['Branche', 'Profil', 'Fertig']} step?={0}
@@ -63,10 +63,10 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ### `Editor`
 
-`./uds/ionos/Editor`, its own AppWindow; highlight at bottom-left (`code`: bottom-right); size M. An email editor's sections and content, or with `code` a code editor and its deploy; a website builder is `ShellPage`.
+`./uds/ionos/Editor`, its own frame: `frame="shell"` (ContainerShell) for a website builder or section editor, `frame="app"` (AppWindow) for an email editor or, with `code`, a code editor and its deploy; the default corner (bottom-left; `code`: `corner="bottom-right"`); size M.
 
 ```tsx
-<Editor product width height sections={['Header', 'Leistungen', 'Referenzen', 'Kontakt']} selected?={0} publish?="Veröffentlichen"
+<Editor product width height frame?="app" | "shell" sections={['Header', 'Leistungen', 'Referenzen', 'Kontakt']} selected?={0} publish?="Veröffentlichen"
   site={{ name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text?, cta?: 'Termin anfragen' }}
   services?={[{ label: 'Möbelbau', glyph?: 'home' }]}          // up to 3 tiles under the hero
   theme?={['#003D8F', '#0B6E4F']}                              // the page's colour; [from, to] recolours it
@@ -76,7 +76,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ### `Calendar`
 
-`./uds/ionos/Calendar`, its own AppWindow; highlight at bottom-left; size M.
+`./uds/ionos/Calendar`, its own AppWindow; the default corner (bottom-left); size M.
 
 ```tsx
 <Calendar product width height title="Dezember 2026" days={['Mo 14', 'Di 15', 'Mi 16', 'Do 17', 'Fr 18']} today?={1}  // shows what fits
@@ -88,7 +88,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ### `Console`
 
-`./uds/ionos/Console`, its own ContainerShell (`rail`: the shell's rail icons, frame-choice.md's names); highlight at bottom-right; size S on a canvas under 600 px high, else M.
+`./uds/ionos/Console`, its own ContainerShell (`rail`: the shell's rail icons, frame-choice.md's names); `corner="bottom-right"`; size S on a canvas under 600 px high, else M.
 
 ```tsx
 <Console width height title="Cloud Server M" line?="fra-01 · Ubuntu 24.04" status?="Online"
@@ -101,7 +101,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ### `Dashboard`
 
-`./uds/ionos/Dashboard`, its own AppWindow (a dashboard view: keep `frame` unset); highlight at bottom-right, `inside: 0.42`; size M.
+`./uds/ionos/Dashboard`, its own AppWindow (a dashboard view: keep `frame` unset); `corner="bottom-right"`, `inside: 0.42`; size M.
 
 ```tsx
 <Dashboard product width height frame?="app" | "shell" title="Übersicht" period?="Letzte 30 Tage"
@@ -113,7 +113,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ### `DomainSearch`
 
-`./uds/ionos/DomainSearch`, its own ContainerShell, highlight at bottom-right (`inside: 0.3`); with `ai` (AI name ideas) its own AppWindow and the shipped `PromptWindow` as the highlight at bottom-left; size M.
+`./uds/ionos/DomainSearch`, its own ContainerShell, `corner="bottom-right"` (`inside: 0.3`); with `ai` (AI name ideas) its own AppWindow and the shipped `PromptWindow` as the highlight at the default corner (bottom-left); size M.
 
 ```tsx
 <DomainSearch width height query="holzwerk-maier" action?="Suchen" pick="In den Warenkorb"
@@ -125,7 +125,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ### `ShellPage`
 
-The customer's website: the page directly on the `ContainerShell` (`./uds/ionos/ContainerShell`), no light area; highlight at bottom-right (its mobile view: `MobileSite`); size M.
+The customer's finished website: the page directly on the `ContainerShell` (`./uds/ionos/ContainerShell`), no light area; `corner="bottom-right"` (its mobile view: `MobileSite`); size M.
 
 ```tsx
 <ContainerShell width height railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[

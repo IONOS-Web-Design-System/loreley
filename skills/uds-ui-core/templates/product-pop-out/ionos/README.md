@@ -326,7 +326,7 @@ and rises over frames 0–15, the highlight slides in at 18–32 %).
 | `Conversation` | AppWindow | bottom-left | the last AI reply thinks and streams 15–60 %, the message before it arrives 18–28 %, a result lands 60–70 % |
 | `MasterDetail` | AppWindow | bottom-left | rows stagger in 5–25 %, the selected row is picked 30–36 %, the detail rises 34–52 % |
 | `Setup` | AppWindow | bottom-left | the tile is picked 30–40 %, the step fills 45–62 %, the action is pressed at 64 % |
-| `Editor` | AppWindow | bottom-left (code: bottom-right) | the ring draws 28–38 %, `theme` recolours 45–60 %; code: lines type 10–45 %, deploy 45–65 % |
+| `Editor` | AppWindow (`frame="shell"`: ContainerShell, a website builder or section editor, Task 6d) | bottom-left (code: bottom-right) | the ring draws 28–38 %, `theme` recolours 45–60 %; code: lines type 10–45 %, deploy 45–65 % |
 | `Calendar` | AppWindow | bottom-left | the booked event pops in 36–50 % |
 | `Console` | ContainerShell | bottom-right | the chart draws 15–50 %, the status tags land 40–60 % |
 | `Dashboard` | AppWindow (`frame="shell"`: ContainerShell) | bottom-right | figures count up, bars grow 12–45 % |
@@ -369,7 +369,7 @@ together.
   fields?={[['Firmenname', 'Holzwerk Maier'], ['Branche', 'Handwerk']]}                  // 2–4 filled fields
   action?="Weiter"
 />
-<Editor product width height sections={['Header', 'Leistungen', 'Referenzen', 'Kontakt']} selected?={0} publish?="Veröffentlichen"
+<Editor product width height frame?="app" | "shell" sections={['Header', 'Leistungen', 'Referenzen', 'Kontakt']} selected?={0} publish?="Veröffentlichen"
   site={{ name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text?, cta?: 'Termin anfragen' }}
   services?={[{ label: 'Möbelbau', glyph?: 'home' }]}          // up to 3 tiles under the hero
   theme?={['#003D8F', '#0B6E4F']}                              // the page's colour; [from, to] recolours it

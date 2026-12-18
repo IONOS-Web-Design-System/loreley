@@ -20,7 +20,7 @@ vi.mock('remotion', async (importOriginal) => {
   };
 });
 
-import { appFrameScenes, CONV_3CFEE1FE, DOMAIN, EDITOR_4E85927E, MD_5A815001, SETUP_B92D2301 } from './appFrameCases';
+import { appFrameScenes, CONV_3CFEE1FE, DOMAIN, EDITOR_4E85927E, EDITOR_CODE, MD_5A815001, SETUP_B92D2301 } from './appFrameCases';
 import { compactFrame, CompactFrame } from '../../ionos/compactFrame';
 import { ContainerShell, ShellPage, ShellSite } from '../../ionos/ContainerShell';
 import { SiteHero } from '../../ionos/siteLayouts';
@@ -144,6 +144,26 @@ describe('compactFrame placement as a component (the caller wraps the layout)', 
     expect(html(el)).toMatch(/data-compact-highlight="" style="[^"]*opacity:1[;"]/);
     expect(html(el)).toMatch(/data-compact-window="" style="[^"]*opacity:1[;"]/);
     at(119);
+  });
+});
+
+describe('Task 6d (R42): the Editor in the container shell (a website builder or section editor)', () => {
+  it('frame="shell": the shell with a builder\'s rail, the work surface and the sections list as two areas, no AppWindow', () => {
+    const shellHtml = html(h(Editor, { ...EDITOR_4E85927E, width: 602, height: 440, frame: 'shell' }));
+    expect(shellHtml).toContain('data-shell=""');
+    expect(shellHtml.split('data-area=""').length - 1).toBe(2);
+    expect(shellHtml.split('data-rail-icon=""').length - 1).toBe(4);
+    expect(shellHtml).not.toContain(EDITOR_4E85927E.product);
+    for (const w of ['Atelier Nord', 'Räume, die zu Ihnen passen', 'Header', 'Leistungen', 'Projekte', 'Veröffentlichen']) expect(text(shellHtml)).toContain(w);
+    // the AppWindow variant is the default and unchanged
+    expect(html(h(Editor, { ...EDITOR_4E85927E, width: 602, height: 440 }))).toBe(html(h(Editor, { ...EDITOR_4E85927E, width: 602, height: 440, frame: 'app' })));
+    expect(html(h(Editor, { ...EDITOR_4E85927E, width: 602, height: 440 }))).not.toContain('data-shell=""');
+  });
+  it('a narrow shell keeps the work surface alone; the code variant takes a code rail', () => {
+    expect(html(h(Editor, { ...EDITOR_4E85927E, width: 300, height: 300, frame: 'shell' })).split('data-area=""').length - 1).toBe(1);
+    const code = html(h(Editor, { ...EDITOR_CODE, width: 602, height: 440, frame: 'shell' }));
+    expect(code).toContain('data-shell=""');
+    expect(text(code)).toContain('deploy.config.js');
   });
 });
 

@@ -21,7 +21,7 @@ Import each template from `./uds/ionos/<Name>` (`CompactFrame` from `./uds/ionos
 
 ## The composition
 
-ONE product frame (the layout, or the chosen template) and ONE highlight frame, placed by `CompactFrame` (size M; S when the layout's section says so): it sizes the window from the canvas, puts the highlight on the corner, keeps both on the canvas and enters them. Never size, crop or move them yourself; add no filler and no second cluster.
+ONE product frame and ONE highlight frame; no filler and no second cluster. A layout the brief names and its card are placed by `CompactFrame` (size M; S when the layout's section says so): it sizes the window from the canvas, puts the card on the layout's corner, keeps both on the canvas and enters them. Never size, crop or move them yourself.
 
 ```tsx
 <CompactFrame size?="M" corner?="bottom-left" highlight?={{ node: card, width: 340, height: 190, inside? }}>
@@ -29,7 +29,7 @@ ONE product frame (the layout, or the chosen template) and ONE highlight frame, 
 </CompactFrame>
 ```
 
-`highlight.height` is the card's height (its section in layouts.md), `inside` its share inside the window. A layout draws its frame and its motion and takes only the brief's words: add nothing inside it. Without a layout the window is the chosen template at `w` × `h`: ONE real feature with the brief's `words:`, the template's own skeleton around it, at most ~8 real elements and at most one "more rows" hint (`KitSkeleton shape="text"`), never skeleton bars. A status chip is `KitPill`; a shape you draw for a status takes `--surface-semantic-*` / `--text-semantic-*`. AI icons: `filled-sparkles` (general), `filled-generative-write` (text), `filled-generative-wand` (images), `filled-chat-ai` (chat), `filled-envelope-ai` (mail), `filled-ai-phone` (calls); never `star`.
+`highlight.height` is the card's height (its section in layouts.md), `inside` its share inside the window. A layout draws its frame and its motion and takes only the brief's words: add nothing inside it. Without a layout the frame is the chosen template in a real window's shape (about 16:10; a phone frame keeps its phone shape, about 9:19.5), centred, as the FRAME SHAPE line says when there is one: ONE real feature with the brief's `words:`, the template's own skeleton around it, at most ~8 real elements and at most one "more rows" hint (`KitSkeleton shape="text"`), never skeleton bars. A status chip is `KitPill`; a shape you draw for a status takes `--surface-semantic-*` / `--text-semantic-*`. AI icons: `filled-sparkles` (general), `filled-generative-write` (text), `filled-generative-wand` (images), `filled-chat-ai` (chat), `filled-envelope-ai` (mail), `filled-ai-phone` (calls); never `star`.
 
 ## The highlight frame
 
@@ -56,18 +56,17 @@ The templates' own chrome and layouts (the shell's gradient, rail and containers
 
 ## Example
 
-No layout named: an AI CRM dashboard and a built card.
+The `Console` layout the brief names (`layout: Console; highlight: ControlCard`), its words in `texts`.
 
 ```tsx
-// CompactFrame: './uds/ionos/compactFrame'; AppWindow: './uds/ionos/AppWindow'
+// CompactFrame: './uds/ionos/compactFrame'; Console: './uds/ionos/Console'; ControlCard: './uds/ionos/highlightCards'
+const { height } = useVideoConfig();
 <AbsoluteFill style={{ background: transparent ? 'transparent' : '#0B2A63' }}>
-  <CompactFrame highlight={{ node: <div style={{ background: 'var(--surface-base, #FFFFFF)', borderRadius: 16, padding: 20,
-      boxShadow: '0 16px 48px rgba(0,0,0,0.35)' }}>{/* the feature: a lead summary, its words */}</div>, width: 320, height: 160 }}>
-    {(w, h) => (
-      <AppWindow productName={texts.product} width={w} height={h} layout="dashboard">
-        <div style={{ padding: 16 }}>{/* a figure the copy names */}</div>
-      </AppWindow>
-    )}
+  <CompactFrame size={height < 600 ? 'S' : 'M'} corner="bottom-right" highlight={{ width: 320, height: 170, node: (
+    <ControlCard title={texts.control ?? ''} label={texts.server ?? ''} steps={[texts.step1 ?? '', texts.step2 ?? '', texts.step3 ?? '']}
+      from={0} to={1} action={texts.action ?? ''} width={320} />) }}>
+    {(w, h) => <Console width={w} height={h} title={texts.server ?? ''} metrics={[[texts.cpuLabel ?? '', texts.cpu ?? ''], [texts.ramLabel ?? '', texts.ram ?? '']]}
+      chart={{ label: texts.chart ?? '', values: [22, 30, 28, 46, 38, 52] }} />}
   </CompactFrame>
 </AbsoluteFill>
 ```

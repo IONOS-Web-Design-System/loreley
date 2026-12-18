@@ -290,6 +290,13 @@ export function appFrameScenes(photo?: string, badgeSrc?: string): AppFrameScene
       highlight: { node: <ControlCard label="Header" title="Farbschema" options={[{ label: 'Hell', colour: '#FFFFFF' }, { label: 'Wald', colour: '#0B6E4F' }, { label: 'Nacht', colour: '#001B41' }, { label: 'Holz', colour: '#7A4B2A' }]} selected={1} width={330} />, width: 330, height: 170 },
       words: ['Atelier Nord', 'Räume, die zu Ihnen passen', 'Projekt anfragen', 'Wohnen', 'Veröffentlichen'],
     },
+    // Task 6d (R42): a website builder or section editor is the Editor in the container shell
+    ...([720, 549] as const).map((H) => ({
+      id: `editor-shell-${H}`, layout: 'Editor', canvas: [W, H] as const, size: 'M' as const, corner: 'bottom-left' as const,
+      frame: (w: number, h: number) => <Editor width={w} height={h} frame="shell" {...EDITOR_4E85927E} />,
+      highlight: { node: <ControlCard label="Header" title="Farbschema" options={[{ label: 'Hell', colour: '#FFFFFF' }, { label: 'Wald', colour: '#0B6E4F' }, { label: 'Nacht', colour: '#001B41' }, { label: 'Holz', colour: '#7A4B2A' }]} selected={1} width={330} />, width: 330, height: 170 },
+      words: ['Atelier Nord', 'Räume, die zu Ihnen passen', 'Projekt anfragen', 'Header', 'Leistungen', 'Veröffentlichen'],
+    })),
     {
       id: 'editor-code-549', layout: 'Editor', canvas: [W, 549], size: 'M', corner: 'bottom-right',
       frame: (w, h) => <Editor width={w} height={h} {...EDITOR_CODE} />,

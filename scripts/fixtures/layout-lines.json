@@ -1,0 +1,31 @@
+{
+  "about": "Task 6d fix round 1: the IONOS large layout line as the moderator (uds-moderator src/plan/layoutFields.ts parseLayoutFields) and agent-svc (src/agents/prompt.ts sentenceLayout) read it. `read`: what both parsers return (each field's first occurrence after a line start or `;`, `,`, `.`; the value's first word, backticks dropped). `canonical`: what the moderator's normaliser (applyLayout, in scope) writes, read again. Both repos' tests read this file from the skills checkout; change it with both parsers.",
+  "cases": [
+    { "name": "a gloss after each name", "feature": "Large moment (frame): an IONOS phone assistant; movement: answer; words: \"Rezept / Termin\"; labels: none.\nlayout: Conversation (app window); highlight: IncomingCall (a call the AI takes).",
+      "read": { "layout": "Conversation", "highlight": "IncomingCall" }, "canonical": { "layout": "Conversation", "highlight": "IncomingCall" } },
+    { "name": "a dash after the name", "feature": "layout: MasterDetail — rows Hannah Schmitt, Jan Köhler",
+      "read": { "layout": "MasterDetail" }, "canonical": { "layout": "MasterDetail" } },
+    { "name": "a colon after the name", "feature": "layout: MasterDetail: rows Hannah Schmitt",
+      "read": { "layout": "MasterDetail" }, "canonical": { "layout": "MasterDetail" } },
+    { "name": "lower-case names", "feature": "layout: conversation; highlight: incomingcall.",
+      "read": { "layout": "conversation", "highlight": "incomingcall" }, "canonical": { "layout": "Conversation", "highlight": "IncomingCall" } },
+    { "name": "misspelled names", "feature": "layout: Conversaton; highlight: AiSugestion.",
+      "read": { "layout": "Conversaton", "highlight": "AiSugestion" }, "canonical": { "layout": "none" } },
+    { "name": "two layout lines: the first wins", "feature": "layout: Console; highlight: ControlCard.\nlayout: Dashboard; highlight: AiSuggestion.",
+      "read": { "layout": "Console", "highlight": "ControlCard" }, "canonical": { "layout": "Console", "highlight": "ControlCard" } },
+    { "name": "no layout line", "feature": "Large moment (frame): a hosting panel with a backup toggle card; movement: act; words: \"Backup / Aktiv\"; labels: Aktivieren.",
+      "read": {}, "canonical": {} },
+    { "name": "spaced names", "feature": "layout: master detail; highlight: ai suggestion.",
+      "read": { "layout": "master", "highlight": "ai" }, "canonical": { "layout": "MasterDetail", "highlight": "AiSuggestion" } },
+    { "name": "capitalised spaced names", "feature": "Layout: Shell Page; Highlight: Mobile Site.",
+      "read": { "layout": "Shell", "highlight": "Mobile" }, "canonical": { "layout": "ShellPage", "highlight": "MobileSite" } },
+    { "name": "backticks", "feature": "layout: `Console`; highlight: `ControlCard`.",
+      "read": { "layout": "Console", "highlight": "ControlCard" }, "canonical": { "layout": "Console", "highlight": "ControlCard" } },
+    { "name": "inline after the opening sentence's labels", "feature": "Large moment (frame): a booking app window; movement: act; words: \"Di 10:00\"; labels: none; layout: Calendar; highlight: StatusCard.",
+      "read": { "layout": "Calendar", "highlight": "StatusCard" }, "canonical": { "layout": "Calendar", "highlight": "StatusCard" } },
+    { "name": "none", "feature": "layout: none.",
+      "read": { "layout": "none" }, "canonical": { "layout": "none" } },
+    { "name": "prose that says layout: is no field", "feature": "the dashboard layout: KPIs and a chart; the highlight: a card",
+      "read": {}, "canonical": {} }
+  ]
+}

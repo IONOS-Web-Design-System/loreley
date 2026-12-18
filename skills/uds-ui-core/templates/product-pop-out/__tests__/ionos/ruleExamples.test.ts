@@ -78,6 +78,8 @@ export function wrapExample(block: string, i: number): string {
   // Task 6d: the app-frame pieces frame-choice.md names (CompactFrame's module is lower-case; ShellPage lives in the shell's)
   named.CompactFrame = 'compactFrame';
   named.ShellPage = 'ContainerShell';
+  for (const n of ['AiSuggestion', 'IncomingCall', 'StatusCard', 'ControlCard', 'DomainCard']) named[n] = 'highlightCards';
+  named.MobilePage = 'MobileSite';
   const pieces = [...new Set([...block.matchAll(/\b[A-Z]\w+\b/g)].map((m) => m[0]))].filter((n) => !named[n] && own(n));
   const imports = [
     `import { ${REMOTION.filter(used).join(', ')} } from 'remotion';`,
@@ -139,16 +141,21 @@ export async function runExample(src: string): Promise<ExampleComponent> {
 describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame example', () => {
   const RULE = resolve(TEMPLATES, '../../../uds-wireframe/rules/ionos/frame-choice.md');
   const examples = () => ruleExamples(readFileSync(RULE, 'utf8')).filter((b) => /^<AbsoluteFill/m.test(b));
-  const TEXTS = { product: 'CRM' };
+  const TEXTS = {
+    control: 'Arbeitsspeicher', server: 'Cloud Server M', step1: '4 GB', step2: '8 GB', step3: '16 GB', action: 'Übernehmen',
+    cpuLabel: 'vCPU', cpu: '4 Kerne', ramLabel: 'RAM', ram: '8 GB', chart: 'CPU-Last · 24 h',
+  };
 
-  // Task 6d: the per-shape geometry the examples computed (a 50 / 72 / 116 / 130 % band) is gone; `CompactFrame` places the
-  // window and the highlight on every canvas, so the one example is a free composition (no layout named) wrapped in it.
-  it('carries one example: CompactFrame holding an AppWindow dashboard and a built card; no geometry of its own', () => {
+  // Task 6d: the per-shape geometry the examples computed (a 50 / 72 / 116 / 130 % band) is gone. Fix round 1 (R39):
+  // `CompactFrame` places a named layout and its card (a phone frame keeps its phone shape), so the one example is a
+  // named layout, its words from `texts`, at its corner and size.
+  it('carries one example: CompactFrame holding the named Console layout and its ControlCard; no geometry of its own', () => {
     const [example, ...rest] = examples();
     expect(rest).toHaveLength(0);
-    expect(example).toMatch(/<CompactFrame highlight=\{\{ node: [\s\S]*\}\}>\s*\{\(w, h\) => \(\s*<AppWindow [^>]*width=\{w\} height=\{h\} layout="dashboard"/);
+    expect(example).toMatch(/<CompactFrame size=\{height < 600 \? 'S' : 'M'\} corner="bottom-right" highlight=\{\{ width: 320, height: 170, node: \(\s*<ControlCard /);
+    expect(example).toMatch(/\{\(w, h\) => <Console width=\{w\} height=\{h\} /);
     // nothing positions or sizes the frame or the card but CompactFrame
-    expect(example).not.toMatch(/position: 'absolute'|left:|top:|useVideoConfig|Math\.round|scale\(/);
+    expect(example).not.toMatch(/position: 'absolute'|left:|top:|Math\.round|scale\(/);
   });
 
   it('it typechecks against the shipped templates (the render workspace\'s compiler options)', () => {
@@ -168,25 +175,22 @@ describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame e
         };
         const end = html(149, 150);
         expect(html(0, 1)).toBe(end);
-        expect(html(0, 150)).not.toBe(end); // CompactFrame's entrance does move (a guard that can fail)
-        expect(end).toContain(TEXTS.product);
+        expect(html(0, 150)).not.toBe(end); // the entrance and the layout's own moment do move (a guard that can fail)
+        for (const w of [TEXTS.server, TEXTS.control, TEXTS.cpu, TEXTS.action]) expect(end).toContain(w);
       }
     } finally {
       Object.assign(clock, saved);
     }
   });
 
-  // Fix round 1 (R10) checked that the highlight hangs on the FRAME's bottom-left corner, never on the canvas (review 1 found
-  // it 233 px below the frame on 1080×1080); Task 6d: CompactFrame owns it, on every canvas shape, inside the canvas.
+  // Fix round 1 (R10) checked that the highlight hangs on the FRAME's corner, never on the canvas (review 1 found it 233 px
+  // below the frame on 1080×1080); Task 6d: CompactFrame owns it, at the layout's corner, inside the canvas.
   type Rect = { x: number; y: number; w: number; h: number };
   const geometry = async (width: number, height: number) => {
     const saved = { ...clock };
     try {
       Object.assign(clock, { width, height, durationInFrames: 150, frame: 149 });
-      // the card is empty (codegen fills it): the test gives it the body its declared 160 px height stands for
-      const block = examples()[0]!.replace(/\{\/\* the feature[^}]*\*\/\}/, '<div style={{ height: 120 }} />');
-      expect(block).toContain('<div style={{ height: 120 }} />');
-      const c = await runExample(wrapExample(block, 0));
+      const c = await runExample(wrapExample(examples()[0]!, 0));
       return layoutInChromium<{ frame: Rect; highlight: Rect | null }>(
         `<div id="canvas" style="position:relative;width:${width}px;height:${height}px;overflow:hidden">${renderToStaticMarkup(createElement(c, { texts: TEXTS }))}</div>`,
         `const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
@@ -197,14 +201,14 @@ describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame e
     }
   };
   const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  for (const [width, height] of [[1280, 720], [1080, 1080], [1080, 1920], [1920, 640], [1280, 549]] as const) {
-    it.skipIf(!chromiumAvailable())(`${width}x${height}: CompactFrame's window, the highlight straddling its bottom-left, inside the canvas (Chromium)`, async () => {
+  for (const [width, height] of [[1280, 720], [1080, 1080], [1280, 960], [1920, 640], [1280, 549]] as const) {
+    it.skipIf(!chromiumAvailable())(`${width}x${height}: CompactFrame's window (S under 600 px high), the card straddling its bottom-right, inside the canvas (Chromium)`, async () => {
       const { frame, highlight } = await geometry(width, height);
-      const g = compactFrame(width, height, 'M', { width: 320, height: 160 });
+      const g = compactFrame(width, height, height < 600 ? 'S' : 'M', { width: 320, height: 170, corner: 'bottom-right' });
       expect(frame).toEqual({ x: g.frame.x, y: g.frame.y, w: g.frame.w, h: g.frame.h });
       expect(highlight).not.toBeNull();
       expect(overlaps(highlight!, frame)).toBe(true);
-      expect(highlight!.x).toBeLessThan(frame.x); // it pops out past the frame's left edge
+      expect(highlight!.x + highlight!.w).toBeGreaterThan(frame.x + frame.w); // it pops out past the frame's right edge
       expect(highlight!.y + highlight!.h).toBeGreaterThan(frame.y + frame.h); // and below its bottom edge
       // a pivot: inside the canvas, CompactFrame's margins (4 % of the width, 6 % of the height)
       expect(highlight!.x).toBeGreaterThanOrEqual(0.04 * width - 0.5);

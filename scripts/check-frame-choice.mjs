@@ -160,6 +160,10 @@ export const RESET_CUTS = [
     text: "On `background-*` and `floating-card` the photo is the one frame (the canvas or its style's card) and the UI floats over it: no product window, shell or skeleton page.\n\n" },
   { file: 'uds-wireframe/rules/ionos/large-hybrid.md', why: 'R31: the framed frame, cut on the backdrop styles',
     text: 'On `interface-asset` and `inline-asset` the one frame is the interface their embed rule describes, the photo in its slot.\n\n' },
+  // Task 6d fix round 1 (ruling R40): frame-choice.md replaces placeholder-bars.md, so a render that inlines it cuts the
+  // typing pattern's "placeholder bars" alternative (agent-svc: only where frame-choice.md is inlined).
+  { file: 'uds-wireframe/rules/shared/motion-choreography.md', why: 'R40: placeholder bars as a typing pattern, cut where frame-choice.md replaces placeholder-bars.md',
+    text: ', or placeholder bars whose `width` grows one after another on the entrance\ncurve' },
 ];
 
 /** Rule 6: every cut text that does not occur exactly once; `read(file)` the file's text, or undefined when missing. */
