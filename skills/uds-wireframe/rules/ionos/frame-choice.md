@@ -3,6 +3,7 @@ small: false
 styles: [plain]
 stage: false
 requires: [templates]
+replaces: [uds-ui-core/rules/ionos/product-frame-color.md, uds-ui-core/rules/shared/frame-anatomy.md, uds-ui-core/rules/shared/wide-format.md, uds-wireframe/rules/shared/constrained-viewport.md, uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rules/shared/connector-line.md, uds-wireframe/rules/ionos/feature-pop-out.md, uds-wireframe/rules/ionos/ai-animations.md]
 ---
 
 # IONOS frame choice (large canvas)
@@ -20,11 +21,17 @@ Import each template from `./uds/ionos/<Name>` (`ShellSite` from `./uds/ionos/Co
 
 ## The composition
 
-The chosen template is the one product frame of `demonstration-frame.md`; size and crop it like any product frame, by the canvas's shape, as the examples do (`frame-anatomy.md`, `constrained-viewport.md`, `wide-format.md`). The optional highlight frame (`floating-card.md`, `feature-pop-out.md`) is its sibling at the root, never inside it, placed from the frame's bottom-left corner, never from the canvas. The frame is never smaller than the highlight.
+ONE product frame (the chosen template) and ONE highlight frame, its sibling at the root, never inside it. Size and crop the frame by the canvas's shape as the examples do: a real window's shape (about 16:10, a phone about 9:19.5), never derived from the canvas; where it does not fit, it runs off the bottom (and, on square or tall canvases, the right) edge. On a wide canvas the frame sits in a centred band and the side margins stay empty: no filler, no stretched panel, no second cluster. Keep the pivot inside the canvas, at least ~6 % from every edge: the control acted on, everything that changes state, and the highlight; only static chrome and placeholder content may be cut.
+
+Inside the frame: ONE real feature with the brief's `words:`; everything else is the template's skeleton or placeholder bars (`placeholder-bars.md`); at most ~8 real elements. A status chip is `KitPill`; a shape you draw for a status takes `--surface-semantic-*` / `--text-semantic-*`. AI icons: `filled-sparkles` (general), `filled-generative-write` (text), `filled-generative-wand` (images), `filled-chat-ai` (chat), `filled-envelope-ai` (mail), `filled-ai-phone` (calls); never `star`.
+
+## The highlight frame
+
+The user's input (the prompt, the control mid-click) or the one result the frame does not show, never a thumbnail of the frame; with a `movement:` it is the movement's moving part. It straddles the frame's bottom-left corner unless the layout or the movement names another corner: part over the frame, part outside it, placed from the frame, never from the canvas, never over the frame's centre, and fully inside the canvas. The frame is never smaller than the highlight. Its chrome follows `floating-card.md`; a floating AI prompt is the shipped `PromptWindow`. At most two secondary accents (a `KitPill`, a stat), smaller and also outside the frame. Motion: the frame settles first; the highlight then enters on the entrance curve and ends at exactly scale 1 before any typing. An AI generating moment: `KitSkeleton shape="text"` lines crossfade into the generated `KitText` by opacity on parent divs, a hidden ghost copy reserving the height.
 
 ## ContainerShell
 
-- `areas`: one to three containers, the work surface first: the customer's site, the hosting panel or the editor. Add one or two panels beside it only when the moment needs them; the shell allows them despite `demonstration-frame.md`'s "no multiple panels". `areaDirection="column"` stacks them.
+- `areas`: one to three containers, the work surface first: the customer's site, the hosting panel or the editor. Add one or two panels beside it only when the moment needs them. `areaDirection="column"` stacks them.
 - A customer's site goes in `<ShellSite>`: ONE layout from `siteLayouts` (`SiteHero`, `ShopGrid`, `BookingSplit` or `PortfolioGallery`) with the customer's name and words. It is the site's own design: add none of yours, and never scale or wrap it yourself. A catalog site the CLIENT SITE line names fills the work surface instead.
 - `railIcons`, up to 6 of: `performance`, `layout`, `pen`, `image`, `color-palette`, `chat`, `server`, `database`, `cloud`, `globe`, `shield`, `lock`, `envelope`, `cart`, `contacts`, `user-group`, `gear`, `home`, `document`, `folder`, `calendar`. Choose and order them to match the product's navigation (hosting: `server`, `database`, `globe`, `shield`); else leave the default.
 - The work surface runs past the shell's bottom edge (`cutBottom`, the default): keep the feature in its upper part.
@@ -39,7 +46,7 @@ For an AI product or a dashboard view. `productName`: the product's name without
 
 ## Precedence
 
-The templates' own chrome and layouts (the shell's dark gradient, rail and containers with their fill and shadow; the rail's glyphs, which are icons, not labels; AppWindow's blue header and its dashboard and list layouts) override, for those parts only, `visual-language.md`, `product-frame-color.md`, the light default of `surface-theme.md` and `feature-pop-out.md`, and `demonstration-frame.md`'s "no data tables, KPI grids, lists of rows" and "never a full menu". Everything you draw yourself follows them; a customer's site keeps its own design.
+The templates' own chrome and layouts (the shell's dark gradient, rail and containers; the rail's glyphs; AppWindow's blue header and its dashboard and list layouts) override `visual-language.md` and the light default of `surface-theme.md` for those parts only. Everything you draw yourself follows them; a customer's site keeps its own design.
 
 ## Examples
 

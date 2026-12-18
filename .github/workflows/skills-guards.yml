@@ -4,9 +4,11 @@
 # and the moderator keep a malformed block's whole file, so a typo here silently undoes the context diet).
 # scripts/check-movement-slices.mjs (illustration movements, Task 10): the per-movement tables and sections agent-svc cuts
 # by the brief's movement and class, and the ones the moderator reads for its planner line, keep the shape they read.
-# scripts/check-frame-choice.mjs (IONOS large reset, 2026-12-17): the frame-choice rule keeps its exact scope, its size cap,
-# the user's frame order and only template names that exist (agent-svc inlines it by its frontmatter alone); each text
-# agent-svc cuts on the reset's renders (IONOS_LARGE_RESET_CUTS, Task 6a) occurs exactly once in its rule.
+# scripts/check-frame-choice.mjs (IONOS large reset, 2026-12-17): the frame-choice rule keeps its exact scope and
+# `replaces` list, its size cap, the user's frame order and only template names that exist (agent-svc inlines it by its
+# frontmatter alone); each text agent-svc cuts on the reset's renders (IONOS_LARGE_RESET_CUTS, Task 6a) occurs exactly
+# once in its rule; the photo-hybrid rule large-hybrid.md (prompt diet set A) keeps its scope, `replaces`, size cap and
+# the generated-asset backdrop contract; neither names a rule it replaces.
 # scripts/*.test.mjs (node --test): the plugins' structure (plugins.test.mjs), the uds-design-system release scripts,
 # the imagine client, and that the visual-language rule stays outside rules/, where the prompt loaders read.
 name: skills-guards
