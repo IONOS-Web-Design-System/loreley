@@ -42,10 +42,10 @@ Icon needed in the UI -->
 
 | Aspect           | Static Import                     | useDynamicIcon                          |
 | ---------------- | --------------------------------- | --------------------------------------- |
-| Tree-shaking     | Yes — only imported icons bundled | No — loads entire barrel for the group  |
-| Runtime cost     | Zero                              | Async load + WeakMap cache              |
+| Tree-shaking     | Yes — only imported icons bundled | Yes — one chunk per icon                |
+| Runtime cost     | Zero                              | Async load + per-icon cache             |
 | Icon name        | Known at build time               | String from data at runtime             |
 | Variant handling | Manual (import correct variant)   | Auto-detected from ThemeProvider        |
 | Use case         | Static UI, Figma implementations  | CMS pages, dashboards, API-driven lists |
 
-> For full API reference, see `rules/use-dynamic-icon.md`.
+> For the rules and the full API reference, see `rules/use-dynamic-icon.md`.
