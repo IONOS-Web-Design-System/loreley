@@ -1,0 +1,98 @@
+/**
+ * Task 6c: Dashboard, KPIs and one chart (prod audit type 12 plus the folded "other" panels; 4.9 %). On surface/subtle
+ * the title and the period, 2–4 KPI tiles (label, figure, change), a bar chart card and, when the body is wide enough, a
+ * short list card. Its own frame: the AppWindow, or with `frame="shell"` the ContainerShell (hosting). Highlight corner:
+ * bottom-right.
+ * Template clock: the figures count up and the bars grow 12 → 45 %; the newest bar fills in the button blue. Three KPIs
+ * under 640 px, the list only from 520 px.
+ */
+import { AppWindow } from './AppWindow';
+import { ContainerShell } from './ContainerShell';
+import { Avatar, C, Glyph, Tag, Txt, countUp, useBeat } from './layoutKit';
+
+export type DashboardProps = {
+  product: string; width: number; height: number; frame?: 'app' | 'shell';
+  title: string; period?: string;
+  kpis: { label: string; value: string; delta?: string }[];
+  chart: { label: string; values: number[]; labels?: string[] };
+  list?: { title: string; rows: [string, string][] };
+};
+
+const BAR = 30;
+
+export function Dashboard({ product, width, height, frame = 'app', title, period, kpis, chart, list }: DashboardProps) {
+  const beat = useBeat();
+  const grow = beat(0.12, 0.45);
+  const shell = frame === 'shell';
+  const innerW = shell ? width - Math.max(56, Math.round((69 / 563) * width)) - 48 : width;
+  const showList = !!list && innerW >= 520;
+  const max = Math.max(...chart.values, 1);
+  const content = (
+    <div style={{
+      width: '100%', height: shell ? 'auto' : Math.max(0, height - BAR), boxSizing: 'border-box', padding: 16,
+      display: 'flex', flexDirection: 'column', gap: 12, backgroundColor: C.subtle,
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, minWidth: 0 }}>
+        <Txt t="headline" style={{ flex: '1 1 auto' }}>{title}</Txt>
+        {period ? <div style={{ display: 'flex', flexShrink: 0, maxWidth: '45%', minWidth: 0 }}><Tag label={period} tone="info" size="m" /></div> : null}
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+        {kpis.slice(0, innerW >= 640 ? 4 : 3).map((k, i) => (
+          <div key={i} style={{
+            flex: '1 1 0', minWidth: 0, borderRadius: 12, backgroundColor: C.base, padding: '12px 14px',
+            display: 'flex', flexDirection: 'column', gap: 2,
+          }}>
+            <Txt t="label">{k.label}</Txt>
+            <Txt t="figure">{countUp(k.value, grow)}</Txt>
+            {k.delta ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                <Glyph name="up" size={12} colour={C.success} />
+                <Txt t="label" style={{ color: C.success }}>{k.delta}</Txt>
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <div style={{ flex: '1 1 0', minHeight: shell ? 200 : 0, display: 'flex', gap: 8 }}>
+        <div style={{
+          flex: '2 1 0', minWidth: 0, borderRadius: 12, backgroundColor: C.base, padding: '12px 14px',
+          display: 'flex', flexDirection: 'column', gap: 10,
+        }}>
+          <Txt t="strong">{chart.label}</Txt>
+          <div style={{ flex: '1 1 0', minHeight: 60, display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+            {chart.values.map((v, i) => (
+              <div key={i} style={{ flex: '1 1 0', minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+                <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+                  <div style={{
+                    height: `${(v / max) * 100 * grow}%`, minHeight: 2, borderRadius: 5,
+                    backgroundColor: i === chart.values.length - 1 ? C.blue : C.subtlest,
+                  }} />
+                </div>
+                {chart.labels?.[i] ? <Txt t="meta" style={{ fontSize: 11, lineHeight: '14px', textAlign: 'center' }}>{chart.labels[i]}</Txt> : null}
+              </div>
+            ))}
+          </div>
+        </div>
+        {showList ? (
+          <div style={{
+            flex: '1 1 0', minWidth: 0, borderRadius: 12, backgroundColor: C.base, padding: '12px 14px',
+            display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden',
+          }}>
+            <Txt t="strong">{list!.title}</Txt>
+            {list!.rows.slice(0, 4).map(([name, line], i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 0 }}>
+                <Avatar name={name} size={30} />
+                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                  <Txt t="strong" style={{ fontSize: 13, lineHeight: '17px' }}>{name}</Txt>
+                  <Txt t="meta" style={{ fontSize: 12, lineHeight: '16px' }}>{line}</Txt>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+  if (shell) return <ContainerShell width={width} height={height} railIcons={['performance', 'server', 'globe', 'shield']} areas={[content]} />;
+  return <AppWindow productName={product} width={width} height={height}>{content}</AppWindow>;
+}

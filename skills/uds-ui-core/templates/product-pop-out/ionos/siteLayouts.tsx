@@ -7,7 +7,7 @@
  * Task 9j J3: every abstract placeholder (a hero or a tile without a photo, the chart's bars, icon discs, text bars) is
  * the skeleton's neutral grey; colour only from a real photo and the brand's controls and accents.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
 import { Img } from 'remotion';
 import { Bleed } from './Bleed';
 import { SkeletonBar } from './parts';
@@ -62,15 +62,43 @@ const Disc = ({ size = 11, fill = SKELETON }: { size?: number; fill?: string }) 
   <div style={{ width: size, height: size, borderRadius: '50%', backgroundColor: fill, flexShrink: 0 }} />
 );
 
+/**
+ * Task 6c (user 2026-12-18, "fixed, reusable layouts filled with real words instead of skeleton bars"): inside a
+ * `ShellPage` (ContainerShell: the customer's site as a page on the shell) a site draws words where it would draw bars:
+ * its nav links, its service row and, when given, the line under its headline, with these defaults when the caller passes
+ * none. Everywhere else (a MomentLayout window, `ShellSite`, a stored run) nothing changes: the bars stay, byte for byte.
+ */
+export const SitePageWords = createContext(false);
+const PAGE_LINKS = ['Leistungen', 'Über uns', 'Kontakt'];
+const PAGE_SERVICES = ['Küchen', 'Möbel nach Maß', 'Innenausbau'];
+
+export type SiteHeroProps = {
+  name: string; headline: string; cta?: string; photo?: string;
+  /** The nav: a count of bars (default 3), or the link words (on a ShellPage, words by default). */
+  links?: number | string[];
+  /** A line under the headline (words; without it a bar, or nothing on a ShellPage). */
+  text?: string;
+  /** The three-item row under the hero (words; without them bars, or the defaults on a ShellPage). */
+  services?: string[];
+};
+
 /** Nav, a full-width hero with the headline over it, a three-item feature row. */
-export function SiteHero({ name: siteName, headline, cta, photo, links = 3 }:
-  { name: string; headline: string; cta?: string; photo?: string; links?: number }) {
+export function SiteHero({ name: siteName, headline, cta, photo, links, text, services }: SiteHeroProps) {
+  const page = useContext(SitePageWords);
+  const count = typeof links === 'number' ? links : 3;
+  const linkWords = Array.isArray(links) ? links.slice(0, 4) : page ? PAGE_LINKS.slice(0, count) : null;
+  const rowWords = services ?? (page ? PAGE_SERVICES : null);
+  const sub = (tone: string) => (text
+    ? <div style={{ ...label(5), color: tone, marginTop: 3, ...ELLIPSIS }}>{text}</div>
+    : page ? null : <div style={{ marginTop: 4 }}><Line w={60} h={3} tone={tone === INK ? SURFACE_BASE : 'rgba(255,255,255,0.7)'} /></div>);
   return (
     <div style={ROOT_OPEN}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingBottom: 4, flexShrink: 0 }}>
         <span style={{ ...name(7), ...ELLIPSIS }}>{siteName}</span>
         <div style={{ flex: 1 }} />
-        {Array.from({ length: Math.max(0, Math.min(links, 5)) }, (_, i) => <SkeletonBar key={i} width={14} tone="grey" />)}
+        {linkWords
+          ? linkWords.map((w, i) => <span key={i} style={{ ...label(5), color: INK, flexShrink: 1, ...ELLIPSIS }}>{w}</span>)
+          : Array.from({ length: Math.max(0, Math.min(count, 5)) }, (_, i) => <SkeletonBar key={i} width={14} tone="grey" />)}
         {cta ? <span style={{ ...label(5), backgroundColor: BUTTON_BLUE, color: SURFACE_BASE, borderRadius: RADIUS_BUTTON, padding: '2px 6px', fontWeight: 600, whiteSpace: 'nowrap' }}>{cta}</span> : null}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
@@ -80,13 +108,13 @@ export function SiteHero({ name: siteName, headline, cta, photo, links = 3 }:
             {photo ? (
               <div style={{ position: 'absolute', left: 12, right: 12, bottom: 8, color: SURFACE_BASE }}>
                 <div style={{ ...name(9), whiteSpace: 'normal', textShadow: '0 1px 2px rgba(0,0,0,0.4)' }}>{headline}</div>
-                <div style={{ marginTop: 4 }}><Line w={60} h={3} tone="rgba(255,255,255,0.7)" /></div>
+                {sub('rgba(255,255,255,0.85)')}
               </div>
             ) : (
               // Task 9j J3: on the light neutral block the headline is ink (11.6 : 1 on the grey), its bar white
               <div style={{ position: 'absolute', left: 12, right: 12, bottom: 8, color: INK }}>
                 <div style={{ ...name(9), whiteSpace: 'normal' }}>{headline}</div>
-                <div style={{ marginTop: 4 }}><Line w={60} h={3} tone={SURFACE_BASE} /></div>
+                {sub(INK)}
               </div>
             )}
           </Photo>
@@ -96,7 +124,9 @@ export function SiteHero({ name: siteName, headline, cta, photo, links = 3 }:
       <div style={{ display: 'flex', gap: 6, paddingTop: 6, flexShrink: 0 }}>
         {[0, 1, 2].map((i) => (
           <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
-            <Disc /><div style={{ flex: 1 }}><Line w="100%" h={3} /></div>
+            {rowWords
+              ? (rowWords[i] ? <><Disc /><span style={{ ...label(6), color: INK, fontWeight: 600, ...ELLIPSIS }}>{rowWords[i]}</span></> : null)
+              : <><Disc /><div style={{ flex: 1 }}><Line w="100%" h={3} /></div></>}
           </div>
         ))}
       </div>

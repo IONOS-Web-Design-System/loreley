@@ -1,0 +1,113 @@
+/**
+ * Task 6c: Console, a server or cloud status screen (prod audit type 2, 8.6 %). Its own frame, the ContainerShell
+ * (hosting is a non-AI product) with ONE light work area, cut at the shell's bottom edge as the shell does. In it: the
+ * server's head (name, line, status), 2–4 metric tiles, a 24 h load chart and the instances with their status; the
+ * instances that do not fit run off under the shell's edge (a sliver of the next row, never a sliced word). Highlight
+ * corner: bottom-right.
+ * Template clock: the chart draws 15 → 50 %, the instances' status tags land 40 → 60 %.
+ */
+import { useId } from 'react';
+import { ContainerShell } from './ContainerShell';
+import { C, Glyph, Tag, Txt, useBeat } from './layoutKit';
+
+export type ConsoleProps = {
+  width: number; height: number;
+  title: string; line?: string; status?: string;
+  metrics: [string, string][];
+  chart: { label: string; values: number[]; note?: string };
+  nodes?: { name: string; meta?: string; status: string; tone?: 'success' | 'caution' | 'neutral' }[];
+  rail?: string[];
+};
+
+/** The shell's gutter above its work area (ContainerShell's 24 px). */
+const GUTTER = 24;
+const NODE_H = 46;
+
+function AreaChart({ values, height, draw }: { values: number[]; height: number; draw: number }) {
+  const id = useId().replace(/:/g, '');
+  const max = Math.max(...values, 1) * 1.15;
+  const pts = values.map((v, i) => [(i / Math.max(1, values.length - 1)) * 100, 40 - (v / max) * 40] as const);
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+  const area = `${line} L100,40 L0,40 Z`;
+  return (
+    <div style={{ position: 'relative', height, overflow: 'hidden', width: `${draw * 100}%` }}>
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0, width: `${100 / Math.max(draw, 0.001)}%`, height }}>
+        <defs>
+          <linearGradient id={`g${id}`} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor={C.blue} stopOpacity={0.28} />
+            <stop offset="1" stopColor={C.blue} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <path d={area} fill={`url(#g${id})`} />
+        <path d={line} fill="none" stroke={C.blue} strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
+}
+
+export function Console({ width, height, title, line, status, metrics, chart, nodes = [], rail = ['server', 'database', 'globe', 'shield'] }: ConsoleProps) {
+  const beat = useBeat();
+  const narrow = width < 540;
+  const pad = narrow ? 14 : 18;
+  const chartH = narrow ? 64 : 84;
+  // where the instances start in the area, and how much of the area shows above the shell's bottom edge
+  const top = pad + 40 + 12 + 62 + 12 + (12 + 20 + 8 + chartH + 10) + 12;
+  const visible = height - GUTTER;
+  const whole = Math.max(0, Math.floor((visible - top + 12) / (NODE_H + 12)));
+  // one more row only as a sliver (its words wholly under the edge: they start 13 px into the row)
+  const sliver = visible - (top + whole * (NODE_H + 12));
+  const shown = nodes.slice(0, whole + (sliver >= 4 && sliver <= 12 ? 1 : 0));
+  const area = (
+    <div style={{ padding: pad, display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 40, minWidth: 0 }}>
+        <div style={{
+          width: 40, height: 40, borderRadius: 10, backgroundColor: C.base, flexShrink: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}><Glyph name="server" size={20} colour={C.accent} /></div>
+        <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minWidth: 0 }}>
+          <Txt t="title">{title}</Txt>
+          {line ? <Txt t="meta">{line}</Txt> : null}
+        </div>
+        {status ? <div style={{ display: 'flex', flexShrink: 0, maxWidth: '40%', minWidth: 0 }}><Tag label={status} tone="success" dot size="m" /></div> : null}
+      </div>
+      <div style={{ display: 'flex', gap: 8, height: 62 }}>
+        {metrics.slice(0, narrow ? 3 : 4).map(([label, value], i) => (
+          <div key={i} style={{
+            flex: '1 1 0', minWidth: 0, borderRadius: 10, backgroundColor: C.base, padding: '10px 12px', boxSizing: 'border-box',
+            display: 'flex', flexDirection: 'column', gap: 2,
+          }}>
+            <Txt t="label">{label}</Txt>
+            <Txt t="title" style={{ fontSize: 18, lineHeight: '24px' }}>{value}</Txt>
+          </div>
+        ))}
+      </div>
+      <div style={{ borderRadius: 10, backgroundColor: C.base, padding: '12px 14px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0, height: 20 }}>
+          <Txt t="strong" style={{ flex: '1 1 auto' }}>{chart.label}</Txt>
+          {chart.note ? <Txt t="meta" style={{ flexShrink: 0, maxWidth: '40%' }}>{chart.note}</Txt> : null}
+        </div>
+        <AreaChart values={chart.values} height={chartH} draw={Math.max(0.001, beat(0.15, 0.5))} />
+      </div>
+      {shown.map((n, i) => {
+        const t = beat(0.4 + i * 0.05, 0.52 + i * 0.05);
+        return (
+          <div key={i} style={{
+            height: NODE_H, boxSizing: 'border-box', borderRadius: 10, backgroundColor: C.base, padding: '0 12px',
+            display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0, minWidth: 0,
+          }}>
+            <div style={{
+              width: 30, height: 30, borderRadius: 999, backgroundColor: C.subtle, flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}><Glyph name="server" size={15} colour={C.accent} /></div>
+            <Txt t="strong" style={{ flexShrink: 0, maxWidth: '40%' }}>{n.name}</Txt>
+            {n.meta ? <Txt t="meta" style={{ flex: '1 1 auto' }}>{n.meta}</Txt> : <div style={{ flex: '1 1 auto' }} />}
+            <div style={{ display: 'flex', flexShrink: 0, maxWidth: '40%', minWidth: 0, opacity: t, transform: `scale(${0.85 + 0.15 * t})` }}>
+              <Tag label={n.status} tone={n.tone ?? 'success'} dot />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+  return <ContainerShell width={width} height={height} railIcons={rail} areas={[area]} />;
+}

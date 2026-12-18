@@ -1,0 +1,197 @@
+/**
+ * Task 6c: Editor, a section-based site builder or a composer, and a code / deploy variant (prod audit types 5 + 16;
+ * 10.5 %). Its own frame, the AppWindow; in the body a toolbar (undo, redo, the device switch, preview, the publish
+ * action), the sections panel, and the canvas: the page being edited (a nav from the section names, a hero in the site's
+ * colour, a service row, the next section cut by the window's edge) with the selected section ringed and tagged. With
+ * `code` the canvas is a code pane (Overpass Mono) over a deploy row. Highlight corner: bottom-left; with `code`
+ * bottom-right.
+ * Template clock: the selection ring draws 28 → 38 %, the page recolours `theme[0]` → `theme[1]` at 45 → 60 % (a
+ * highlight's swatch pick at 42 % lands just before); code: the lines type 10 → 45 %, the deploy bar fills 45 → 65 %.
+ */
+import { interpolateColors } from 'remotion';
+import { AppWindow } from './AppWindow';
+import { lineCount } from './textFit';
+import { Button, C, Glyph, ONE_LINE, OVERPASS, Txt, clamp, useBeat, wrapText } from './layoutKit';
+
+export type EditorProps = {
+  product: string; width: number; height: number;
+  sections: string[]; selected?: number; publish?: string;
+  site: { name: string; headline: string; text?: string; cta?: string };
+  services?: { label: string; glyph?: string }[];
+  theme?: [string, string];
+  code?: string[];
+};
+
+const BAR = 30;
+/** The code pane's face: Overpass Mono (agent-svc embeds it for IONOS), then the platform's monospace. */
+export const MONO = "'Overpass Mono', 'SFMono-Regular', Menlo, Consolas, monospace";
+const KEYWORDS = /^(import|from|export|const|await|return|async|function|default)$/;
+
+function tint(line: string) {
+  const parts = line.split(/('[^']*'|"[^"]*"|\/\/.*$|\b(?:import|from|export|const|await|return|async|function|default)\b)/g);
+  return parts.map((p, i) => {
+    if (!p) return null;
+    const colour = /^['"]/.test(p) ? '#8BE2B4' : p.startsWith('//') ? '#8896AA' : KEYWORDS.test(p) ? '#7CC8FF' : '#E4ECF5';
+    return <span key={i} style={{ color: colour }}>{p}</span>;
+  });
+}
+
+export function Editor({ product, width, height, sections, selected = 0, publish, site, services = [], theme = ['#003D8F', '#003D8F'], code }: EditorProps) {
+  const beat = useBeat();
+  const bodyH = Math.max(0, height - BAR);
+  const ring = beat(0.28, 0.38);
+  const colour = interpolateColors(beat(0.45, 0.6), [0, 1], theme);
+  const deploy = beat(0.45, 0.65);
+  const showPanel = width >= 480;
+  const panelW = width >= 590 ? 172 : 148;
+  // the page in the canvas card: the nav, the hero (its headline's and line's lines from the Overpass estimate of
+  // `textFit.ts`, the line's Open Sans taken 12 % wider), the service row. A page taller than the card drops the line,
+  // then the service row, so nothing is sliced by the window's edge; the next section only peeks in under them.
+  const cardH = bodyH - 52 - 24;
+  const heroW = Math.min(360, width - 24 - (showPanel ? panelW + 12 : 0) - 24 - 40);
+  const hl = Math.min(2, lineCount(wrapText(site.headline, heroW, 22, 600, 'overpass'), 22, 600, heroW));
+  const textW = Math.min(340, heroW);
+  const tl = site.text ? Math.min(2, lineCount(wrapText(site.text, textW, 13), 13, 400, textW / 1.12)) : 0;
+  const pageH = (line: boolean, row: boolean) => 44 + 44 + 27 * hl + (line && tl ? 8 + 18 * tl : 0) + (site.cta ? 8 + 4 + 32 : 0)
+    + (row && services.length ? 72 : 0);
+  const showText = tl > 0 && pageH(true, true) <= cardH;
+  const showServices = services.length > 0 && pageH(showText, true) <= cardH;
+  const showNext = !!sections[2] && pageH(showText, showServices) + 4 + 20 <= cardH;
+  const ringStyle = (on: boolean) => (on ? { boxShadow: `0 0 0 ${2 * ring}px ${C.base}, 0 0 0 ${4 * ring}px ${C.active}` } : {});
+  const tag = (label: string) => (
+    <div style={{
+      position: 'absolute', left: 10, top: -11, height: 22, maxWidth: 'calc(100% - 20px)', boxSizing: 'border-box', padding: '0 8px',
+      borderRadius: 6, backgroundColor: C.active, display: 'flex', alignItems: 'center', opacity: ring,
+    }}><Txt t="label" style={{ color: C.base, fontSize: 11 }}>{label}</Txt></div>
+  );
+  const toolBtn = (glyph: string, on = false) => (
+    <div style={{
+      width: 32, height: 32, borderRadius: 8, backgroundColor: on ? C.base : 'transparent', flexShrink: 0,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+    }}><Glyph name={glyph} size={17} colour={on ? C.accent : C.meta} /></div>
+  );
+  return (
+    <AppWindow productName={product} width={width} height={height}>
+      <div style={{ width: '100%', height: bodyH, display: 'flex', flexDirection: 'column', backgroundColor: C.subtle }}>
+        <div style={{
+          height: 52, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px',
+          backgroundColor: C.base, boxSizing: 'border-box', minWidth: 0,
+        }}>
+          {toolBtn('undo')}{toolBtn('redo')}
+          <div style={{ display: 'flex', gap: 2, padding: 2, borderRadius: 10, backgroundColor: C.subtle, marginLeft: 8, flexShrink: 0 }}>
+            {toolBtn(code ? 'code' : 'desktop', true)}{toolBtn(code ? 'eye' : 'mobile')}
+          </div>
+          <div style={{ flex: '1 1 0' }} />
+          {code ? null : toolBtn('eye')}
+          {publish ? <Button label={publish} small glyph="upload" /> : null}
+        </div>
+        <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', gap: 12, padding: 12 }}>
+          {showPanel ? (
+            <div style={{
+              width: panelW, flexShrink: 0, borderRadius: 12, backgroundColor: C.base, padding: 8, boxSizing: 'border-box',
+              display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden',
+            }}>
+              {sections.map((s, i) => {
+                const on = i === selected;
+                return (
+                  <div key={i} style={{
+                    height: 40, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px', borderRadius: 8,
+                    backgroundColor: on ? C.selected : 'transparent', minWidth: 0,
+                  }}>
+                    <Glyph name={code ? 'document' : 'layout'} size={16} colour={on ? C.active : C.meta} />
+                    <Txt t="strong" style={{ fontSize: 13, color: on ? C.active : C.ink }}>{s}</Txt>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+          {code ? (
+            <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{
+                flex: '1 1 0', minHeight: 0, borderRadius: 12, backgroundColor: C.ink, padding: '14px 16px', overflow: 'hidden',
+                display: 'flex', flexDirection: 'column', gap: 4,
+              }}>
+                {code.map((l, i) => {
+                  const t = beat(0.1 + (0.35 * i) / code.length, 0.1 + (0.35 * (i + 1)) / code.length);
+                  return (
+                    <div key={i} style={{ display: 'flex', gap: 14, fontFamily: MONO, fontSize: 13, lineHeight: '20px', whiteSpace: 'pre', opacity: t, flexShrink: 0, minWidth: 0 }}>
+                      <span style={{ color: '#5B6B80', width: 16, textAlign: 'right', flexShrink: 0 }}>{i + 1}</span>
+                      <span style={{ ...ONE_LINE, whiteSpace: 'pre' }}>{tint(l)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{
+                height: 52, flexShrink: 0, borderRadius: 12, backgroundColor: C.base, display: 'flex', alignItems: 'center',
+                gap: 12, padding: '0 14px', minWidth: 0,
+              }}>
+                <Glyph name={deploy >= 1 ? 'task' : 'upload'} size={20} colour={deploy >= 1 ? C.success : C.accent} />
+                <Txt t="strong" style={{ flexShrink: 0, maxWidth: '50%' }}>{site.name}</Txt>
+                <div style={{ flex: '1 1 0', height: 6, borderRadius: 3, backgroundColor: C.subtle, overflow: 'hidden' }}>
+                  <div style={{ width: `${deploy * 100}%`, height: '100%', borderRadius: 3, backgroundColor: deploy >= 1 ? C.success : C.blue }} />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div style={{ flex: '1 1 0', minWidth: 0, borderRadius: 12, backgroundColor: C.base, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', flexShrink: 0, minWidth: 0 }}>
+                <div style={{ fontFamily: OVERPASS, fontWeight: 600, fontSize: 15, lineHeight: '20px', color: C.ink, ...ONE_LINE, flexShrink: 1 }}>{site.name}</div>
+                <div style={{ flex: '1 1 0' }} />
+                {sections.slice(1, width >= 600 ? 4 : 3).map((s, i) => (
+                  <Txt key={i} t="meta" style={{ fontSize: 12, color: C.sub, flexShrink: 1, maxWidth: 110 }}>{s}</Txt>
+                ))}
+              </div>
+              <div style={{ padding: '0 12px', flexShrink: 0 }}>
+                <div style={{
+                  position: 'relative', borderRadius: 10, backgroundColor: colour, padding: '22px 20px', display: 'flex',
+                  flexDirection: 'column', gap: 8, alignItems: 'flex-start', ...ringStyle(selected === 0),
+                }}>
+                  {selected === 0 ? tag(sections[0] ?? '') : null}
+                  <div style={{ fontFamily: OVERPASS, fontWeight: 600, fontSize: 22, lineHeight: '27px', color: C.base, maxWidth: '100%', width: 360, ...clamp(2) }}>{wrapText(site.headline, heroW, 22, 600, 'overpass')}</div>
+                  {site.text && showText ? <Txt t="body" lines={2} room={textW} style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: '18px', maxWidth: '100%', width: 340 }}>{site.text}</Txt> : null}
+                  {site.cta ? (
+                    <div style={{ marginTop: 4, height: 32, padding: '0 14px', borderRadius: 8, backgroundColor: C.base, display: 'flex', alignItems: 'center', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+                      <Txt t="strong" style={{ fontSize: 13, color: colour }}>{site.cta}</Txt>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+              {showServices ? (
+                <div style={{ position: 'relative', display: 'flex', gap: 8, padding: 12, flexShrink: 0, ...ringStyle(selected === 1) }}>
+                  {services.slice(0, 3).map((s, i) => (
+                    <div key={i} style={{
+                      flex: '1 1 0', minWidth: 0, borderRadius: 8, backgroundColor: C.subtle, padding: '10px 10px',
+                      display: 'flex', alignItems: 'center', gap: 8,
+                    }}>
+                      <div style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: C.base, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Glyph name={s.glyph ?? 'star'} size={14} colour={colour} />
+                      </div>
+                      <Txt t="strong" style={{ fontSize: 13 }}>{s.label}</Txt>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              {/* the next section, cut by the window's edge: the page goes on */}
+              {showNext ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 12px 0', flexShrink: 0 }}>
+                  <Txt t="title" style={{ fontSize: 15, lineHeight: '20px' }}>{sections[2]}</Txt>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {[0.16, 0.24, 0.12].map((a, i) => (
+                      <div key={i} style={{
+                        flex: '1 1 0', height: 90, borderRadius: 8, backgroundColor: C.subtle, position: 'relative', overflow: 'hidden',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      }}>
+                        <div style={{ position: 'absolute', inset: 0, backgroundColor: colour, opacity: a }} />
+                        <Glyph name="image" size={22} colour={colour} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+    </AppWindow>
+  );
+}

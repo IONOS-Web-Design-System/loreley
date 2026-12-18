@@ -1,0 +1,142 @@
+/**
+ * Task 6c (gallery round 2): DomainSearch, a domain search and its result (prod audit type 13: 16 of 653 requests are
+ * domain-search screens, 52 more name a domain inside another screen). Its own frame: the ContainerShell with one light
+ * work area (the search field with the typed name, the exact match with its available tag, price and the primary
+ * action, the other endings with their prices, a taken one). With `ai` the AI variant in the AppWindow: `query` is the
+ * business described, the rows are the AI's suggestions, and the prompt is the shipped `PromptWindow` floating as the
+ * highlight. Highlight corner: bottom-right (with `ai` bottom-left).
+ * Template clock: the name types 6 → 28 %, the rows land 32 → 48 % (AI: 48 → 62 %), the match's action is pressed at 62 %
+ * and turns to done. The rows that do not fit whole are left out.
+ */
+import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AppWindow } from './AppWindow';
+import { ContainerShell } from './ContainerShell';
+import { AiIcon, AI_SVG } from '../promptWindow.icons';
+import { C, Glyph, ONE_LINE, OVERPASS, Tag, Txt, fitCount, useBeat } from './layoutKit';
+
+export type DomainRow = { domain: string; price?: string; note?: string; taken?: boolean };
+export type DomainSearchProps = {
+  width: number; height: number;
+  query: string; action?: string; pick: string;
+  results: DomainRow[];
+  tags: [string, string];
+  ai?: { product: string; label: string };
+};
+
+const BAR = 30;
+const GUTTER = 24;
+const MATCH_H = 96;
+const ROW_H = 46;
+
+export function DomainSearch({ width, height, query, action, pick, results, tags, ai }: DomainSearchProps) {
+  const beat = useBeat();
+  const frame = useCurrentFrame();
+  const { durationInFrames: d } = useVideoConfig();
+  const still = d <= 1;
+  const typedN = still ? query.length : Math.round(interpolate(frame, [0.06 * (d - 1), 0.28 * (d - 1)], [0, query.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+  const typing = !ai && typedN < query.length;
+  const rowsAt = ai ? 0.48 : 0.32;
+  const pressAt = 0.62 * Math.max(0, d - 1);
+  const press = interpolate(frame, [pressAt, pressAt + 3, pressAt + 10], [0, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const done = still || frame >= pressAt + 3;
+  const [match, ...rest] = results;
+  const rise = (i: number) => {
+    const t = beat(rowsAt + i * 0.04, rowsAt + 0.1 + i * 0.04);
+    return { opacity: t, transform: `translateY(${(1 - t) * 10}px)` };
+  };
+  const onWhite = !!ai;
+  const rowFill = onWhite ? C.subtle : C.base;
+  // the rows that fit whole between the field (or the AI's brief) and the match, and the window's (the shell's) bottom
+  // edge, as the gallery drew them: the last row may meet the edge
+  const above = ai ? 20 + 60 + 10 : 18 + 56 + 10;
+  const room = (ai ? height - BAR : height - GUTTER) - above - (match ? MATCH_H + 10 : 0);
+  // the AI variant's rows give up to 8 px each before one is left out (the gallery's suggestions sat 38 px tall)
+  const tight = ai ? Math.max(38, Math.min(ROW_H, Math.floor((room + 10) / Math.max(1, Math.min(rest.length, 4))) - 10)) : ROW_H;
+  const others = rest.slice(0, fitCount(room, tight, 10));
+
+  const matchRow = match ? (
+    <div style={{ height: MATCH_H, boxSizing: 'border-box', borderRadius: 12, backgroundColor: rowFill, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0, minWidth: 0, ...rise(0) }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <Txt t="title" style={{ fontSize: 19, lineHeight: '24px' }}>{match.domain}</Txt>
+        <div style={{ display: 'flex', flexShrink: 0, maxWidth: '45%', minWidth: 0 }}><Tag label={tags[0]} tone="success" dot /></div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        {match.price ? (
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0, flex: '1 1 auto' }}>
+            <Txt t="title" style={{ flexShrink: 0, maxWidth: '50%' }}>{match.price}</Txt>
+            {match.note ? <Txt t="meta" style={{ fontSize: 12 }}>{match.note}</Txt> : null}
+          </div>
+        ) : <div style={{ flex: '1 1 auto' }} />}
+        <div style={{
+          height: 36, padding: '0 14px', borderRadius: 8, flexShrink: 0, maxWidth: '55%', minWidth: 0, boxSizing: 'border-box',
+          display: 'flex', alignItems: 'center', gap: 6, backgroundColor: done ? C.success : C.blue, transform: `scale(${1 - 0.06 * press})`,
+        }}>
+          <Glyph name={done ? 'check' : 'cart'} size={15} colour={C.base} />
+          <Txt t="strong" style={{ fontSize: 13, color: C.base }}>{pick}</Txt>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  const otherRows = others.map((r, i) => (
+    <div key={`${r.domain}-${i}`} style={{
+      borderRadius: 10, backgroundColor: rowFill, height: tight, boxSizing: 'border-box', padding: '0 10px 0 16px',
+      display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, minWidth: 0, ...rise(i + 1),
+    }}>
+      <Txt t="strong" style={{ flex: '1 1 auto', color: r.taken ? C.meta : C.ink }}>{r.domain}</Txt>
+      {r.taken ? <div style={{ display: 'flex', flexShrink: 0, maxWidth: '40%', minWidth: 0 }}><Tag label={tags[1]} tone="neutral" /></div> : (
+        <>
+          {r.price ? <Txt t="strong" style={{ flexShrink: 0, maxWidth: '25%' }}>{r.price}</Txt> : null}
+          {r.note ? <Txt t="meta" style={{ fontSize: 12, flexShrink: 0, maxWidth: '25%' }}>{r.note}</Txt> : null}
+          <div style={{
+            width: 32, height: 32, borderRadius: 999, backgroundColor: onWhite ? C.base : C.subtle, flexShrink: 0,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}><Glyph name="cart" size={15} colour={C.accent} /></div>
+        </>
+      )}
+    </div>
+  ));
+
+  if (ai) {
+    return (
+      <AppWindow productName={ai.product} width={width} height={height}>
+        <div style={{ width: '100%', height: height - BAR, boxSizing: 'border-box', padding: 20, display: 'flex', flexDirection: 'column', gap: 10, backgroundColor: C.base, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 14px', borderRadius: 12, backgroundColor: C.aiPale, flexShrink: 0, height: 60, boxSizing: 'border-box', minWidth: 0 }}>
+            <div style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: C.base, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <AiIcon svg={AI_SVG['filled-sparkles']} size={16} />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <Txt t="label" style={{ color: C.aiText }}>{ai.label}</Txt>
+              <Txt t="body" style={{ color: C.ink }}>{`„${query}“`}</Txt>
+            </div>
+          </div>
+          {matchRow}
+          {otherRows}
+        </div>
+      </AppWindow>
+    );
+  }
+  const area = (
+    <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10, boxSizing: 'border-box' }}>
+      <div style={{
+        height: 52, borderRadius: 999, backgroundColor: C.base, display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0,
+        padding: '0 6px 0 18px', boxShadow: typing ? `inset 0 0 0 1.5px ${C.active}` : undefined, marginBottom: 4, minWidth: 0,
+      }}>
+        <Glyph name="globe" size={18} colour={C.meta} />
+        <div style={{ flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'center' }}>
+          <div style={{ fontFamily: OVERPASS, fontWeight: 600, fontSize: 18, lineHeight: '24px', color: C.ink, ...ONE_LINE }}>{query.slice(0, typedN)}</div>
+          <div style={{ width: 2, height: 20, marginLeft: 1, borderRadius: 1, flexShrink: 0, backgroundColor: C.ink, opacity: typing && Math.floor(frame / 8) % 2 === 0 ? 1 : 0 }} />
+        </div>
+        {action ? (
+          <div style={{ height: 40, padding: '0 16px', borderRadius: 999, backgroundColor: C.blue, display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, maxWidth: '40%', minWidth: 0, boxSizing: 'border-box' }}>
+            <Glyph name="search" size={15} colour={C.base} />
+            <Txt t="strong" style={{ fontSize: 13, color: C.base }}>{action}</Txt>
+          </div>
+        ) : null}
+      </div>
+      {matchRow}
+      {otherRows}
+    </div>
+  );
+  return <ContainerShell width={width} height={height} railIcons={['globe', 'cart', 'shield', 'envelope']} areas={[area]} />;
+}

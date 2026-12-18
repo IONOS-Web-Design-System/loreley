@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, isValidElement, useContext, type ReactNode } from 'react';
 import { svgData as ionosMark } from '@ionos-web-design-system/icon/brandmark/ionos-mono-dark';
 import { svgData as performance } from '@ionos-web-design-system/icon/system/performance';
 import { svgData as layout } from '@ionos-web-design-system/icon/system/layout';
@@ -23,7 +23,8 @@ import { svgData as folder } from '@ionos-web-design-system/icon/system/folder';
 import { svgData as calendar } from '@ionos-web-design-system/icon/system/calendar';
 import { FlatIcon } from '../promptWindow.icons';
 import { BleedInset } from './windowInset';
-import { AREA_FILL, AREA_RADIUS, AREA_SHADOW, SHELL_GRADIENT, SHELL_LOGO_TILE, SHELL_RADIUS, SHELL_RAIL, SHELL_RAIL_GLYPH, TEXT_INVERT } from './tokens';
+import { SitePageWords } from './siteLayouts';
+import { AREA_FILL, AREA_RADIUS, AREA_SHADOW, SHELL_GRADIENT, SHELL_LOGO_TILE, SHELL_RADIUS, SHELL_RAIL, SHELL_RAIL_GLYPH, SURFACE_BASE, TEXT_INVERT } from './tokens';
 
 /**
  * The UDS `system` glyphs the rail may show, by their UDS names (icon 0.43 here and the render workspace's 0.44 both
@@ -90,6 +91,29 @@ export function ShellSite({ children }: { children: ReactNode }) {
   );
 }
 
+export type ShellPageProps = { children: ReactNode };
+
+/**
+ * Task 6c (gallery rounds 3–4, user 2026-12-18: "remove the light container …, content sit directly on the shell with
+ * shadow effect"; then "show the mobile screen on floating highlighting spot instead"): the customer's site as a white
+ * page directly on the shell, in the light area's place, with the areas' shadow. The area holding it is bare (the shell's
+ * own gradient, no light fill, nothing clipped). Its child is a site layout (`SiteHero`, …), laid out as `ShellSite` lays
+ * it out, and it draws words where it would draw bars (`SitePageWords`). A mobile view is never drawn here: it is the
+ * floating `MobilePage` highlight beside the frame. Outside a ContainerShell area it throws.
+ */
+export function ShellPage({ children }: ShellPageProps) {
+  const area = useContext(ShellArea);
+  if (!area) throw new Error('ShellPage goes in a ContainerShell area');
+  return (
+    <div data-shell-page="" style={{
+      position: 'absolute', left: 0, top: 0, width: area.width, height: area.height, overflow: 'hidden',
+      backgroundColor: SURFACE_BASE, borderRadius: AREA_RADIUS, boxShadow: AREA_SHADOW,
+    }}>
+      <SitePageWords.Provider value={true}><ShellSite>{children}</ShellSite></SitePageWords.Provider>
+    </div>
+  );
+}
+
 export type ContainerShellProps = {
   width: number;
   height: number;
@@ -101,9 +125,9 @@ export type ContainerShellProps = {
 };
 
 /**
- * The decorative IONOS product frame: a dark-to-blue shell, an icon rail with the logo tile, and 1 to 3 light function
- * areas (the customer's site, panels). Layout only: the only brand mark in it is the logo. The areas' content is the
- * caller's and is never styled here.
+ * The decorative IONOS product frame: a blue shell (shell B since Task 6c), an icon rail with the logo tile, and 1 to 3
+ * light function areas (panels; the customer's site as a `ShellPage`). Layout only: the only brand mark in it is the logo.
+ * The areas' content is the caller's and is never styled here.
  */
 export function ContainerShell({
   width, height, railIcons = DEFAULT_ICONS, railPosition, areas, areaDirection = 'row', cutBottom = true,
@@ -151,11 +175,14 @@ export function ContainerShell({
   const sideH = column ? (contentH - (rest.length - 1) * GUTTER) / rest.length : contentH;
   const sideBox: AreaBox = { width: unit, height: sideH, visible: sideH };
 
+  // Task 6c: an area holding a `ShellPage` is bare (no light container, no shadow, nothing clipped): the customer's page
+  // is the only surface on the shell there, and it carries the shadow itself.
+  const bare = (n: ReactNode) => isValidElement(n) && n.type === ShellPage;
   const box = (n: ReactNode, i: number, main: boolean): ReactNode => (
     <div key={i} data-area="" style={{
-      flex: main ? 2 : 1, minWidth: 0, boxSizing: 'border-box', position: 'relative', overflow: 'hidden',
+      flex: main ? 2 : 1, minWidth: 0, boxSizing: 'border-box', position: 'relative', overflow: bare(n) ? 'visible' : 'hidden',
       height: main && cutBottom ? `calc(100% + ${CUT_EXTRA}px)` : '100%',
-      backgroundColor: AREA_FILL, borderRadius: AREA_RADIUS, boxShadow: AREA_SHADOW,
+      ...(bare(n) ? {} : { backgroundColor: AREA_FILL, borderRadius: AREA_RADIUS, boxShadow: AREA_SHADOW }),
     }}><ShellArea.Provider value={main ? mainBox : sideBox}>{n}</ShellArea.Provider></div>
   );
   const others = areaDirection === 'column'

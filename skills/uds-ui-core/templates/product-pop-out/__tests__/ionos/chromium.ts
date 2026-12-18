@@ -35,12 +35,22 @@ export function chromiumAvailable(): boolean {
   return false;
 }
 
+/** Optional faces (family, weight, file in OVERPASS_DIR). */
+const EXTRA_FACES: readonly (readonly [string, number, string])[] = [
+  ['Open Sans', 400, 'OpenSans-Regular.woff2'], ['Open Sans', 600, 'OpenSans-SemiBold.woff2'],
+  ['Overpass Mono', 400, 'OverpassMono-Regular.woff2'],
+];
+
 export function layoutInChromium<T>(markup: string, measure: string): T {
   const dir = mkdtempSync(join(tmpdir(), 'tpl-layout-'));
   try {
-    const face = (w: number, f: string) => `@font-face{font-family:Overpass;font-weight:${w};src:url(${pathToFileURL(join(FONTS!, f)).href})}`;
+    const face = (w: number, f: string, family = 'Overpass') => `@font-face{font-family:'${family}';font-weight:${w};src:url(${pathToFileURL(join(FONTS!, f)).href})}`;
+    // Task 6c: the app-frame layouts set their UI text in Open Sans and the code variant in Overpass Mono, the render
+    // workspace's other IONOS faces; loaded when OVERPASS_DIR (the workspace's public/fonts) has them, else the page falls
+    // back as before (the Overpass-only tests never name them).
+    const extra = EXTRA_FACES.filter(([, , f]) => existsSync(join(FONTS!, f))).map(([family, w, f]) => face(w, f, family)).join('');
     const script = `document.fonts.ready.then(()=>{const out=(()=>{${measure}})();document.body.setAttribute('data-out',JSON.stringify(out));});`;
-    const html = `<!doctype html><html><head><style>${face(400, 'Overpass-Regular.woff2')}${face(600, 'Overpass-SemiBold.woff2')}body{margin:0}</style></head>`
+    const html = `<!doctype html><html><head><style>${face(400, 'Overpass-Regular.woff2')}${face(600, 'Overpass-SemiBold.woff2')}${extra}body{margin:0}</style></head>`
       + `<body>${markup}<script>${script}</script></body></html>`;
     const file = join(dir, 'page.html');
     writeFileSync(file, html);

@@ -46,9 +46,10 @@ describe.skipIf(!chromiumAvailable())('ContainerShell (Figma IONOS Config)', () 
     const m = measure({ width: 1126, height: 830, areas: [area('a'), area('b')] });
     expect(m.shell.radius).toBe('20px');
     expect(m.shell.bg).toContain('linear-gradient');
-    expect(SHELL_GRADIENT).toContain('#02102B');
-    expect(m.shell.bg).toContain('rgb(2, 16, 43)');
-    expect(m.shell.bg).toContain('rgb(0, 61, 143)');
+    // Task 6c (user 2026-12-18: "go with shell B"): one step lighter than the #0B2A63 canvas, so the shell reads on it
+    expect(SHELL_GRADIENT).toContain('#0E2D66');
+    expect(m.shell.bg).toContain('rgb(14, 45, 102)');
+    expect(m.shell.bg).toContain('rgb(10, 79, 175)');
     expect(m.rail.w).toBeCloseTo((69 / 563) * 1126, 0);
     expect(m.rail.bg).toBe(rgb(SHELL_RAIL));
     expect(m.logo.bg).toBe(rgb(SHELL_LOGO_TILE));
