@@ -121,10 +121,14 @@ export const LAYOUTS_INDEX = 'No layout named';
 export const LAYOUT_NAMES = ['Conversation', 'MasterDetail', 'Setup', 'Editor', 'Calendar', 'Console', 'Dashboard', 'DomainSearch', 'ShellPage'];
 export const HIGHLIGHT_NAMES = ['AiSuggestion', 'IncomingCall', 'StatusCard', 'ControlCard', 'DomainCard', 'MobileSite'];
 export const LAYOUTS_SECTIONS = [`### ${LAYOUTS_INDEX}`, ...LAYOUT_NAMES.map((n) => `### \`${n}\``), ...HIGHLIGHT_NAMES.map((n) => `### \`${n}\` (highlight)`)];
-/** Rule 9: the rule (8,982 characters at Task 6d) with headroom; a named layout's prompt carries its head and two sections. */
-export const LAYOUTS_MAX_CHARS = 9500;
+/** Rule 9: the rule (9,303 characters at Task 6d with R37's badge clauses) with headroom; a render carries its head and two sections. */
+export const LAYOUTS_MAX_CHARS = 10000;
 /** Rule 9: how a card states the height `CompactFrame` needs (`highlight.height`). */
 const CARD_HEIGHT = /Height ≈ \d+|round\(width × 844 \/ 390\)/;
+/** Rule 9, ruling R37 (Task 6d): the AI cards (their contract takes `badgeSrc`) each state how the KI badge the moderator
+ *  ships for them is placed, in their own section: a render inlines one card's section only. */
+export const AI_BADGE_CARDS = ['AiSuggestion', 'IncomingCall', 'StatusCard'];
+export const AI_BADGE_CLAUSE = "`badgeSrc={staticFile('ai-badge-m-aus.png')}` only when the Brand elements list `ai-badge-m-aus`";
 /**
  * Rule 6: the texts agent-svc cuts on an IONOS large render of the reset, each with its file (under skills/) and why.
  * The ONE list on this side; it mirrors `IONOS_LARGE_RESET_CUTS` in agent-svc `src/agents/prompt.ts` (same texts, same
@@ -301,7 +305,9 @@ export function checkLayouts(text, known) {
     const at = body.indexOf(`### \`${name}\` (highlight)`);
     if (at < 0) continue;
     const next = body.indexOf('\n### ', at + 1);
-    if (!CARD_HEIGHT.test(body.slice(at, next < 0 ? undefined : next))) problems.push(`the \`${name}\` card states no height ("Height ≈ <n>"): CompactFrame needs it`);
+    const section = body.slice(at, next < 0 ? undefined : next);
+    if (!CARD_HEIGHT.test(section)) problems.push(`the \`${name}\` card states no height ("Height ≈ <n>"): CompactFrame needs it`);
+    if (AI_BADGE_CARDS.includes(name) && !section.includes(AI_BADGE_CLAUSE)) problems.push(`the AI card \`${name}\` does not state its badge (R37: "${AI_BADGE_CLAUSE}")`);
   }
   return problems;
 }
@@ -381,7 +387,11 @@ const SELF_TEST = [
 
 // Rule 9: layouts.md.
 const LFM = (lines = LAYOUTS_FRONTMATTER) => `---\n${lines.join('\n')}\n---\n`;
-const LSECTION = (h) => (h.endsWith('(highlight)') ? `${h}\n\n\`<${/`(\w+)`/.exec(h)[1]} … />\`. Height ≈ 190.\n` : `${h}\n\ntext\n`);
+const LSECTION = (h) => {
+  if (!h.endsWith('(highlight)')) return `${h}\n\ntext\n`;
+  const name = /`(\w+)`/.exec(h)[1];
+  return `${h}\n\n\`<${name} … />\`. Height ≈ 190.${AI_BADGE_CARDS.includes(name) ? ` ${AI_BADGE_CLAUSE}.` : ''}\n`;
+};
 const LBODY = (sections = LAYOUTS_SECTIONS) => ['# IONOS app-frame layouts', '', 'The brief names one.', '', ...sections.map(LSECTION)].join('\n');
 const LGOOD = LFM() + LBODY();
 const lfm = (from, to) => LFM(LAYOUTS_FRONTMATTER.map((l) => (l === from ? to : l)).filter((l) => l !== null));
@@ -403,6 +413,8 @@ const LAYOUTS_SELF_TEST = [
   ['rule 9: a heading inside a code fence is no section', LGOOD.replace('### `Setup`\n\ntext\n', '### `Setup`\n\n```tsx\n### `Fake`\n```\n'), 0],
   ['rule 9: a card states no height', LGOOD.replace('`<StatusCard … />`. Height ≈ 190.', '`<StatusCard … />`.'), 1],
   ['rule 9: the mobile page\'s height by its formula', LGOOD.replace('`<MobileSite … />`. Height ≈ 190.', '`<MobileSite … />`: round(width × 844 / 390).'), 0],
+  ['rule 9: an AI card without its badge clause (R37)', LGOOD.replace(`\`<IncomingCall … />\`. Height ≈ 190. ${AI_BADGE_CLAUSE}.`, '`<IncomingCall … />`. Height ≈ 190.'), 1],
+  ['rule 9: a non-AI card needs no badge clause', LGOOD.replace(`\`<ControlCard … />\`. Height ≈ 190.`, '`<ControlCard … />`. Height ≈ 190.'), 0],
   ['rule 9: an unknown template in a section\'s prose', LGOOD.replace('### `Setup`\n\ntext', '### `Setup`\n\nFrom `SetupWizard`.'), 1],
   ['rule 9: MomentLayout named', LGOOD.replace('The brief names one.', 'Never `MomentLayout`.'), 1],
   ['rule 9: names a file frame-choice.md replaces', LGOOD.replace('The brief names one.', 'Bars: `placeholder-bars.md`.'), 1],

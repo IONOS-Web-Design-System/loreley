@@ -136,7 +136,7 @@ The customer's website: the page directly on the `ContainerShell` (`./uds/ionos/
 
 ### `AiSuggestion` (highlight)
 
-`./uds/ionos/highlightCards`. Height ≈ 190. `badgeSrc`: the listed `ai-badge-m-aus` only (`staticFile('ai-badge-m-aus.png')`).
+`./uds/ionos/highlightCards`. Height ≈ 190. `badgeSrc={staticFile('ai-badge-m-aus.png')}` only when the Brand elements list `ai-badge-m-aus` (the card places the KI badge on its corner).
 
 ```tsx
 <AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? />
@@ -144,7 +144,7 @@ The customer's website: the page directly on the `ContainerShell` (`./uds/ionos/
 
 ### `IncomingCall` (highlight)
 
-`./uds/ionos/highlightCards`. Height ≈ 196. `badgeSrc` as for `AiSuggestion`.
+`./uds/ionos/highlightCards`. Height ≈ 196. `badgeSrc={staticFile('ai-badge-m-aus.png')}` only when the Brand elements list `ai-badge-m-aus` (the card places the KI badge on its corner).
 
 ```tsx
 <IncomingCall who="Laura Fischer" number="Eingehender Anruf · 11:05" take="KI nimmt an" result="Terminanfrage Rezept" subtitle="Notiert für Dr. Weber" width?={330} badgeSrc? />
@@ -152,7 +152,7 @@ The customer's website: the page directly on the `ContainerShell` (`./uds/ionos/
 
 ### `StatusCard` (highlight)
 
-`./uds/ionos/highlightCards`; a result or status with its pill (`ai`: what the AI did, `badgeSrc` as for `AiSuggestion`). Height ≈ 140, plus 34 per row.
+`./uds/ionos/highlightCards`; a result or status with its pill (`ai`: what the AI did). Height ≈ 140, plus 34 per row. With `ai`, `badgeSrc={staticFile('ai-badge-m-aus.png')}` only when the Brand elements list `ai-badge-m-aus` (the card places the KI badge on its corner).
 
 ```tsx
 <StatusCard title="Tobias Richter" line?="Online gebucht" glyph?="calendar" ai? check?           // check: rows tick themselves
