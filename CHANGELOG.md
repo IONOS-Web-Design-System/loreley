@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.2](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.1.1...v4.1.2) (2026-12-18)
+
+
+### Documentation
+
+* **uds-components:** update the outdated guidelines ([747adc9](https://github.com/IONOS-Web-Design-System/loreley/commit/747adc988b8c37015a9d88e3856255c2d5e0b784))
+
 ## [4.1.1](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.1.0...v4.1.1) (2026-12-15)
 
 
