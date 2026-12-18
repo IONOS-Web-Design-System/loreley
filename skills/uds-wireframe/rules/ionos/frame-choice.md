@@ -3,42 +3,48 @@ small: false
 styles: [plain]
 stage: false
 requires: [templates]
-replaces: [uds-ui-core/rules/ionos/product-frame-color.md, uds-ui-core/rules/shared/frame-anatomy.md, uds-ui-core/rules/shared/wide-format.md, uds-wireframe/rules/shared/constrained-viewport.md, uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rules/shared/connector-line.md, uds-wireframe/rules/ionos/feature-pop-out.md, uds-wireframe/rules/ionos/ai-animations.md]
+replaces: [uds-ui-core/rules/ionos/product-frame-color.md, uds-ui-core/rules/shared/frame-anatomy.md, uds-ui-core/rules/shared/wide-format.md, uds-wireframe/rules/shared/constrained-viewport.md, uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rules/shared/connector-line.md, uds-wireframe/rules/ionos/feature-pop-out.md, uds-wireframe/rules/ionos/ai-animations.md, uds-wireframe/rules/shared/floating-card.md, uds-wireframe/rules/shared/placeholder-bars.md]
 ---
 
 # IONOS frame choice (large canvas)
 
-The product frame is one of two IONOS templates. Choose it in this order; the first match wins:
+The product frame is one of two IONOS templates. A layout the brief names (`layout:`, ionos/layouts.md) draws its own frame; the order below picks a layout's variant and the frame of a free composition. The first match wins:
 
 1. Small canvas (both sides ≤ 512 px): the small-format rules, not this one.
-2. The frame shows a customer's website (a builder or editor brief, a site or shop the customer runs) → `ContainerShell`, with the site in its content container. It wins over 3: an AI website builder gets the shell.
+2. The frame shows a customer's website (a builder or editor brief, a site or shop the customer runs) → `ContainerShell`, with the site page on it. It wins over 3: an AI website builder gets the shell.
 3. An AI-related product, or a dashboard view (data overview, analytics, CRM or mail dashboard) → `AppWindow`.
 4. Hosting or any other non-AI product → `ContainerShell`.
 
-A mobile scenario stays a phone frame: `DeviceApp` with a listed phone `[mockup]` (its row's `file`, `size`, `screen`), else `AppWindow` with `device="phone"` at a phone's shape (about 9:19.5).
+A mobile app scenario stays a phone frame: `DeviceApp` with a listed phone `[mockup]` (its row's `file`, `size`, `screen`), else `AppWindow` with `device="phone"` at a phone's shape (about 9:19.5). A customer's website never: its mobile view is a highlight (below).
 
-Import each template from `./uds/ionos/<Name>` (`ShellSite` from `./uds/ionos/ContainerShell`), the site layouts from `./uds/ionos/siteLayouts`. Pass only their props; never restyle them or draw a shell, header or rail of your own.
+Import each template from `./uds/ionos/<Name>` (`CompactFrame` from `./uds/ionos/compactFrame`, `ShellPage` from `./uds/ionos/ContainerShell`, the cards from `./uds/ionos/highlightCards`). Pass only their props; never restyle them or draw a shell, header or rail of your own.
 
 ## The composition
 
-ONE product frame (the chosen template) and ONE highlight frame, its sibling at the root, never inside it. Size and crop the frame by the canvas's shape as the examples do: a real window's shape (about 16:10, a phone about 9:19.5), never derived from the canvas; where it does not fit, it runs off the bottom (and, on square or tall canvases, the right) edge. On a wide canvas the frame sits in a centred band and the side margins stay empty: no filler, no stretched panel, no second cluster. Keep the pivot inside the canvas, at least ~6 % from every edge: the control acted on, everything that changes state, and the highlight; only static chrome and placeholder content may be cut.
+ONE product frame (the layout, or the chosen template) and ONE highlight frame, placed by `CompactFrame` (size M; S when the layout's section says so): it sizes the window from the canvas, puts the highlight on the corner, keeps both on the canvas and enters them. Never size, crop or move them yourself; add no filler and no second cluster.
 
-Inside the frame: ONE real feature with the brief's `words:`; everything else is the template's skeleton or placeholder bars (`placeholder-bars.md`); at most ~8 real elements. A status chip is `KitPill`; a shape you draw for a status takes `--surface-semantic-*` / `--text-semantic-*`. AI icons: `filled-sparkles` (general), `filled-generative-write` (text), `filled-generative-wand` (images), `filled-chat-ai` (chat), `filled-envelope-ai` (mail), `filled-ai-phone` (calls); never `star`.
+```tsx
+<CompactFrame size?="M" corner?="bottom-left" highlight?={{ node: card, width: 340, height: 190, inside? }}>
+  {(w, h) => /* the layout, or the chosen template, at width={w} height={h} */}
+</CompactFrame>
+```
+
+`highlight.height` is the card's height (its section in layouts.md), `inside` its share inside the window. A layout draws its frame and its motion and takes only the brief's words: add nothing inside it. Without a layout the window is the chosen template at `w` × `h`: ONE real feature with the brief's `words:`, the template's own skeleton around it, at most ~8 real elements and at most one "more rows" hint (`KitSkeleton shape="text"`), never skeleton bars. A status chip is `KitPill`; a shape you draw for a status takes `--surface-semantic-*` / `--text-semantic-*`. AI icons: `filled-sparkles` (general), `filled-generative-write` (text), `filled-generative-wand` (images), `filled-chat-ai` (chat), `filled-envelope-ai` (mail), `filled-ai-phone` (calls); never `star`.
 
 ## The highlight frame
 
-The user's input (the prompt, the control mid-click) or the one result the frame does not show, never a thumbnail of the frame; with a `movement:` it is the movement's moving part. It straddles the frame's bottom-left corner unless the layout or the movement names another corner: part over the frame, part outside it, placed from the frame, never from the canvas, never over the frame's centre, and fully inside the canvas. The frame is never smaller than the highlight. Its chrome follows `floating-card.md`; a floating AI prompt is the shipped `PromptWindow`. At most two secondary accents (a `KitPill`, a stat), smaller and also outside the frame. Motion: the frame settles first; the highlight then enters on the entrance curve and ends at exactly scale 1 before any typing. An AI generating moment: `KitSkeleton shape="text"` lines crossfade into the generated `KitText` by opacity on parent divs, a hidden ghost copy reserving the height.
+The user's input (the prompt, the control mid-click) or the one result the frame does not show, never a thumbnail of the frame; with a `movement:` it is the movement's moving part. It straddles the frame's bottom-left corner unless the layout or the movement names another corner: part over the frame, part outside it, never over the frame's centre, fully inside the canvas. It is the card the brief's `highlight:` names; a floating AI prompt is the shipped `PromptWindow`. A card you build (no card named): an opaque white panel (`var(--surface-base, #FFFFFF)`), radius 16, no border, the neutral shadow `0 16px 48px rgba(0,0,0,0.35)`, its content directly in it, the AI glow only on its AI button. At most two secondary accents (a `KitPill`, a stat), smaller and also outside the frame. An AI generating moment: `KitSkeleton shape="text"` lines crossfade into the generated `KitText` by opacity on parent divs, a hidden ghost copy reserving the height.
 
 ## ContainerShell
 
-- `areas`: one to three containers, the work surface first: the customer's site, the hosting panel or the editor. Add one or two panels beside it only when the moment needs them. `areaDirection="column"` stacks them.
-- A customer's site goes in `<ShellSite>`: ONE layout from `siteLayouts` (`SiteHero`, `ShopGrid`, `BookingSplit` or `PortfolioGallery`) with the customer's name and words. It is the site's own design: add none of yours, and never scale or wrap it yourself. A catalog site the CLIENT SITE line names fills the work surface instead.
+- `areas`: one to three containers, the work surface first: the hosting panel or the editor. Add one or two panels beside it only when the moment needs them. `areaDirection="column"` stacks them.
+- A customer's website is its page directly on the shell, no light area: `areas={[<ShellPage … />]}`, `<ShellPage name headline links services cta? photo? text? />` with the customer's name and words (`links`, `services`: the brief's). It is the site's own design: add none of yours. Its mobile view is the `MobileSite` highlight at the frame's bottom-right corner, never a phone frame or a second page in the frame. A catalog site the CLIENT SITE line names fills the work surface instead.
 - `railIcons`, up to 6 of: `performance`, `layout`, `pen`, `image`, `color-palette`, `chat`, `server`, `database`, `cloud`, `globe`, `shield`, `lock`, `envelope`, `cart`, `contacts`, `user-group`, `gear`, `home`, `document`, `folder`, `calendar`. Choose and order them to match the product's navigation (hosting: `server`, `database`, `globe`, `shield`); else leave the default.
 - The work surface runs past the shell's bottom edge (`cutBottom`, the default): keep the feature in its upper part.
 
 ## AppWindow
 
-For an AI product or a dashboard view. `productName`: the product's name without "IONOS" (the bar shows the logo); the blue bar is the frame's header. `layout`:
+For an AI product or a dashboard view without a layout. `productName`: the product's name without "IONOS" (the bar shows the logo); the blue bar is the frame's header. `layout`:
 - `dashboard`: the figures the copy names first, the feature's card last; the template fills the other cells with skeleton.
 - `chat`: an assistant's messages as children, `input` the field's placeholder.
 - `list`: an inbox or any list, its rows first; skeleton rows follow.
@@ -46,56 +52,22 @@ For an AI product or a dashboard view. `productName`: the product's name without
 
 ## Precedence
 
-The templates' own chrome and layouts (the shell's dark gradient, rail and containers; the rail's glyphs; AppWindow's blue header and its dashboard and list layouts) override `visual-language.md` and the light default of `surface-theme.md` for those parts only. Everything you draw yourself follows them; a customer's site keeps its own design.
+The templates' own chrome and layouts (the shell's gradient, rail and containers; the rail's glyphs; AppWindow's blue header and its dashboard and list layouts; the app-frame layouts and cards) override `visual-language.md` and the light default of `surface-theme.md` for those parts only. Everything you draw yourself follows them; a customer's site keeps its own design.
 
-## Examples
+## Example
 
-A builder: the customer's site in the shell, the feature in the highlight frame.
-
-```tsx
-// ContainerShell, ShellSite: './uds/ionos/ContainerShell'; SiteHero: './uds/ionos/siteLayouts'
-const frame = useCurrentFrame();
-const { width, height, durationInFrames: d } = useVideoConfig();
-const still = false; // true on a still: every progress is then 1
-const enter = still ? 1 : interpolate(frame, [0.25 * d, 0.45 * d], [0, 1],
-  { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-// width, left share: wide (a centred band), landscape, square, tall (bleed right); 16:10
-const r = width / height;
-const [ws, xs] = r >= 2.2 ? [0.5, 0.25] : r >= 1.25 ? [0.72, 0.14] : r > 0.8 ? [1.16, 0.39] : [1.3, 0.08];
-const w = Math.round(width * ws), h = Math.round(w / 1.6), x = width * xs, y = Math.max(32, (height - h) / 2);
-<AbsoluteFill>
-  <div style={{ position: 'absolute', left: x, top: y }}>
-    <ContainerShell width={w} height={h} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[
-      <ShellSite>
-        <SiteHero name={texts.site} headline={texts.headline} cta={texts.cta} />
-      </ShellSite>,
-    ]} />
-  </div>
-  <div style={{ position: 'absolute', left: Math.max(0.06 * width, x - 72), bottom: Math.max(0.06 * height, height - y - h - 24),
-    width: Math.round(Math.min(w, width) * 0.45), opacity: enter, transform: `translateX(${(enter - 1) * 80}px)` }}>
-    {/* the highlight frame (floating-card.md): the feature's prompt or control */}
-  </div>
-</AbsoluteFill>
-```
-
-An AI CRM dashboard.
+No layout named: an AI CRM dashboard and a built card.
 
 ```tsx
-// AppWindow: './uds/ionos/AppWindow'
-const frame = useCurrentFrame();
-const { width, height, durationInFrames: d } = useVideoConfig();
-const still = false; // true on a still: every progress is then 1
-const ready = still ? 1 : interpolate(frame, [0.3 * d, 0.5 * d], [0, 1],
-  { easing: Easing.bezier(0.16, 1, 0.3, 1), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-const r = width / height; // as above
-const [ws, xs] = r >= 2.2 ? [0.5, 0.25] : r >= 1.25 ? [0.72, 0.14] : r > 0.8 ? [1.16, 0.39] : [1.3, 0.08];
-const w = Math.round(width * ws), h = Math.round(w / 1.6), x = width * xs, y = Math.max(32, (height - h) / 2);
-<AbsoluteFill>
-  <div style={{ position: 'absolute', left: x, top: y }}>
-    <AppWindow productName={texts.product} width={w} height={h} layout="dashboard">
-      <div style={{ padding: 16 }}>{/* a figure the copy names */}</div>
-      <div style={{ padding: 16, opacity: ready }}>{/* the AI feature: a lead summary, its words */}</div>
-    </AppWindow>
-  </div>
+// CompactFrame: './uds/ionos/compactFrame'; AppWindow: './uds/ionos/AppWindow'
+<AbsoluteFill style={{ background: transparent ? 'transparent' : '#0B2A63' }}>
+  <CompactFrame highlight={{ node: <div style={{ background: 'var(--surface-base, #FFFFFF)', borderRadius: 16, padding: 20,
+      boxShadow: '0 16px 48px rgba(0,0,0,0.35)' }}>{/* the feature: a lead summary, its words */}</div>, width: 320, height: 160 }}>
+    {(w, h) => (
+      <AppWindow productName={texts.product} width={w} height={h} layout="dashboard">
+        <div style={{ padding: 16 }}>{/* a figure the copy names */}</div>
+      </AppWindow>
+    )}
+  </CompactFrame>
 </AbsoluteFill>
 ```

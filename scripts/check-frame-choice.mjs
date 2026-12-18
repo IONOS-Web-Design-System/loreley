@@ -44,6 +44,13 @@
  *      names `MomentLayout`; and, because it replaces `image-backdrop.md`, it states the backdrop contract the
  *      generated-asset gate checks: the photo by its literal file name, `staticFile('<…>.png')`, cover-fit
  *      (`objectFit: 'cover'`), the whole canvas on a full-bleed hybrid, and never a name built from `imageSlug`.
+ *   9. `layouts.md` (Task 6d, 2026-12-18: the app-frame layouts' contracts): its frontmatter is exactly
+ *      `LAYOUTS_FRONTMATTER` (frame-choice.md's scope, no `replaces`: it rides on frame-choice.md's renders and agent-svc
+ *      leaves it out with frame-choice.md); at most `LAYOUTS_MAX_CHARS`; its `### ` sections are exactly `LAYOUTS_SECTIONS`
+ *      in that order, each heading as agent-svc's slicer reads it (`### No layout named`, the index a render without a
+ *      layout keeps; `### \`<Layout>\``; `### \`<Card>\` (highlight)`), no `#`/`##` heading after the first section (a
+ *      slice keeps the text before the first section only); each card states its height (`CompactFrame` needs it); every
+ *      template it names exists (rule 3); never `MomentLayout`; never a file frame-choice.md replaces (rule 7).
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine (no rule or no template folder: "read nothing" is never "clean").
  *
@@ -59,6 +66,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SKILLS = process.env.SKILLS_DIR ?? join(ROOT, 'skills');
 const RULE = join(SKILLS, 'uds-wireframe', 'rules', 'ionos', 'frame-choice.md');
+const LAYOUTS_RULE = join(SKILLS, 'uds-wireframe', 'rules', 'ionos', 'layouts.md');
 const HYBRID_RULE = join(SKILLS, 'uds-wireframe', 'rules', 'ionos', 'large-hybrid.md');
 const TEMPLATES = join(SKILLS, 'uds-ui-core', 'templates', 'product-pop-out', 'ionos');
 const SHARED_TEMPLATES = dirname(TEMPLATES);
@@ -67,9 +75,11 @@ const VERBOSE = process.argv.includes('--verbose');
 
 /**
  * Rule 1: the pre-12-07 rules frame-choice.md replaces on its renders (prompt diet set A, Task 6b, cuts A1a-A1g and A3),
- * as agent-svc's inlined-rule header prints them (`<slug>/rules/<label>`). Not floating-card.md or placeholder-bars.md:
- * the rule's highlight frame and skeleton still follow them. agent-svc drops this list (and the rule) when the skills
- * lack ContainerShell (ledger R16), so a partial sync keeps today's prompt.
+ * as agent-svc's inlined-rule header prints them (`<slug>/rules/<label>`). Ruling R29 (Task 6d): floating-card.md and
+ * placeholder-bars.md too: the app-frame layouts and their fixed highlight cards supersede them (the user wants no skeleton
+ * bars), and frame-choice.md states the one chrome sentence a free composition still needs. agent-svc drops this list (and
+ * the rule) when the skills lack ContainerShell or the layouts' templates (ledger R16), so a partial sync keeps today's
+ * prompt.
  */
 export const REPLACES = [
   'uds-ui-core/rules/ionos/product-frame-color.md',
@@ -80,6 +90,8 @@ export const REPLACES = [
   'uds-wireframe/rules/shared/connector-line.md',
   'uds-wireframe/rules/ionos/feature-pop-out.md',
   'uds-wireframe/rules/ionos/ai-animations.md',
+  'uds-wireframe/rules/shared/floating-card.md',
+  'uds-wireframe/rules/shared/placeholder-bars.md',
 ];
 export const FRONTMATTER = ['small: false', 'styles: [plain]', 'stage: false', 'requires: [templates]', `replaces: [${REPLACES.join(', ')}]`];
 /** The plan's 6,000 budget, raised to 6,500 by ruling R12 (fix round 1: per-shape geometry, template precedence), then to
@@ -100,6 +112,19 @@ export const LARGE_HYBRID_FRONTMATTER = ['small: false', 'styles: [opaque-embed]
 /** Rule 8: the draft's 1,229 characters plus the generated-asset backdrop contract, with headroom. */
 export const LARGE_HYBRID_MAX_CHARS = 2000;
 export const PHRASES = ["customer's website", 'AI-related', 'dashboard', 'Hosting'];
+/** Rule 9: the app-frame layouts rule's scope, frame-choice.md's without `replaces` (Task 6d). */
+export const LAYOUTS_FRONTMATTER = ['small: false', 'styles: [plain]', 'stage: false', 'requires: [templates]'];
+/** Rule 9: the index section a render that names no layout keeps (agent-svc's fallback), the layouts (the moderator's
+ *  planner names one of them as `layout:`) and the highlight cards (`highlight:`), in this order; agent-svc keeps the
+ *  index, or the named layout's section and the named card's. */
+export const LAYOUTS_INDEX = 'No layout named';
+export const LAYOUT_NAMES = ['Conversation', 'MasterDetail', 'Setup', 'Editor', 'Calendar', 'Console', 'Dashboard', 'DomainSearch', 'ShellPage'];
+export const HIGHLIGHT_NAMES = ['AiSuggestion', 'IncomingCall', 'StatusCard', 'ControlCard', 'DomainCard', 'MobileSite'];
+export const LAYOUTS_SECTIONS = [`### ${LAYOUTS_INDEX}`, ...LAYOUT_NAMES.map((n) => `### \`${n}\``), ...HIGHLIGHT_NAMES.map((n) => `### \`${n}\` (highlight)`)];
+/** Rule 9: the rule (8,982 characters at Task 6d) with headroom; a named layout's prompt carries its head and two sections. */
+export const LAYOUTS_MAX_CHARS = 9500;
+/** Rule 9: how a card states the height `CompactFrame` needs (`highlight.height`). */
+const CARD_HEIGHT = /Height ≈ \d+|round\(width × 844 \/ 390\)/;
 /**
  * Rule 6: the texts agent-svc cuts on an IONOS large render of the reset, each with its file (under skills/) and why.
  * The ONE list on this side; it mirrors `IONOS_LARGE_RESET_CUTS` in agent-svc `src/agents/prompt.ts` (same texts, same
@@ -248,6 +273,39 @@ export function checkLargeHybrid(text, known) {
   return problems;
 }
 
+/** Rule 9: every violation in layouts.md's `text`; `known` as for checkRule. */
+export function checkLayouts(text, known) {
+  const problems = checkFrontmatter(text, LAYOUTS_FRONTMATTER);
+  const size = [...text].length;
+  if (size > LAYOUTS_MAX_CHARS) problems.push(`${size} characters, over the ${LAYOUTS_MAX_CHARS} cap`);
+  const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
+  problems.push(...checkTemplates(body, known));
+  if (body.includes('MomentLayout')) problems.push('names `MomentLayout` (kept for stored runs only, never a rule\'s)');
+  problems.push(...checkReplacedNamed(body, REPLACES));
+  // the sections, outside code fences: exactly LAYOUTS_SECTIONS in order, and no #/## heading after the first
+  const lines = body.split('\n');
+  const outside = [];
+  let fence = false;
+  lines.forEach((l, i) => { if (/^```/.test(l)) fence = !fence; else if (!fence) outside.push([l, i]); });
+  const headings = outside.filter(([l]) => /^### /.test(l)).map(([l]) => l.trimEnd());
+  if (headings.join('\n') !== LAYOUTS_SECTIONS.join('\n')) {
+    const missing = LAYOUTS_SECTIONS.filter((h) => !headings.includes(h));
+    const extra = headings.filter((h) => !LAYOUTS_SECTIONS.includes(h));
+    problems.push(`the sections are not exactly LAYOUTS_SECTIONS in order (missing: ${missing.join(', ') || 'none'}; ` +
+      `unknown: ${extra.join(', ') || 'none'}): agent-svc slices by these headings`);
+  }
+  const firstAt = outside.find(([l]) => /^### /.test(l))?.[1] ?? lines.length;
+  for (const [l, i] of outside) if (i > firstAt && /^#{1,2} /.test(l)) problems.push(`line ${i + 1}: a \`${l.split(' ')[0]}\` heading after the first section (a slice keeps only the text before it)`);
+  // each card's section states the height CompactFrame needs
+  for (const name of HIGHLIGHT_NAMES) {
+    const at = body.indexOf(`### \`${name}\` (highlight)`);
+    if (at < 0) continue;
+    const next = body.indexOf('\n### ', at + 1);
+    if (!CARD_HEIGHT.test(body.slice(at, next < 0 ? undefined : next))) problems.push(`the \`${name}\` card states no height ("Height ≈ <n>"): CompactFrame needs it`);
+  }
+  return problems;
+}
+
 /** The template folder's names: each module's file name and every name it exports. */
 export function templateNames(dir) {
   const known = new Set();
@@ -260,7 +318,7 @@ export function templateNames(dir) {
   return known;
 }
 
-const KNOWN = new Set(['ContainerShell', 'AppWindow', 'DeviceApp', 'SiteHero', 'MomentLayout', 'siteLayouts', 'PromptWindow']);
+const KNOWN = new Set(['ContainerShell', 'AppWindow', 'DeviceApp', 'SiteHero', 'MomentLayout', 'siteLayouts', 'PromptWindow', ...LAYOUT_NAMES, ...HIGHLIGHT_NAMES, 'CompactFrame']);
 const FM = (lines = FRONTMATTER) => `---\n${lines.join('\n')}\n---\n`;
 const BODY = [
   '# Frame choice',
@@ -297,7 +355,8 @@ const SELF_TEST = [
   ['rule 1: an extra key', FM([...FRONTMATTER, 'motion: [animation]']) + BODY, 1],
   ['rule 1: `replaces` missing (the eight pre-12-07 rules back on its renders)', fm(FRONTMATTER[4], null) + BODY, 1],
   ['rule 1: `replaces` without connector-line.md', fm(FRONTMATTER[4], FRONTMATTER[4].replace(', uds-wireframe/rules/shared/connector-line.md', '')) + BODY, 1],
-  ['rule 1: `replaces` plus floating-card.md (the highlight frame still follows it)', fm(FRONTMATTER[4], FRONTMATTER[4].replace(']', ', uds-wireframe/rules/shared/floating-card.md]')) + BODY, 1],
+  ['rule 1: `replaces` without floating-card.md (R29: the fixed cards supersede it)', fm(FRONTMATTER[4], FRONTMATTER[4].replace(', uds-wireframe/rules/shared/floating-card.md', '')) + BODY, 1],
+  ['rule 1: `replaces` without placeholder-bars.md (R29: no skeleton bars)', fm(FRONTMATTER[4], FRONTMATTER[4].replace(', uds-wireframe/rules/shared/placeholder-bars.md', '')) + BODY, 1],
   ['rule 1: no frontmatter at all', BODY, 5],
   ['rule 2: one character over the cap', pad(8501), 1],
   ['rule 3: an unknown template in the prose', GOOD.replace('→ `AppWindow`.', '→ `AppFrame`.'), 1],
@@ -316,7 +375,37 @@ const SELF_TEST = [
     .replace('3. An AI-related product, or a dashboard view', "3. The frame shows a customer's website, or a dashboard view"), 1],
   ['rule 7: names a rule it replaces', GOOD.replace('Content: `KitText`.', 'Crop as `frame-anatomy.md` says.'), 1],
   ['rule 7: names a replaced rule by its folder', GOOD.replace('Content: `KitText`.', 'See `shared/constrained-viewport.md`.'), 1],
-  ['rule 7: a rule it keeps is fine', GOOD.replace('Content: `KitText`.', 'Chrome: `floating-card.md`; bars: `placeholder-bars.md`.'), 0],
+  ['rule 7: names floating-card.md (R29: replaced now)', GOOD.replace('Content: `KitText`.', 'Chrome: `floating-card.md`.'), 1],
+  ['rule 7: a rule it keeps is fine', GOOD.replace('Content: `KitText`.', 'Motion: `movements.md`; layouts: `ionos/layouts.md`.'), 0],
+];
+
+// Rule 9: layouts.md.
+const LFM = (lines = LAYOUTS_FRONTMATTER) => `---\n${lines.join('\n')}\n---\n`;
+const LSECTION = (h) => (h.endsWith('(highlight)') ? `${h}\n\n\`<${/`(\w+)`/.exec(h)[1]} … />\`. Height ≈ 190.\n` : `${h}\n\ntext\n`);
+const LBODY = (sections = LAYOUTS_SECTIONS) => ['# IONOS app-frame layouts', '', 'The brief names one.', '', ...sections.map(LSECTION)].join('\n');
+const LGOOD = LFM() + LBODY();
+const lfm = (from, to) => LFM(LAYOUTS_FRONTMATTER.map((l) => (l === from ? to : l)).filter((l) => l !== null));
+const LAYOUTS_SELF_TEST = [
+  // [name, text, problems]
+  ['rule 9: a well-formed layouts rule', LGOOD, 0],
+  ['rule 9: exactly at its size cap', `${LGOOD}${'x'.repeat(LAYOUTS_MAX_CHARS - [...LGOOD].length)}`, 0],
+  ['rule 9: one character over its size cap', `${LGOOD}${'x'.repeat(LAYOUTS_MAX_CHARS + 1 - [...LGOOD].length)}`, 1],
+  ['rule 9: `styles: [plain, opaque-embed]` (a photo hybrid)', lfm('styles: [plain]', 'styles: [plain, opaque-embed]') + LBODY(), 1],
+  ['rule 9: `requires` missing (a render without the templates)', lfm('requires: [templates]', null) + LBODY(), 1],
+  ['rule 9: a `replaces` key (it rides on frame-choice.md)', LFM([...LAYOUTS_FRONTMATTER, 'replaces: [uds-wireframe/rules/shared/movements.md]']) + LBODY(), 1],
+  ['rule 9: a layout section missing', LFM() + LBODY(LAYOUTS_SECTIONS.filter((h) => h !== '### `Calendar`')), 1],
+  ['rule 9: the index section missing (no fallback)', LFM() + LBODY(LAYOUTS_SECTIONS.slice(1)), 1],
+  ['rule 9: an unknown section', LFM() + LBODY([...LAYOUTS_SECTIONS, '### `Kanban`']), 2],
+  ['rule 9: a card without its (highlight) marker', LGOOD.replace('### `DomainCard` (highlight)', '### `DomainCard`'), 1],
+  ['rule 9: sections out of order', LFM() + LBODY([LAYOUTS_SECTIONS[0], LAYOUTS_SECTIONS[2], LAYOUTS_SECTIONS[1], ...LAYOUTS_SECTIONS.slice(3)]), 1],
+  ['rule 9: an index heading spelled as a movement id (`none`)', LGOOD.replace(`### ${LAYOUTS_INDEX}`, '### `none`'), 1],
+  ['rule 9: a ## heading after the first section', LGOOD.replace('### `Setup`\n\ntext\n', '### `Setup`\n\ntext\n\n## More\n\nx\n'), 1],
+  ['rule 9: a heading inside a code fence is no section', LGOOD.replace('### `Setup`\n\ntext\n', '### `Setup`\n\n```tsx\n### `Fake`\n```\n'), 0],
+  ['rule 9: a card states no height', LGOOD.replace('`<StatusCard … />`. Height ≈ 190.', '`<StatusCard … />`.'), 1],
+  ['rule 9: the mobile page\'s height by its formula', LGOOD.replace('`<MobileSite … />`. Height ≈ 190.', '`<MobileSite … />`: round(width × 844 / 390).'), 0],
+  ['rule 9: an unknown template in a section\'s prose', LGOOD.replace('### `Setup`\n\ntext', '### `Setup`\n\nFrom `SetupWizard`.'), 1],
+  ['rule 9: MomentLayout named', LGOOD.replace('The brief names one.', 'Never `MomentLayout`.'), 1],
+  ['rule 9: names a file frame-choice.md replaces', LGOOD.replace('The brief names one.', 'Bars: `placeholder-bars.md`.'), 1],
 ];
 
 // Rule 8: large-hybrid.md.
@@ -376,7 +465,7 @@ function selfTest() {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${problems.length} problem(s)${ok ? '' : ` — want ${want}, each naming the agent-svc cut`}` +
       `${problems.length ? `\n       ${problems.join('\n       ')}` : ''}`);
   }
-  for (const [check, fixtures] of [[checkRule, SELF_TEST], [checkLargeHybrid, HYBRID_SELF_TEST]]) {
+  for (const [check, fixtures] of [[checkRule, SELF_TEST], [checkLargeHybrid, HYBRID_SELF_TEST], [checkLayouts, LAYOUTS_SELF_TEST]]) {
     for (const [name, text, want] of fixtures) {
       const problems = check(text, KNOWN);
       const ok = problems.length === want;
@@ -385,7 +474,7 @@ function selfTest() {
         `${problems.length ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
   }
-  const total = SELF_TEST.length + CUT_SELF_TEST.length + HYBRID_SELF_TEST.length;
+  const total = SELF_TEST.length + CUT_SELF_TEST.length + HYBRID_SELF_TEST.length + LAYOUTS_SELF_TEST.length;
   if (failed) { console.error(`SELF-TEST FAILED: ${failed} of ${total} fixtures`); process.exit(1); }
   console.log(`self-test OK — ${total} fixtures`);
   process.exit(0);
@@ -405,17 +494,24 @@ const cutProblems = checkCuts((f) => (existsSync(join(SKILLS, f)) ? readFileSync
 // Rule 8: large-hybrid.md ships with frame-choice.md (agent-svc inlines both on the same release); missing is a violation.
 const hybridText = existsSync(HYBRID_RULE) ? readFileSync(HYBRID_RULE, 'utf8') : undefined;
 const hybridProblems = hybridText === undefined ? ['is missing (it ships with frame-choice.md: the IONOS large photo hybrids)'] : checkLargeHybrid(hybridText, known);
+// Rule 9: layouts.md ships with frame-choice.md (agent-svc and the moderator need both, and the layouts' templates).
+const layoutsText = existsSync(LAYOUTS_RULE) ? readFileSync(LAYOUTS_RULE, 'utf8') : undefined;
+const layoutsProblems = layoutsText === undefined ? ['is missing (it ships with frame-choice.md: the app-frame layouts\' contracts)'] : checkLayouts(layoutsText, known);
 if (VERBOSE) {
   console.log(`${SHOWN(RULE)}: ${[...text].length} characters (cap ${MAX_CHARS})`);
   if (hybridText !== undefined) console.log(`${SHOWN(HYBRID_RULE)}: ${[...hybridText].length} characters (cap ${LARGE_HYBRID_MAX_CHARS})`);
+  if (layoutsText !== undefined) console.log(`${SHOWN(LAYOUTS_RULE)}: ${[...layoutsText].length} characters (cap ${LAYOUTS_MAX_CHARS})`);
 }
-if (problems.length || cutProblems.length || hybridProblems.length) {
+if (problems.length || cutProblems.length || hybridProblems.length || layoutsProblems.length) {
   for (const p of problems) console.error(`VIOLATION: ${SHOWN(RULE)}: ${p}`);
   for (const p of cutProblems) console.error(`VIOLATION: skills/${p}`);
   for (const p of hybridProblems) console.error(`VIOLATION: ${SHOWN(HYBRID_RULE)}: ${p}`);
+  for (const p of layoutsProblems) console.error(`VIOLATION: ${SHOWN(LAYOUTS_RULE)}: ${p}`);
   process.exit(1);
 }
 console.log(`OK — ${SHOWN(RULE)}: scope and replaces, size (${[...text].length} ≤ ${MAX_CHARS}), templates and frame-choice ` +
   `order; the ${RESET_CUTS.length} texts agent-svc cuts each occur once; ${SHOWN(HYBRID_RULE)}: scope and replaces, size ` +
-  `(${[...hybridText].length} ≤ ${LARGE_HYBRID_MAX_CHARS}), templates and the generated-asset backdrop contract`);
+  `(${[...hybridText].length} ≤ ${LARGE_HYBRID_MAX_CHARS}), templates and the generated-asset backdrop contract; ` +
+  `${SHOWN(LAYOUTS_RULE)}: scope, size (${[...layoutsText].length} ≤ ${LAYOUTS_MAX_CHARS}), the ${LAYOUTS_SECTIONS.length} sections ` +
+  `agent-svc slices by, the cards' heights and templates`);
 process.exit(0);

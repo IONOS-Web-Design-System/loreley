@@ -339,6 +339,12 @@ A mobile view of a customer's site is never a swap in the frame: the frame keeps
 floats at its bottom-right corner. The AI cards carry the KI badge when `badgeSrc` is given (the catalog's
 `ai-badge-m-aus`). The code variant sets its code in Overpass Mono (agent-svc embeds it for IONOS).
 
+Codegen reads these contracts from the rules, never from this file (Task 6d): `uds-wireframe/rules/ionos/layouts.md`
+quotes each layout's and card's contract in its own section (agent-svc inlines only the section of the layout the brief
+names and of its card) and `ionos/frame-choice.md` quotes `CompactFrame` and `ShellPage`; `layoutsRuleContracts.test.ts`
+holds both rules to the props types, as `appFrameContracts.test.ts` holds this block. Change a contract here and there
+together.
+
 <!-- app-frame contracts -->
 ```tsx
 <CompactFrame size?="M" corner?="bottom-left" highlight?={{ node: card, width: 340, height: 190, inside? }}>

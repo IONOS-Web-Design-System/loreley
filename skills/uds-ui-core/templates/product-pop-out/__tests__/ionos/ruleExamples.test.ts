@@ -25,6 +25,7 @@ import { FocusCard, FOCUS_PADDING } from '../../ionos/FocusCard';
 import { HEAD_PILL_LINE, HEAD_ROW_HEIGHT, HeadRow } from '../../ionos/HeadRow';
 import { CheckRows, INTERACTION_CONTENT_W, INTERACTION_METRICS, TextField } from '../../ionos/interactions';
 import { momentFocusBand } from '../../ionos/MomentLayout';
+import { compactFrame } from '../../ionos/compactFrame';
 import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES, momentPlacement } from '../../ionos/momentGeometry';
 import { fits, textWidth } from '../../ionos/textFit';
 import { walk, type StyledEl } from './helpers';
@@ -74,6 +75,9 @@ export function wrapExample(block: string, i: number): string {
   for (const group of ['siteLayouts', 'interactions', 'parts']) for (const n of exportsOf(group)) named[n] = group;
   named.useMomentCursor = 'MomentCursor';
   named.ShellSite = 'ContainerShell'; // Task 3 / R8: a customer's site in a shell area (frame-choice.md)
+  // Task 6d: the app-frame pieces frame-choice.md names (CompactFrame's module is lower-case; ShellPage lives in the shell's)
+  named.CompactFrame = 'compactFrame';
+  named.ShellPage = 'ContainerShell';
   const pieces = [...new Set([...block.matchAll(/\b[A-Z]\w+\b/g)].map((m) => m[0]))].filter((n) => !named[n] && own(n));
   const imports = [
     `import { ${REMOTION.filter(used).join(', ')} } from 'remotion';`,
@@ -132,128 +136,81 @@ export async function runExample(src: string): Promise<ExampleComponent> {
 // TSX examples, rulings and Chromium checks that lived here have no source. The helpers above stay and type
 // `frame-choice.md`'s examples (Task 3, below). What remains reads the rules that still exist.
 
-describe('Task 3 (2026-12-17): frame-choice.md, the IONOS large frame examples', () => {
+describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame example', () => {
   const RULE = resolve(TEMPLATES, '../../../uds-wireframe/rules/ionos/frame-choice.md');
-  const examples = () => ruleExamples(readFileSync(RULE, 'utf8'));
-  const TEXTS = { site: 'Café Sonne', headline: 'Frühstück am See', cta: 'Reservieren', product: 'CRM' };
+  const examples = () => ruleExamples(readFileSync(RULE, 'utf8')).filter((b) => /^<AbsoluteFill/m.test(b));
+  const TEXTS = { product: 'CRM' };
 
-  it('carries two examples: a ContainerShell holding a site layout, an AppWindow dashboard', () => {
-    const [shell, dashboard, ...rest] = examples();
+  // Task 6d: the per-shape geometry the examples computed (a 50 / 72 / 116 / 130 % band) is gone; `CompactFrame` places the
+  // window and the highlight on every canvas, so the one example is a free composition (no layout named) wrapped in it.
+  it('carries one example: CompactFrame holding an AppWindow dashboard and a built card; no geometry of its own', () => {
+    const [example, ...rest] = examples();
     expect(rest).toHaveLength(0);
-    expect(shell).toMatch(/<ContainerShell[\s\S]*<ShellSite>\s*<SiteHero /);
-    // R8: the site's placement is the template's, never hand-written (scale, padding, BleedInset)
-    expect(shell).not.toMatch(/BleedInset|scale\(/);
-    expect(dashboard).toMatch(/<AppWindow [^>]*layout="dashboard"/);
+    expect(example).toMatch(/<CompactFrame highlight=\{\{ node: [\s\S]*\}\}>\s*\{\(w, h\) => \(\s*<AppWindow [^>]*width=\{w\} height=\{h\} layout="dashboard"/);
+    // nothing positions or sizes the frame or the card but CompactFrame
+    expect(example).not.toMatch(/position: 'absolute'|left:|top:|useVideoConfig|Math\.round|scale\(/);
   });
 
-  it('they typecheck against the shipped templates (the render workspace\'s compiler options)', () => {
+  it('it typechecks against the shipped templates (the render workspace\'s compiler options)', () => {
     const files = Object.fromEntries(examples().map((b, i) => [join(VIRTUAL_DIR, `FrameChoice${i + 1}.tsx`), wrapExample(b, i)]));
     expect(typecheck(files)).toEqual([]);
   }, 60_000);
 
-  it('they are still-safe: every progress is `still ? 1 : …`, and the still is the animation\'s settled last frame', async () => {
+  it('it is still-safe: no progress of its own, and a one-frame clip renders the animation\'s settled last frame', async () => {
     const saved = { ...clock };
     try {
-      Object.assign(clock, { width: 1280, height: 720, durationInFrames: 150 });
       for (const [i, block] of examples().entries()) {
-        const progress = block.split('\n').filter((l) => /\b(?:interpolate|spring)\(/.test(l));
-        expect(progress.length).toBeGreaterThan(0);
-        for (const l of progress) expect(l).toMatch(/= still \? 1 : (?:interpolate|spring)\(/);
-        expect(block).toContain('const still = false;');
-        const animated = await runExample(wrapExample(block, i));
-        const still = await runExample(wrapExample(block.replace('const still = false;', 'const still = true;'), i));
-        const html = (c: ExampleComponent, frame: number) => { clock.frame = frame; return renderToStaticMarkup(createElement(c, { texts: TEXTS })); };
-        const end = html(animated, 149);
-        // the still at its first frame is the animation's end; the animation does move (a guard that can fail)
-        expect(html(still, 0)).toBe(end);
-        expect(html(animated, 0)).not.toBe(end);
-        expect(end).toContain(i === 0 ? TEXTS.site : TEXTS.product);
+        expect(block).not.toMatch(/\b(?:interpolate|spring)\(/);
+        const c = await runExample(wrapExample(block, i));
+        const html = (frame: number, d: number) => {
+          Object.assign(clock, { width: 1280, height: 720, durationInFrames: d, frame });
+          return renderToStaticMarkup(createElement(c, { texts: TEXTS }));
+        };
+        const end = html(149, 150);
+        expect(html(0, 1)).toBe(end);
+        expect(html(0, 150)).not.toBe(end); // CompactFrame's entrance does move (a guard that can fail)
+        expect(end).toContain(TEXTS.product);
       }
     } finally {
       Object.assign(clock, saved);
     }
   });
 
-  // A site layout's hero sits in a `Bleed`; with no container padding (`BleedInset` 0) that is a zero-width flex item, so
-  // the hero and its headline vanish (Task 3's first draft: a blank work surface under the site's nav). And SiteHero sets
-  // its headline at the hero's bottom: on a work surface that runs past the shell's edge (`cutBottom`) it is cut away.
-  // R8: `ShellSite` owns that placement; checked on a 1280×720 and a wide 1280×549 canvas, inside the shell AND the canvas.
-  for (const [width, height] of [[1280, 720], [1280, 549]] as const) {
-    it.skipIf(!chromiumAvailable())(`${width}x${height}: the shell example draws the site: its hero spans the work surface, hero and headline inside the shell and the canvas (Chromium)`, async () => {
-      const saved = { ...clock };
-      try {
-        Object.assign(clock, { width, height, durationInFrames: 150, frame: 149 });
-        const shell = await runExample(wrapExample(examples()[0]!, 0));
-        type Box = { top: number; bottom: number; width: number };
-        const m = layoutInChromium<{ shell: Box; area: Box; headline: Box; hero: Box }>(
-          `<div style="position:relative;width:${width}px;height:${height}px;overflow:hidden">${renderToStaticMarkup(createElement(shell, { texts: TEXTS }))}</div>`,
-          `const box = (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width }; };
-           const head = [...document.querySelectorAll('div')].filter((e) => e.textContent === ${JSON.stringify(TEXTS.headline)}).pop();
-           return { shell: box(document.querySelector('[data-shell]')), area: box(document.querySelector('[data-area]')),
-             headline: box(head), hero: box(head.parentElement.parentElement) };`);
-        expect(m.hero.width).toBeGreaterThan(0.9 * m.area.width);
-        expect(m.headline.width).toBeGreaterThan(0.5 * m.area.width);
-        expect(m.headline.top).toBeGreaterThan(m.shell.top);
-        expect(m.hero.bottom).toBeLessThan(Math.min(m.shell.bottom, height));
-      } finally {
-        Object.assign(clock, saved);
-      }
-    });
-  }
-
-  // Fix round 1, R10: the frame is sized and cropped like any product frame, per canvas shape (frame-anatomy.md,
-  // constrained-viewport.md 6 and 7, wide-format.md, agent-svc's FRAME SHAPE line), and the highlight hangs on the FRAME's
-  // bottom-left corner (floating-card.md), never on the canvas: review 1 found it 233 px below the frame on 1080×1080 and
-  // 653 px on 1080×1920. The example's highlight is empty (codegen fills it), so the test gives it a 120 px body.
+  // Fix round 1 (R10) checked that the highlight hangs on the FRAME's bottom-left corner, never on the canvas (review 1 found
+  // it 233 px below the frame on 1080×1080); Task 6d: CompactFrame owns it, on every canvas shape, inside the canvas.
   type Rect = { x: number; y: number; w: number; h: number };
-  const geometry = async (i: number, width: number, height: number) => {
+  const geometry = async (width: number, height: number) => {
     const saved = { ...clock };
     try {
       Object.assign(clock, { width, height, durationInFrames: 150, frame: 149 });
-      const block = examples()[i]!.replace(/\{\/\* the highlight frame[^}]*\*\/\}/, '<div style={{ height: 120 }} />');
-      const c = await runExample(wrapExample(block, i));
+      // the card is empty (codegen fills it): the test gives it the body its declared 160 px height stands for
+      const block = examples()[0]!.replace(/\{\/\* the feature[^}]*\*\/\}/, '<div style={{ height: 120 }} />');
+      expect(block).toContain('<div style={{ height: 120 }} />');
+      const c = await runExample(wrapExample(block, 0));
       return layoutInChromium<{ frame: Rect; highlight: Rect | null }>(
         `<div id="canvas" style="position:relative;width:${width}px;height:${height}px;overflow:hidden">${renderToStaticMarkup(createElement(c, { texts: TEXTS }))}</div>`,
         `const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
-         const root = document.getElementById('canvas').firstElementChild;
-         return { frame: box(root.children[0]), highlight: root.children[1] ? box(root.children[1]) : null };`);
+         const hl = document.querySelector('[data-compact-highlight]');
+         return { frame: box(document.querySelector('[data-compact-window]')), highlight: hl ? box(hl) : null };`);
     } finally {
       Object.assign(clock, saved);
     }
   };
   const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   for (const [width, height] of [[1280, 720], [1080, 1080], [1080, 1920], [1920, 640], [1280, 549]] as const) {
-    it.skipIf(!chromiumAvailable())(`${width}x${height}: the highlight straddles the frame's bottom-left, inside the canvas (Chromium)`, async () => {
-      const { frame, highlight } = await geometry(0, width, height);
+    it.skipIf(!chromiumAvailable())(`${width}x${height}: CompactFrame's window, the highlight straddling its bottom-left, inside the canvas (Chromium)`, async () => {
+      const { frame, highlight } = await geometry(width, height);
+      const g = compactFrame(width, height, 'M', { width: 320, height: 160 });
+      expect(frame).toEqual({ x: g.frame.x, y: g.frame.y, w: g.frame.w, h: g.frame.h });
       expect(highlight).not.toBeNull();
-      expect(highlight!.h).toBeGreaterThan(100);
       expect(overlaps(highlight!, frame)).toBe(true);
       expect(highlight!.x).toBeLessThan(frame.x); // it pops out past the frame's left edge
-      expect(highlight!.y + highlight!.h).toBeGreaterThan(Math.min(frame.y + frame.h, height) - 60); // at the frame's (visible) bottom
-      // a pivot: inside the canvas, ≥ 5 % from its edges
-      expect(highlight!.x).toBeGreaterThanOrEqual(0.05 * width - 0.5);
-      expect(highlight!.x + highlight!.w).toBeLessThanOrEqual(0.95 * width + 0.5);
-      expect(highlight!.y + highlight!.h).toBeLessThanOrEqual(0.95 * height + 0.5);
+      expect(highlight!.y + highlight!.h).toBeGreaterThan(frame.y + frame.h); // and below its bottom edge
+      // a pivot: inside the canvas, CompactFrame's margins (4 % of the width, 6 % of the height)
+      expect(highlight!.x).toBeGreaterThanOrEqual(0.04 * width - 0.5);
+      expect(highlight!.x + highlight!.w).toBeLessThanOrEqual(0.96 * width + 0.5);
+      expect(highlight!.y + highlight!.h).toBeLessThanOrEqual(0.94 * height + 0.5);
     });
-  }
-  for (const i of [0, 1]) {
-    it.skipIf(!chromiumAvailable())(`example ${i + 1}: the frame is sized per canvas shape: a centred 50–65 % band on wide, 1.13–1.18× on square, 1.2–1.4× on tall, 16:10 (Chromium)`, async () => {
-      for (const [width, height] of [[1920, 640], [1280, 549]] as const) {
-        const { frame } = await geometry(i, width, height);
-        expect(frame.w / width).toBeGreaterThanOrEqual(0.5 - 0.005);
-        expect(frame.w / width).toBeLessThanOrEqual(0.65);
-        expect(Math.abs(frame.x - (width - frame.x - frame.w))).toBeLessThanOrEqual(1);
-        expect(frame.w / frame.h).toBeCloseTo(1.6, 1);
-      }
-      const square = (await geometry(i, 1080, 1080)).frame;
-      expect(square.w / 1080).toBeGreaterThanOrEqual(1.13);
-      expect(square.w / 1080).toBeLessThanOrEqual(1.18);
-      const tall = (await geometry(i, 1080, 1920)).frame;
-      expect(tall.w / 1080).toBeGreaterThanOrEqual(1.2);
-      expect(tall.w / 1080).toBeLessThanOrEqual(1.4);
-      expect(tall.x).toBeGreaterThanOrEqual(0.08 * 1080 - 0.5); // air on one side, off the other
-      expect(tall.w / tall.h).toBeCloseTo(1.6, 1);
-    }, 60_000);
   }
 });
 
