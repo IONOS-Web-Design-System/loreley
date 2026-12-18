@@ -7,7 +7,7 @@ state) and the placement. There is no `style`, `className`, `height` or padding 
 
 Colours are hardcoded hex from the sheet (the Figma token name sits in a comment); shared values
 are in `tokens.ts`, shared pieces (skeleton bars, flat icons, AI text lines) in `parts.tsx`. `BadgeSlot` (the ai-badge) renders in any host, even a 0x0 anchor: it opts out of preflight's `img { max-width: 100% }`. It casts no shadow (Figma's KI-Badge has none). No piece sets Overpass above 600 (user ruling 2026-11-30; the font catalog has no 700 face).
-`ContainerShell` (Figma "IONOS Config"): the product frame for hosting and other non-AI products and for any frame that shows a customer's website. A rounded dark-to-blue shell with a darker icon rail (logo tile, 48 × 40 buttons with outline-style glyphs in the board's muted blue-grey; a top bar on a slim canvas, `width / height < 0.75`) and 1 to 3 light function areas with the board's deep soft shadow, 24 px from the rail and the shell's edges; the main area runs past the shell's bottom edge (`cutBottom`, default). Decorative: no brand text but the logo mark, and the areas' content is never styled. `railIcons` takes `performance`, `layout`, `pen`, `image`, `color-palette`, `comment` (drawn with `chat`), `chat`, and (R9) `server`, `database`, `cloud`, `globe`, `shield`, `lock`, `envelope`, `cart`, `contacts`, `user-group`, `gear`, `home`, `document`, `folder`, `calendar` (UDS has no chart glyph); any other name throws. `ShellSite` (R8), from the same module, places one `siteLayouts` layout in an area: laid out 250 board px wide and scaled to the area, padded 12 with `BleedInset` (the hero's `Bleed` runs edge to edge), from the area's top; on a cut work surface it runs to the shell's bottom edge with no bottom padding, so nothing (SiteHero's headline, BookingSplit's call to action) is lost. ContainerShell hands each area its box through a context for it; outside an area `ShellSite` throws.
+`ContainerShell` (Figma "IONOS Config"): the product frame for hosting and other non-AI products and for any frame that shows a customer's website. A rounded blue shell (Task 6c, shell B: `#0E2D66 → #0A4FAF`, one step lighter than the `#0B2A63` canvas) with an icon rail (`#173B7A`; logo tile, 48 × 40 buttons with outline-style glyphs in the board's muted blue-grey; a top bar on a slim canvas, `width / height < 0.75`) and 1 to 3 light function areas with the "stronger" shadow that lifts them off the shell on every side, 24 px from the rail and the shell's edges; the main area runs past the shell's bottom edge (`cutBottom`, default). Decorative: no brand text but the logo mark, and the areas' content is never styled. `railIcons` takes `performance`, `layout`, `pen`, `image`, `color-palette`, `comment` (drawn with `chat`), `chat`, and (R9) `server`, `database`, `cloud`, `globe`, `shield`, `lock`, `envelope`, `cart`, `contacts`, `user-group`, `gear`, `home`, `document`, `folder`, `calendar` (UDS has no chart glyph); any other name throws. `ShellSite` (R8), from the same module, places one `siteLayouts` layout in an area: laid out 250 board px wide and scaled to the area, padded 12 with `BleedInset` (the hero's `Bleed` runs edge to edge), from the area's top; on a cut work surface it runs to the shell's bottom edge with no bottom padding, so nothing (SiteHero's headline, BookingSplit's call to action) is lost. ContainerShell hands each area its box through a context for it; outside an area `ShellSite` throws. `ShellPage` (Task 6c) is the customer's site as a white page directly on the shell: its area is bare (no light container), the page carries the areas' shadow, and its site draws words where it would draw bars.
 
 The thinking process animates itself (user ruling 2026-11-30: write-on, no sweep, a breathing glow and fill). One
 frame-driven clock, `useAiThinking()` / `aiThinkingAt()` in `parts.tsx` (no CSS animation; only `width` and
@@ -300,7 +300,118 @@ only what is taller.
 | `momentCursorMotion.ts` | pure frame math, no React: `CURSOR`, `cursorPose`, `cursorPhases`, `cursorTimeline`, `cursorCarry`, types `CursorPoint` (`{ x, y, at, act? }`), `CursorPhase`, `CursorRest` (`{ x, y }`) | spec 2026-12-08 §3.1 |
 | `Bleed` | `top?`, `children`: full-width content cancelling a padded `FocusCard`'s (20) or window body's (12) inset, a plain block elsewhere; `top` only as the first child | spec 2026-12-08 §3.2 |
 | `interactions.tsx` | `OptionChips` (`options`, `hover?`, `selected?`), `MenuList` (`options`, `hover?`, `selected?`, `open`, `from?`: `'top'` below its field, the default, or `'bottom'` opened upward; drawn in MomentLayout's `focusOverlay`), `SelectField` (`value`, `open`, `focused?`), `MoreButton` (`hover`, `press`), `DropZone` (`label`, `file?`, `over`, `progress`), `FileChip` (`name`), `ListRows` (`rows`, `hover?`, `selected?`, `open?`), `Slider` (`value`, `valueLabel`), `AccordionRows` (`rows`, `openIndex`, `open`), `CheckRows` (`rows`, `checked`: one boolean per row, `hover?`; IONOS large's tick boxes: UDS's Checkbox drops `KitCheckbox`'s label), `TextField` (`value`: what shows, sliced as typed; `placeholder?`; `caret?`: a 2 px bar the caller blinks; `search?`: a drawn magnifier; `width?`; Task 9i R1: the drawn text field of type and search, KIT.md's recipe, the value and placeholder plain text nodes, never an `<input>`: the kit has no text field and its search bars' `<input>` value is lost in the SVG); `INTERACTION_METRICS`: the pinned row heights and offsets (every row an explicit height, every text line an explicit px line height) that agent-svc's props block lists for the cursor's points | approved preview v2 `lx-*` (spec 2026-12-08 §3.3) |
-| `siteLayouts.tsx` | in a `BrowserWindow`: `SiteHero` (`name`, `headline`, `cta?`, `photo?`, `links?`), `ShopGrid` (`name`, `chips?`, `products`), `BookingSplit` (`services`, `month`, `slots`, `selectedSlot?`, `cta?`, `photo?`: a hybrid's photo as a full-bleed header strip, ~¼ of the body), `PortfolioGallery` (`name`, `tagline?`, `photos?`); in a plain `AppWindow`: `AppDashboard` (`title`, `figures`), `MailPanes` (`folders?`, `rows`, `selected?`, `subject`); Task 9j J3: a hero or tile without a photo, the chart's bars and icon discs are the skeleton's neutral grey (a hero's headline in ink), colour only from real photos and the brand's controls and accents | approved preview v2 §4 (spec 2026-12-08 §3.4) |
+| `siteLayouts.tsx` | in a `BrowserWindow`: `SiteHero` (`name`, `headline`, `cta?`, `photo?`, `links?` (a count of bars, or the link words), `text?`, `services?`; on a `ShellPage` words by default, see App-frame layouts), `ShopGrid` (`name`, `chips?`, `products`), `BookingSplit` (`services`, `month`, `slots`, `selectedSlot?`, `cta?`, `photo?`: a hybrid's photo as a full-bleed header strip, ~¼ of the body), `PortfolioGallery` (`name`, `tagline?`, `photos?`); in a plain `AppWindow`: `AppDashboard` (`title`, `figures`), `MailPanes` (`folders?`, `rows`, `selected?`, `subject`); Task 9j J3: a hero or tile without a photo, the chart's bars and icon discs are the skeleton's neutral grey (a hero's headline in ink), colour only from real photos and the brand's controls and accents | approved preview v2 §4 (spec 2026-12-08 §3.4) |
+
+## App-frame layouts (IONOS large, Task 6c)
+
+The fixed layouts the user approved in the template gallery (2026-12-18): a compact app window filled with real words,
+never skeleton bars. Each layout draws its own frame, animates itself on fixed shares of the clip (its one moment in
+30–55 %, at rest from about 70 %, so a still shows the rest state) and takes only words; it fits them itself (one-line
+text ends in an ellipsis, wrapping text is hyphenated by `hyphenate.ts` and clamped, rows that do not fit whole are left
+out, `textFit.ts` sizes chat bubbles and headlines). Shared pieces: `layoutKit.tsx` (type scale, colours, glyphs,
+`useBeat`); glyph names: `phone`, `mail`, `note`, `calendar`, `chat`, `user`, `users`, `brush`, `heart`, `cart`, `home`,
+`gear`, `globe`, `server`, `database`, `shield`, `folder`, `document`, `image`, `layout`, `task`, `clock`, `bolt`,
+`cloud`, `lock`, `invoice`, `check`, `desktop`, `mobile`, `eye`, `upload`, `code`, `up`, `performance`, `star`,
+`location`, `tag`, `search` (another name draws `document`).
+
+**The caller wraps the layout.** A layout's `width` / `height` are its window's; `CompactFrame` (`compactFrame.tsx`)
+reads the composition's size, sizes the window with `compactFrame(W, H, size)` (M: 47 % of the width, 602 × 440 on
+1280×720, 602 × 380 on 1280×549; S: 38 %, 486 × 380 / 486 × 340; at least 560 / 480 wide on a square or tall canvas),
+puts the highlight on the layout's corner (62 % (M) / 55 % (S) of its width outside, `inside` of its height inside,
+default half / 38 %; window and card centred as one group, 6 % of the height clear) and enters both (the window fades
+and rises over frames 0–15, the highlight slides in at 18–32 %).
+
+| Component | Frame | Highlight corner | Its own motion |
+|---|---|---|---|
+| `Conversation` | AppWindow | bottom-left | the last AI reply thinks and streams 15–60 %, the message before it arrives 18–28 %, a result lands 60–70 % |
+| `MasterDetail` | AppWindow | bottom-left | rows stagger in 5–25 %, the selected row is picked 30–36 %, the detail rises 34–52 % |
+| `Setup` | AppWindow | bottom-left | the tile is picked 30–40 %, the step fills 45–62 %, the action is pressed at 64 % |
+| `Editor` | AppWindow | bottom-left (code: bottom-right) | the ring draws 28–38 %, `theme` recolours 45–60 %; code: lines type 10–45 %, deploy 45–65 % |
+| `Calendar` | AppWindow | bottom-left | the booked event pops in 36–50 % |
+| `Console` | ContainerShell | bottom-right | the chart draws 15–50 %, the status tags land 40–60 % |
+| `Dashboard` | AppWindow (`frame="shell"`: ContainerShell) | bottom-right | figures count up, bars grow 12–45 % |
+| `DomainSearch` | ContainerShell (`ai`: AppWindow, the shipped `PromptWindow` as its highlight) | bottom-right (`ai`: bottom-left) | the name types 6–28 %, rows land 32–48 % (`ai`: 48–62 %), the action is pressed at 62 % |
+| customer website: `ShellPage` + `SiteHero` | ContainerShell, no light area | bottom-right (`MobilePage`) | none (the page is still) |
+| `MobilePage` + `MobileSite` | none: the floating highlight | – | pops in 18–32 %, its CTA is pressed at 50 %, `pill` lands at 62 % |
+| `AiSuggestion`, `IncomingCall`, `StatusCard`, `ControlCard`, `DomainCard` (`highlightCards.tsx`) | the highlight card | – | AI action at 62 %; call taken at 40 %, result 50–62 %; rows 42 %+, pill 62 %; slider 38–56 % or choice at 42 %, note 56 %, action 68 %; tag 38 %, action 62 % |
+
+A mobile view of a customer's site is never a swap in the frame: the frame keeps the desktop page and the mobile page
+floats at its bottom-right corner. The AI cards carry the KI badge when `badgeSrc` is given (the catalog's
+`ai-badge-m-aus`). The code variant sets its code in Overpass Mono (agent-svc embeds it for IONOS).
+
+<!-- app-frame contracts -->
+```tsx
+<CompactFrame size?="M" corner?="bottom-left" highlight?={{ node: card, width: 340, height: 190, inside? }}>
+  {(w, h) => <Layout width={w} height={h} … />}
+</CompactFrame>   // compactFrame(W, H, size?, { width, height, corner?, inside? }) → { frame, anchors, highlight? }
+
+<Conversation product width height title="Sophie Neumann" subtitle?="Anruf · Sa., 18:42"
+  glyph?="phone" status?="KI am Telefon"              // head band: who, what, a live status
+  messages={[{ from: 'them' | 'ai', text }]}           // 2–4, oldest first; the last 'ai' streams in
+  input?="Nachricht an die KI"                          // a prompt field + AI send button at the bottom
+  result?={{ title: 'Website erstellt', subtitle? }}    // a ✓ result under the last reply (prompt → result)
+/>
+<MasterDetail product width height selected?={0}
+  rows={[{ title: 'Hannah Schmitt', line?: 'Angebot Website-Relaunch', meta?: 'Di.', glyph? }]}  // 3–6
+  detail={{ title: 'Hannah Schmitt', subtitle?: 'Schmitt Gartenbau GmbH', status?: 'Angebot offen' }}
+  facts?={[['Angebotswert', '4.800 €'], ['Letzter Kontakt', 'vor 9 Tagen']]}   // 2–3
+  activity?={[{ glyph: 'mail' | 'note' | 'phone' | 'calendar' | 'task', text, time? }]}  // 2–4
+/>
+<Setup product width height steps={['Branche', 'Profil', 'Fertig']} step?={0}
+  title="Wählen Sie Ihre Branche" text?="Wir richten Pipeline, Felder und Vorlagen passend ein."
+  options?={[{ label: 'Handwerk', meta?: '12 Vorlagen', glyph?: 'brush' }]} selected?={0}  // 2–4 tiles, or:
+  fields?={[['Firmenname', 'Holzwerk Maier'], ['Branche', 'Handwerk']]}                  // 2–4 filled fields
+  action?="Weiter"
+/>
+<Editor product width height sections={['Header', 'Leistungen', 'Referenzen', 'Kontakt']} selected?={0} publish?="Veröffentlichen"
+  site={{ name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text?, cta?: 'Termin anfragen' }}
+  services?={[{ label: 'Möbelbau', glyph?: 'home' }]}          // up to 3 tiles under the hero
+  theme?={['#003D8F', '#0B6E4F']}                              // the page's colour; [from, to] recolours it
+  code?={['import { deploy } from …']}                         // code variant: a code pane + deploy row
+/>
+<Calendar product width height title="Dezember 2026" days={['Mo 14', 'Di 15', 'Mi 16', 'Do 17', 'Fr 18']} today?={1}  // shows what fits
+  hours={[9, 14]}                                                                   // the hours shown, 4–6
+  events={[{ day: 1, from: 10, to: 11, title: 'Tobias Richter', meta?: 'Beratung' }]}    // 3–7
+  booked?={0}                                                                       // the event that books itself in
+/>
+<Console width height title="Cloud Server M" line?="fra-01 · Ubuntu 24.04" status?="Online"
+  metrics={[['vCPU', '4 Kerne'], ['RAM', '8 GB'], ['Uptime', '99,98 %']]}              // 2–4 short tiles
+  chart={{ label: 'CPU-Last · 24 h', values: [22, 30, 28, 46, …], note?: 'Ø 34 %' }}
+  nodes?={[{ name: 'web-01', meta?: '10.0.0.4', status: 'Läuft', tone?: 'success' | 'caution' | 'neutral' }]}
+  rail?={['server', 'database', 'globe', 'shield']}                                    // ContainerShell's rail icons
+/>
+<Dashboard product width height frame?="app" | "shell" title="Übersicht" period?="Letzte 30 Tage"
+  kpis={[{ label: 'Neue Anfragen', value: '128', delta?: '+12 %' }]}             // 2–4 tiles
+  chart={{ label: 'Anfragen pro Woche', values: [18, 22, …], labels?: ['KW 45', …] }}  // 6–10 bars
+  list?={{ title: 'Neue Leads', rows: [['Lena Vogt', 'Website-Anfrage']] }}      // 3–4 rows, wide bodies only
+/>
+<DomainSearch width height query="holzwerk-maier" action?="Suchen" pick="In den Warenkorb"
+  results={[{ domain: 'holzwerk-maier.de', price?: '1 €', note?: 'im 1. Jahr, danach 12 €', taken?: true }]}  // 3–5, the match first
+  tags={['Verfügbar', 'Vergeben']}                                   // the free and the taken tag, verbatim
+  ai?={{ product: 'KI Domain-Generator', label: 'KI-Vorschläge für' }}  // AI variant (AppWindow): query = the business, rows = suggestions
+/>
+
+// the customer's website: the desktop page on the shell, no light area, the areas' shadow
+<ContainerShell width height railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[
+  <ShellPage><SiteHero name="Holzwerk Maier" headline="Handwerk mit Leidenschaft" cta?="Termin anfragen" photo? text?
+    links?={['Leistungen', 'Über uns', 'Kontakt']} services?={['Küchen', 'Möbel nach Maß', 'Innenausbau']} /></ShellPage>,
+]} />   // on a ShellPage links and services default to those words
+// its mobile view: the highlight at the frame's bottom-right corner, a phone-proportion page (390 × 844), no device
+<MobilePage width={200} pill?="Automatisch mobiloptimiert">
+  <MobileSite name="Holzwerk Maier" headline="Handwerk mit Leidenschaft" text?="Möbel nach Maß aus Freiburg." cta="Termin anfragen"
+    section?={{ title: 'Leistungen', items: ['Küchen', 'Möbelbau'] }} photo? />
+</MobilePage>
+
+// the highlight cards
+<AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? />
+<IncomingCall who="Laura Fischer" number="Eingehender Anruf · 11:05" take="KI nimmt an" result="Terminanfrage Rezept" subtitle="Notiert für Dr. Weber" width?={330} badgeSrc? />
+<StatusCard title="Tobias Richter" line?="Online gebucht" glyph?="calendar" ai? check?           // check: rows tick themselves
+  rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? />
+<ControlCard title="Arbeitsspeicher" label?="Cloud Server M" note?="Ohne Neustart" action?="Übernehmen" width?={320}
+  steps?={['4 GB', '8 GB', '16 GB', '32 GB']} from?={1} to?={2}                // a slider dragged from → to, or:
+  options?={[{ label: 'Wald', colour?: '#0B6E4F' }]} selected?={1} />          // 2–4 choices, one picked
+<DomainCard domain="holzwerk-maier.de" tag="Verfügbar" price="Inklusive" note?="im Paket Plus" action="In den Warenkorb" width?={320} />
+```
 
 ## Rolling back the IONOS large format: skills first
 
