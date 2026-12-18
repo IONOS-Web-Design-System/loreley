@@ -32,9 +32,9 @@
  *   6. Every text agent-svc cuts from the inlined rules on an IONOS large render of the reset (`IONOS_LARGE_RESET_CUTS`
  *      in agent-svc `src/agents/prompt.ts`; Task 6a, ruling R18) occurs exactly once in its file. agent-svc matches these
  *      texts literally and, on a miss, logs and leaves the rule as written, so a reworded sentence would silently bring
- *      back the light canvas. Change a text here and there together. Ruling R22 (Task 6b): a cut in a file the reset's
- *      rules replace is gone from both lists (the file never reaches those renders); only `surface-theme.md` and
- *      `composition.md` keep cuts.
+ *      back the light canvas or the imageSlug-built photo name. Change a text here and there together. Ruling R28 (Task
+ *      6b): the cuts in the files frame-choice.md and large-hybrid.md replace stay; those rules need the run's templates,
+ *      and a render whose templates failed carries the files again.
  *   7. Neither rule names a file it replaces (a backticked `<name>.md` that one of its `replaces` labels ends with): the
  *      prompt that carries the rule never carries that file.
  *   8. `large-hybrid.md` (prompt diet set A, H1): its frontmatter is exactly `LARGE_HYBRID_FRONTMATTER` (`small: false`,
@@ -103,18 +103,27 @@ export const PHRASES = ["customer's website", 'AI-related', 'dashboard', 'Hostin
  * Rule 6: the texts agent-svc cuts on an IONOS large render of the reset, each with its file (under skills/) and why.
  * The ONE list on this side; it mirrors `IONOS_LARGE_RESET_CUTS` in agent-svc `src/agents/prompt.ts` (same texts, same
  * order). The files stay whole because they also reach IONOS small, STRATO and high fidelity, whose prompts do not change.
- * Ruling R22 (Task 6b): the cuts in product-frame-color.md, frame-anatomy.md and constrained-viewport.md are gone from
- * both lists: frame-choice.md and large-hybrid.md replace those files on the reset's renders.
+ * Ruling R28 (Task 6b): the cuts in product-frame-color.md, frame-anatomy.md and constrained-viewport.md stay although
+ * frame-choice.md and large-hybrid.md replace those files on the reset's usual renders (agent-svc checks a cut only against a
+ * rule it inlines): both rules need the run's templates, and a render whose templates failed carries the files again.
  */
 export const RESET_CUTS = [
+  { file: 'uds-ui-core/rules/shared/frame-anatomy.md', why: 'R19 ii: the imageSlug-built photo name (generated-asset)',
+    text: "- Client app image: always use `<Img src={staticFile(imageSlug + '.png')}>` from the asset catalog\n" },
+  { file: 'uds-ui-core/rules/ionos/product-frame-color.md', why: 'R18: the light canvas and the AI-showroom gradient',
+    text: "**IONOS canvas.** The IONOS canvas (outside the interface) is `var(--surface-subtlest, #DBEDF8)`;\nan AI-showroom render paints it with the IONOS blue gradient instead, given as the render's\n`CANVAS BACKGROUND` line. Both are IONOS-only — no other brand uses them.\n\n" },
+  { file: 'uds-ui-core/rules/ionos/product-frame-color.md', why: 'R18: surface-subtlest as the canvas',
+    text: ' It belongs to the asset canvas outside the\ninterface (see `shared/surface-theme.md`). Using it on a panel makes that panel dissolve into\nthe canvas wherever the two meet.' },
   { file: 'uds-ui-core/rules/ionos/composition.md', why: 'R18: surface-subtlest as the backdrop',
     text: '| Subtle backdrop | `var(--surface-subtlest)` |\n' },
   { file: 'uds-ui-core/rules/shared/surface-theme.md', why: 'R18: surface-subtlest as the canvas',
     text: '  `var(--surface-subtlest)` (canvas only — see "Canvas vs interface base" below),\n' },
-  { file: 'uds-ui-core/rules/shared/surface-theme.md', why: 'R18: the IONOS light-blue canvas and the pointer to product-frame-color.md (replaced on these renders)',
+  { file: 'uds-ui-core/rules/shared/surface-theme.md', why: "R18: the IONOS light-blue canvas and the pointer to product-frame-color.md's cut paragraph",
     text: "- **The canvas belongs to the brand.** With no brand canvas rule it is TRANSPARENT: the\n  interface and its floating elements are the asset, and nothing is painted behind them.\n  A brand that paints its canvas says so in its own rule — IONOS:\n  `ionos/product-frame-color.md`; STRATO: `strato/visual-language.md`. Never carry one\n  brand's canvas (e.g. the IONOS light-blue `surface-subtlest` or its blue gradient) to another\n  brand.\n" },
   { file: 'uds-ui-core/rules/shared/surface-theme.md', why: 'R18: surface-subtlest reserved for the canvas',
     text: '\n- **Reserve `surface-subtlest` for the canvas.** It must NOT be used as an interface chrome\n  surface (frame, sidebar, panel, card, row) — the chrome tiers live in\n  `ionos/product-frame-color.md`.' },
+  { file: 'uds-wireframe/rules/shared/constrained-viewport.md', why: "R18: the square example's root gradient",
+    text: ', background: /* gradient */' },
 ];
 
 /** Rule 6: every cut text that does not occur exactly once; `read(file)` the file's text, or undefined when missing. */
