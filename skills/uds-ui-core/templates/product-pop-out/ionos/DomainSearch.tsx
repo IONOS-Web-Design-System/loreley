@@ -6,7 +6,8 @@
  * business described, the rows are the AI's suggestions, and the prompt is the shipped `PromptWindow` floating as the
  * highlight. Highlight corner: bottom-right (with `ai` bottom-left).
  * Template clock: the name types 6 → 28 %, the rows land 32 → 48 % (AI: 48 → 62 %), the match's action is pressed at 62 %
- * and turns to done. The rows that do not fit whole are left out.
+ * and turns to done. A taken first result shows the taken tag and no price or action. The rows that do not fit whole are
+ * left out.
  */
 import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AppWindow } from './AppWindow';
@@ -26,6 +27,7 @@ export type DomainSearchProps = {
 const BAR = 30;
 const GUTTER = 24;
 const MATCH_H = 96;
+const MATCH_TAKEN_H = 52;
 const ROW_H = 46;
 
 export function DomainSearch({ width, height, query, action, pick, results, tags, ai }: DomainSearchProps) {
@@ -49,12 +51,19 @@ export function DomainSearch({ width, height, query, action, pick, results, tags
   // the rows that fit whole between the field (or the AI's brief) and the match, and the window's (the shell's) bottom
   // edge, as the gallery drew them: the last row may meet the edge
   const above = ai ? 20 + 60 + 10 : 18 + 56 + 10;
-  const room = (ai ? height - BAR : height - GUTTER) - above - (match ? MATCH_H + 10 : 0);
+  // fix round 1 (R35): a taken first result is not offered: the taken tag, no price, no action, one line
+  const matchH = match?.taken ? MATCH_TAKEN_H : MATCH_H;
+  const room = (ai ? height - BAR : height - GUTTER) - above - (match ? matchH + 10 : 0);
   // the AI variant's rows give up to 8 px each before one is left out (the gallery's suggestions sat 38 px tall)
   const tight = ai ? Math.max(38, Math.min(ROW_H, Math.floor((room + 10) / Math.max(1, Math.min(rest.length, 4))) - 10)) : ROW_H;
   const others = rest.slice(0, fitCount(room, tight, 10));
 
-  const matchRow = match ? (
+  const matchRow = match?.taken ? (
+    <div style={{ height: MATCH_TAKEN_H, boxSizing: 'border-box', borderRadius: 12, backgroundColor: rowFill, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, minWidth: 0, ...rise(0) }}>
+      <Txt t="title" style={{ fontSize: 19, lineHeight: '24px', color: C.meta, flex: '1 1 auto' }}>{match.domain}</Txt>
+      <div style={{ display: 'flex', flexShrink: 0, maxWidth: '45%', minWidth: 0 }}><Tag label={tags[1]} tone="neutral" /></div>
+    </div>
+  ) : match ? (
     <div style={{ height: MATCH_H, boxSizing: 'border-box', borderRadius: 12, backgroundColor: rowFill, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0, minWidth: 0, ...rise(0) }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
         <Txt t="title" style={{ fontSize: 19, lineHeight: '24px' }}>{match.domain}</Txt>

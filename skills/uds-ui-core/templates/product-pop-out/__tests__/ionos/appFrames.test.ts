@@ -34,6 +34,8 @@ import { AiSuggestion, ControlCard, DomainCard, IncomingCall, StatusCard } from 
 import { AREA_FILL, AREA_SHADOW, SHELL_GRADIENT, SHELL_RAIL } from '../../ionos/tokens';
 
 const at = (frame: number, durationInFrames = 120) => { clock.frame = frame; clock.durationInFrames = durationInFrames; };
+/** A site page's words (R34: required). */
+const WORDS = { links: ['Leistungen', 'Über uns', 'Kontakt'], services: ['Küchen', 'Möbel nach Maß', 'Innenausbau'] };
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 /** The visible text: every text run between tags, soft hyphens removed, entities decoded. */
 const text = (markup: string) => [...markup.matchAll(/>([^<>]+)</g)].map((m) => m[1]!)
@@ -157,7 +159,7 @@ describe('shell B and the customer\'s site page on the shell (rounds 2–4)', ()
   });
 
   it('an area holding a ShellPage has no light area: the white page sits on the shell with the stronger shadow', () => {
-    const m = html(h(ContainerShell, { width: 602, height: 440, areas: [h(ShellPage, null, h(SiteHero, { name: 'Holzwerk Maier', headline: 'Handwerk' }))] }));
+    const m = html(h(ContainerShell, { width: 602, height: 440, areas: [h(ShellPage, { ...WORDS, name: 'Holzwerk Maier', headline: 'Handwerk' })] }));
     const area = /<div data-area="" style="([^"]*)"/.exec(m)![1]!;
     expect(area).not.toContain(`background-color:${AREA_FILL}`);
     expect(area).not.toContain('box-shadow');
@@ -166,31 +168,49 @@ describe('shell B and the customer\'s site page on the shell (rounds 2–4)', ()
     expect(page).toContain(`box-shadow:${AREA_SHADOW}`);
     expect(m).toContain('data-shell-site');
     // another area of the same shell keeps its light container
-    const two = html(h(ContainerShell, { width: 900, height: 500, areas: [h(ShellPage, null, h(SiteHero, { name: 'N', headline: 'H' })), h('i', { id: 'panel' })] }));
+    const two = html(h(ContainerShell, { width: 900, height: 500, areas: [h(ShellPage, { ...WORDS, name: 'N', headline: 'H' }), h('i', { id: 'panel' })] }));
     const areas = [...two.matchAll(/<div data-area="" style="([^"]*)"/g)].map((x) => x[1]!);
     expect(areas[1]).toContain(`background-color:${AREA_FILL}`);
   });
 
   it('ShellPage outside a ContainerShell area throws', () => {
-    expect(() => html(h(ShellPage, null, h(SiteHero, { name: 'N', headline: 'H' })))).toThrow(/ContainerShell area/);
+    expect(() => html(h(ShellPage, { ...WORDS, name: 'N', headline: 'H' }))).toThrow(/ContainerShell area/);
   });
 
-  it('the site page draws real words, never bars: nav links, the service row (defaults "Küchen · Möbel nach Maß · Innenausbau")', () => {
-    const page = (p: Record<string, unknown>) => html(h(ContainerShell, { width: 602, height: 440, areas: [h(ShellPage, null, h(SiteHero, { name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', cta: 'Termin anfragen', ...p } as never))] }));
-    const d = page({});
-    for (const w of ['Holzwerk Maier', 'Handwerk mit Leidenschaft', 'Termin anfragen', 'Küchen', 'Möbel nach Maß', 'Innenausbau']) expect(text(d)).toContain(w);
+  it('the site page draws the brief\'s words, never bars or grey placeholders: nav links, the service row with glyphs (R34)', () => {
+    const page = (p: Record<string, unknown>) => html(h(ContainerShell, { width: 602, height: 440, areas: [h(ShellPage, { name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', cta: 'Termin anfragen', ...p } as never)] }));
+    const d = page(WORDS);
+    for (const w of ['Holzwerk Maier', 'Handwerk mit Leidenschaft', 'Termin anfragen', 'Küchen', 'Möbel nach Maß', 'Innenausbau', 'Leistungen', 'Kontakt']) expect(text(d)).toContain(w);
     expect(skeletonBars(d)).toEqual([]);
+    // the service row leads with a glyph (an icon of the set), never the grey placeholder disc
+    expect(d).not.toMatch(/border-radius:50%;background-color:#D7D7D7/);
+    expect(d.split('data-site-service=""').length - 1).toBe(3);
     const own = page({ services: ['Haarschnitt', 'Farbe', 'Pflege'], links: ['Preise', 'Team'], text: 'Seit 1987 in Freiburg.' });
     for (const w of ['Haarschnitt', 'Farbe', 'Pflege', 'Preise', 'Team', 'Seit 1987 in Freiburg.']) expect(text(own)).toContain(w);
-    expect(text(own)).not.toContain('Küchen');
+    // no template words: nothing the caller did not pass, in any market
+    for (const w of ['Küchen', 'Möbel nach Maß', 'Innenausbau', 'Leistungen', 'Über uns', 'Kontakt']) expect(text(own)).not.toContain(w);
     expect(skeletonBars(own)).toEqual([]);
+    const none = page({ services: [], links: [] });
+    expect(text(none).split('\n').map((x) => x.trim()).filter(Boolean).sort()).toEqual(['Handwerk mit Leidenschaft', 'Holzwerk Maier', 'Termin anfragen'].sort());
+    expect(skeletonBars(none)).toEqual([]);
+  });
+
+  it('R34: a site page must name its links and services (tsc)', () => {
+    const typed = () => [
+      // @ts-expect-error R34: the page's services and links are the brief's words, never a template default
+      h(ShellPage, { name: 'N', headline: 'H' }),
+      // @ts-expect-error R34: services alone is not enough
+      h(ShellPage, { name: 'N', headline: 'H', services: ['A'] }),
+      h(ShellPage, { name: 'N', headline: 'H', links: ['A'], services: ['B'] }),
+    ];
+    expect(typed).toBeTypeOf('function');
   });
 
   it('a mobile view is MobileSite in the floating MobilePage highlight; the frame keeps the desktop page', () => {
     clock.width = 1280; clock.height = 720;
     at(119);
     const site = (w: number, hh: number) => h(ContainerShell, { width: w, height: hh, railIcons: ['layout', 'pen', 'image', 'color-palette'], areas: [
-      h(ShellPage, null, h(SiteHero, { name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', cta: 'Termin anfragen' }))] });
+      h(ShellPage, { ...WORDS, name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', cta: 'Termin anfragen' })] });
     const mobile = h(MobilePage, { width: 200, pill: 'Automatisch mobiloptimiert',
       children: h(MobileSite, { name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', cta: 'Termin anfragen', section: { title: 'Leistungen', items: ['Küchen'] } }) });
     const m = html(h(CompactFrame, { corner: 'bottom-right', highlight: { node: mobile, width: 200, height: 433, inside: 0.62 }, children: site }));
@@ -220,5 +240,30 @@ describe('the templates kept for stored runs are unchanged (item 5)', () => {
       .toBe(site(PRE['ShellSite SiteHero']!));
     expect(site(html(h(ContainerShell, { width: 776, height: 485, areas: [h(ShellSite, null, h(SiteHero, { name: 'Café Sonne', headline: 'Frühstück am See', links: 5 }))] }))))
       .toBe(site(PRE['ShellSite SiteHero links 5']!));
+  });
+});
+
+describe('R35: a taken first result is not offered', () => {
+  it('the first result taken: the taken tag, no available tag, no buy action, no price', () => {
+    at(119);
+    for (const ai of [undefined, { product: 'KI Domain-Generator', label: 'KI-Vorschläge für' }]) {
+      const m = html(h(DomainSearch, { ...DOMAIN, ...(ai ? { ai } : {}), width: 602, height: 440,
+        results: [{ domain: 'holzwerk-maier.de', price: '1 €', note: 'im 1. Jahr', taken: true }, { domain: 'holzwerk-maier.com', price: '15 €', note: '/Jahr' }] }));
+      const shown = text(m);
+      expect(shown).toContain('holzwerk-maier.de');
+      expect(shown).toContain('Vergeben');
+      expect(shown).not.toContain('Verfügbar');
+      expect(shown).not.toContain('In den Warenkorb');
+      expect(shown).not.toContain('im 1. Jahr');
+      // the next ending is still offered as a row
+      expect(shown).toContain('holzwerk-maier.com');
+      expect(shown).toContain('15 €');
+    }
+  });
+  it('an available first result keeps the available tag and the buy action', () => {
+    at(119);
+    const shown = text(html(h(DomainSearch, { ...DOMAIN, width: 602, height: 440 })));
+    expect(shown).toContain('Verfügbar');
+    expect(shown).toContain('In den Warenkorb');
   });
 });

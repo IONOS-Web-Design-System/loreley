@@ -23,7 +23,7 @@ import { svgData as folder } from '@ionos-web-design-system/icon/system/folder';
 import { svgData as calendar } from '@ionos-web-design-system/icon/system/calendar';
 import { FlatIcon } from '../promptWindow.icons';
 import { BleedInset } from './windowInset';
-import { SitePageWords } from './siteLayouts';
+import { SiteHero, SitePageWords } from './siteLayouts';
 import { AREA_FILL, AREA_RADIUS, AREA_SHADOW, SHELL_GRADIENT, SHELL_LOGO_TILE, SHELL_RADIUS, SHELL_RAIL, SHELL_RAIL_GLYPH, SURFACE_BASE, TEXT_INVERT } from './tokens';
 
 /**
@@ -91,17 +91,24 @@ export function ShellSite({ children }: { children: ReactNode }) {
   );
 }
 
-export type ShellPageProps = { children: ReactNode };
+export type ShellPageProps = {
+  name: string; headline: string; cta?: string; photo?: string; text?: string;
+  /** The site's nav links, the brief's words (2–3). */
+  links: string[];
+  /** The three services under the hero, the brief's words. */
+  services: string[];
+};
 
 /**
  * Task 6c (gallery rounds 3–4, user 2026-12-18: "remove the light container …, content sit directly on the shell with
  * shadow effect"; then "show the mobile screen on floating highlighting spot instead"): the customer's site as a white
  * page directly on the shell, in the light area's place, with the areas' shadow. The area holding it is bare (the shell's
- * own gradient, no light fill, nothing clipped). Its child is a site layout (`SiteHero`, …), laid out as `ShellSite` lays
- * it out, and it draws words where it would draw bars (`SitePageWords`). A mobile view is never drawn here: it is the
- * floating `MobilePage` highlight beside the frame. Outside a ContainerShell area it throws.
+ * own gradient, no light fill, nothing clipped). The page is the `SiteHero` layout with the site's words, laid out as
+ * `ShellSite` lays it out; `links` and `services` are required (fix round 1, R34: the brief's words, never a template
+ * default), and the page draws no bar. A mobile view is never drawn here: it is the floating `MobilePage` highlight
+ * beside the frame. Outside a ContainerShell area it throws.
  */
-export function ShellPage({ children }: ShellPageProps) {
+export function ShellPage({ name, headline, cta, photo, text, links, services }: ShellPageProps) {
   const area = useContext(ShellArea);
   if (!area) throw new Error('ShellPage goes in a ContainerShell area');
   return (
@@ -109,7 +116,12 @@ export function ShellPage({ children }: ShellPageProps) {
       position: 'absolute', left: 0, top: 0, width: area.width, height: area.height, overflow: 'hidden',
       backgroundColor: SURFACE_BASE, borderRadius: AREA_RADIUS, boxShadow: AREA_SHADOW,
     }}>
-      <SitePageWords.Provider value={true}><ShellSite>{children}</ShellSite></SitePageWords.Provider>
+      <SitePageWords.Provider value={true}>
+        <ShellSite>
+          <SiteHero name={name} headline={headline} links={links} services={services}
+            {...(cta !== undefined ? { cta } : {})} {...(photo !== undefined ? { photo } : {})} {...(text !== undefined ? { text } : {})} />
+        </ShellSite>
+      </SitePageWords.Provider>
     </div>
   );
 }

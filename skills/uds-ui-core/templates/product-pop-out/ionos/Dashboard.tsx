@@ -8,7 +8,7 @@
  */
 import { AppWindow } from './AppWindow';
 import { ContainerShell } from './ContainerShell';
-import { Avatar, C, Glyph, Tag, Txt, countUp, useBeat } from './layoutKit';
+import { Avatar, C, Glyph, Tag, Txt, countUp, fitCount, useBeat } from './layoutKit';
 
 export type DashboardProps = {
   product: string; width: number; height: number; frame?: 'app' | 'shell';
@@ -19,6 +19,11 @@ export type DashboardProps = {
 };
 
 const BAR = 30;
+/** The shell's gutter above its work area (ContainerShell's 24 px). */
+const GUTTER = 24;
+const LIST_ROW = 33;
+/** The chart card's height in the shell when it has the room (the gallery's). */
+const SHELL_CHART = 200;
 
 export function Dashboard({ product, width, height, frame = 'app', title, period, kpis, chart, list }: DashboardProps) {
   const beat = useBeat();
@@ -27,6 +32,14 @@ export function Dashboard({ product, width, height, frame = 'app', title, period
   const innerW = shell ? width - Math.max(56, Math.round((69 / 563) * width)) - 48 : width;
   const showList = !!list && innerW >= 520;
   const max = Math.max(...chart.values, 1);
+  // the chart row's height: the body less the title, the KPI row and the gaps; in the shell the gallery's 200 px while
+  // that fits above the shell's bottom edge, else what is left there, so nothing is cut through by the edge
+  const kpiH = 24 + 16 + 2 + 30 + (kpis.some((k) => k.delta) ? 2 + 16 : 0);
+  const above = 16 + (period ? 28 : 26) + 12 + kpiH + 12;
+  const shellRoom = height - GUTTER - above - 16;
+  const chartH = shell ? Math.min(SHELL_CHART, shellRoom) : Math.max(0, height - BAR) - above - 16;
+  // the list's whole rows (the card's bottom padding may take the last row's lower part: it clips at its padding box)
+  const nRows = list ? Math.min(4, fitCount(chartH - 12 - 20 - 10 - 4, LIST_ROW, 10)) : 0;
   const content = (
     <div style={{
       width: '100%', height: shell ? 'auto' : Math.max(0, height - BAR), boxSizing: 'border-box', padding: 16,
@@ -53,7 +66,7 @@ export function Dashboard({ product, width, height, frame = 'app', title, period
           </div>
         ))}
       </div>
-      <div style={{ flex: '1 1 0', minHeight: shell ? 200 : 0, display: 'flex', gap: 8 }}>
+      <div style={{ flex: shell ? `0 0 ${chartH}px` : '1 1 0', minHeight: 0, display: 'flex', gap: 8 }}>
         <div style={{
           flex: '2 1 0', minWidth: 0, borderRadius: 12, backgroundColor: C.base, padding: '12px 14px',
           display: 'flex', flexDirection: 'column', gap: 10,
@@ -79,7 +92,7 @@ export function Dashboard({ product, width, height, frame = 'app', title, period
             display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden',
           }}>
             <Txt t="strong">{list!.title}</Txt>
-            {list!.rows.slice(0, 4).map(([name, line], i) => (
+            {list!.rows.slice(0, nRows).map(([name, line], i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 0 }}>
                 <Avatar name={name} size={30} />
                 <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>

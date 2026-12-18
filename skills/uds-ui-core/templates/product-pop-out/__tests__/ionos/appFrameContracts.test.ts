@@ -11,7 +11,6 @@ import type { DashboardProps } from '../../ionos/Dashboard';
 import type { DomainSearchProps } from '../../ionos/DomainSearch';
 import type { MobilePageProps, MobileSiteProps } from '../../ionos/MobileSite';
 import type { ShellPageProps } from '../../ionos/ContainerShell';
-import type { SiteHeroProps } from '../../ionos/siteLayouts';
 import type {
   AiSuggestionProps, ControlCardProps, DomainCardProps, IncomingCallProps, StatusCardProps,
 } from '../../ionos/highlightCards';
@@ -62,10 +61,9 @@ export const SPECS: Record<string, Record<string, 'optional' | 'required'>> = {
     width: 'required', height: 'required', query: 'required', action: 'optional', pick: 'required', results: 'required',
     tags: 'required', ai: 'optional',
   }),
-  ShellPage: spec<ShellPageProps>({ children: 'required' }),
-  SiteHero: spec<SiteHeroProps>({
-    name: 'required', headline: 'required', cta: 'optional', photo: 'optional', links: 'optional', text: 'optional',
-    services: 'optional',
+  ShellPage: spec<ShellPageProps>({
+    name: 'required', headline: 'required', cta: 'optional', photo: 'optional', text: 'optional', links: 'required',
+    services: 'required',
   }),
   MobilePage: spec<MobilePageProps>({ width: 'required', pill: 'optional', children: 'required' }),
   MobileSite: spec<MobileSiteProps>({

@@ -11,7 +11,7 @@
 import { interpolateColors } from 'remotion';
 import { AppWindow } from './AppWindow';
 import { lineCount } from './textFit';
-import { Button, C, Glyph, ONE_LINE, OVERPASS, Txt, clamp, useBeat, wrapText } from './layoutKit';
+import { Button, C, Glyph, ONE_LINE, OVERPASS, Txt, clamp, fitCount, useBeat, wrapText } from './layoutKit';
 
 export type EditorProps = {
   product: string; width: number; height: number;
@@ -57,6 +57,10 @@ export function Editor({ product, width, height, sections, selected = 0, publish
   const showText = tl > 0 && pageH(true, true) <= cardH;
   const showServices = services.length > 0 && pageH(showText, true) <= cardH;
   const showNext = !!sections[2] && pageH(showText, showServices) + 4 + 20 <= cardH;
+  // fix round 1: the panel's sections and the pane's code lines that fit whole (a panel or pane clips at its padding box,
+  // so the last one may take part of the bottom padding)
+  const nSections = fitCount(cardH - 8 - 2, 40, 2);
+  const nLines = code ? fitCount(cardH - 10 - 52 - 14 - 2, 20, 4) : 0;
   const ringStyle = (on: boolean) => (on ? { boxShadow: `0 0 0 ${2 * ring}px ${C.base}, 0 0 0 ${4 * ring}px ${C.active}` } : {});
   const tag = (label: string) => (
     <div style={{
@@ -91,7 +95,7 @@ export function Editor({ product, width, height, sections, selected = 0, publish
               width: panelW, flexShrink: 0, borderRadius: 12, backgroundColor: C.base, padding: 8, boxSizing: 'border-box',
               display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden',
             }}>
-              {sections.map((s, i) => {
+              {sections.slice(0, nSections).map((s, i) => {
                 const on = i === selected;
                 return (
                   <div key={i} style={{
@@ -111,8 +115,8 @@ export function Editor({ product, width, height, sections, selected = 0, publish
                 flex: '1 1 0', minHeight: 0, borderRadius: 12, backgroundColor: C.ink, padding: '14px 16px', overflow: 'hidden',
                 display: 'flex', flexDirection: 'column', gap: 4,
               }}>
-                {code.map((l, i) => {
-                  const t = beat(0.1 + (0.35 * i) / code.length, 0.1 + (0.35 * (i + 1)) / code.length);
+                {code.slice(0, nLines).map((l, i, shown) => {
+                  const t = beat(0.1 + (0.35 * i) / shown.length, 0.1 + (0.35 * (i + 1)) / shown.length);
                   return (
                     <div key={i} style={{ display: 'flex', gap: 14, fontFamily: MONO, fontSize: 13, lineHeight: '20px', whiteSpace: 'pre', opacity: t, flexShrink: 0, minWidth: 0 }}>
                       <span style={{ color: '#5B6B80', width: 16, textAlign: 'right', flexShrink: 0 }}>{i + 1}</span>

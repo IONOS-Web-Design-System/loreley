@@ -33,6 +33,7 @@ import { Console } from '../../ionos/Console';
 import { Dashboard } from '../../ionos/Dashboard';
 import { DomainSearch } from '../../ionos/DomainSearch';
 import { AiSuggestion, ControlCard, DomainCard, IncomingCall, StatusCard } from '../../ionos/highlightCards';
+import { MobilePage, MobileSite } from '../../ionos/MobileSite';
 
 type Problem = { scene: string; text: string; why: string };
 type Measured = { problems: Problem[]; checked: number };
@@ -133,5 +134,30 @@ describe.skipIf(!chromiumAvailable())('the app-frame layouts in Chromium (CHROME
       [`DomainSearch ai ${w}x${hh}`, h(DomainSearch, { ...DOMAIN, width: w, height: hh, query: `${LONG} ${LONG2}`, pick: LONG2, results: [{ domain: `${LONG}-${LONG2}.de`, price: LONG2, note: LONG }], tags: [LONG, LONG2], ai: { product: LONG, label: LONG2 } })],
     ]);
     expect(problems(page(scenes), 10 * scenes.length)).toEqual([]);
+  }, 120_000);
+
+  // Fix round 1 (review of Task 6c): contract-legal counts the gallery's words never reached. A layout shows the whole rows
+  // that fit, never a sliced one: the Dashboard's list (3–4 rows), the Editor's code lines and sections, the mobile
+  // page's section under a long headline (R33).
+  it('more rows than fit: a 4-row Dashboard list, 12 code lines, 8 sections, a long mobile headline: no word is sliced', () => {
+    clock.frame = 119;
+    const lines = Array.from({ length: 12 }, (_, i) => `  line${i + 1}: 'holzwerk-maier-${i + 1}',`);
+    const sections = ['Header', 'Leistungen', 'Projekte', 'Team', 'Preise', 'Referenzen', 'Kontakt', 'Impressum'];
+    const leads: [string, string][] = [['Lena Vogt', 'Website-Anfrage'], ['Ömer Kaya', 'Badsanierung'], ['Clara Neumann', 'Rückruf erbeten'], ['Jonas Weber', 'Angebot Küche']];
+    const sizes = [compactFrame(1280, 720, 'M').frame, compactFrame(1280, 549, 'M').frame, compactFrame(1280, 549, 'S').frame];
+    const scenes: [string, ReactElement][] = sizes.flatMap(({ w, h: hh }) => [
+      [`Dashboard 4 rows ${w}x${hh}`, h(Dashboard, { ...DASH, width: w, height: hh, list: { title: 'Neue Leads', rows: leads } })],
+      [`Dashboard shell ${w}x${hh}`, h(Dashboard, { ...DASH, frame: 'shell', width: w, height: hh, list: { title: 'Neue Leads', rows: leads } })],
+      [`Editor code 12 lines ${w}x${hh}`, h(Editor, { ...EDITOR_4E85927E, width: w, height: hh, sections, site: { name: 'holzwerk-maier.de', headline: '' }, code: lines })],
+      [`Editor 8 sections ${w}x${hh}`, h(Editor, { ...EDITOR_4E85927E, width: w, height: hh, sections })],
+    ]);
+    const LONG_HEAD = 'Maßgefertigte Einbauküchen und Wohnmöbel aus Freiburg';
+    for (const width of [200, 178]) {
+      scenes.push([`MobilePage ${width}`, h('div', { style: { padding: 90 } }, h(MobilePage, { width, pill: 'Automatisch mobiloptimiert',
+        children: h(MobileSite, { name: 'Holzwerk Maier', headline: LONG_HEAD, text: 'Möbel nach Maß aus Freiburg – seit 1987, mit eigener Werkstatt.', cta: 'Termin anfragen', section: { title: 'Leistungen', items: ['Küchen', 'Möbelbau', 'Treppen'] } }) }))]);
+      scenes.push([`MobilePage long ${width}`, h('div', { style: { padding: 90 } }, h(MobilePage, { width,
+        children: h(MobileSite, { name: LONG, headline: `${LONG} ${LONG2} ${LONG}`, text: `${LONG2} ${LONG} ${LONG2}`, cta: LONG, section: { title: LONG2, items: [LONG, LONG2] } }) }))]);
+    }
+    expect(problems(page(scenes), 8 * scenes.length)).toEqual([]);
   }, 120_000);
 });

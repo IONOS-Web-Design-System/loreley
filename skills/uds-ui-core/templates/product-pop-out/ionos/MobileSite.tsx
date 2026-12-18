@@ -59,22 +59,28 @@ export function MobilePage({ width, pill, children }: MobilePageProps) {
   );
 }
 
-/** The section's rows that fit whole on a page `height` tall and `width` wide (the headline's and the line's lines from the
- *  Overpass estimate of `textFit.ts`, the line's Open Sans taken 12 % wider). */
-function rowsThatFit(width: number, height: number, headline: string, text: string | undefined, rows: number): number {
-  if (!Number.isFinite(height)) return rows;
+/**
+ * What of the page fits whole on a page `height` tall and `width` wide: the line under the headline (dropped when the
+ * call to action would not fit under it) and the section's rows; the section (its title too) only with at least one row
+ * (fix round 1, R33). The headline's and the line's lines come from the Overpass estimate of `textFit.ts`, the line's
+ * Open Sans taken 12 % wider. Outside a `MobilePage` there is no limit.
+ */
+function pageFit(width: number, height: number, headline: string, text: string | undefined, rows: number): { text: boolean; rows: number } {
+  if (!Number.isFinite(height)) return { text: !!text, rows };
   const inner = width - 32;
   const hl = Math.min(3, lineCount(wrapText(headline, inner, 21, 600, 'overpass'), 21, 600, inner));
   const tl = text ? Math.min(3, lineCount(wrapText(text, inner, 13), 13, 400, inner / 1.12)) : 0;
-  const top = 44 + 132 + 14 + 25 * hl + (text ? 6 + 18 * tl : 0) + 12 + 40 + 18 + 21;
+  const ctaBottom = (line: boolean) => 44 + 132 + 14 + 25 * hl + (line && tl ? 6 + 18 * tl : 0) + 12 + 40;
+  const line = tl > 0 && ctaBottom(true) <= height;
+  const top = ctaBottom(line) + 18 + 21;
   let n = 0;
   while (n < rows && top + 8 + (n + 1) * 46 + n * 8 <= height) n += 1;
-  return n;
+  return { text: line, rows: n };
 }
 
 export function MobileSite({ name, headline, text, cta, section, photo }: MobileSiteProps) {
   const { press, width, height } = useContext(MobilePageState);
-  const nRows = section ? rowsThatFit(width, height, headline, text, section.items.length) : 0;
+  const fit = pageFit(width, height, headline, text, section?.items.length ?? 0);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', overflow: 'hidden' }}>
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 8, padding: '14px 16px 10px', flexShrink: 0, backgroundColor: C.base, minWidth: 0 }}>
@@ -91,17 +97,17 @@ export function MobileSite({ name, headline, text, cta, section, photo }: Mobile
       </div>
       <div style={{ padding: '14px 16px 0', display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0, minWidth: 0 }}>
         <div style={{ fontFamily: OVERPASS, fontWeight: 600, fontSize: 21, lineHeight: '25px', color: C.ink, ...clamp(3) }}>{wrapText(headline, width - 32, 21, 600, 'overpass')}</div>
-        {text ? <Txt t="body" lines={3} room={width - 32} style={{ fontSize: 13, lineHeight: '18px' }}>{text}</Txt> : null}
+        {text && fit.text ? <Txt t="body" lines={3} room={width - 32} style={{ fontSize: 13, lineHeight: '18px' }}>{text}</Txt> : null}
       </div>
       <div style={{ padding: '12px 16px 0', flexShrink: 0, minWidth: 0 }}>
         <div style={{ height: 40, borderRadius: 8, backgroundColor: C.blue, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 12px', transform: `scale(${1 - 0.06 * press})` }}>
           <Txt t="strong" style={{ color: C.base }}>{cta}</Txt>
         </div>
       </div>
-      {section ? (
+      {section && fit.rows > 0 ? (
         <div style={{ padding: '18px 16px 16px', display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0, minWidth: 0 }}>
           <Txt t="title">{section.title}</Txt>
-          {section.items.slice(0, nRows).map((it, i) => (
+          {section.items.slice(0, fit.rows).map((it, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, borderRadius: 10, backgroundColor: C.subtle, padding: '10px 10px', minWidth: 0, flexShrink: 0 }}>
               <div style={{ width: 26, height: 26, borderRadius: 999, backgroundColor: C.base, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Glyph name="home" size={13} colour={C.accent} />

@@ -9,6 +9,8 @@
  */
 import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
 import { Img } from 'remotion';
+import { svgData as serviceGlyph } from '@ionos-web-design-system/icon/system/filled-circle-checkmark';
+import { FlatIcon } from '../promptWindow.icons';
 import { Bleed } from './Bleed';
 import { SkeletonBar } from './parts';
 import {
@@ -63,22 +65,21 @@ const Disc = ({ size = 11, fill = SKELETON }: { size?: number; fill?: string }) 
 );
 
 /**
- * Task 6c (user 2026-12-18, "fixed, reusable layouts filled with real words instead of skeleton bars"): inside a
- * `ShellPage` (ContainerShell: the customer's site as a page on the shell) a site draws words where it would draw bars:
- * its nav links, its service row and, when given, the line under its headline, with these defaults when the caller passes
- * none. Everywhere else (a MomentLayout window, `ShellSite`, a stored run) nothing changes: the bars stay, byte for byte.
+ * Task 6c (user 2026-12-18, "fixed, reusable layouts filled with real words instead of skeleton bars"): `links` as words,
+ * `text` and `services` draw the site's words where it would draw bars (a service with a small glyph, not the grey disc).
+ * Inside a `ShellPage` (ContainerShell: the customer's site as a page on the shell, which requires `links` and `services`)
+ * a missing one draws nothing, never a bar. No template word (fix round 1, R34: the page's words are the brief's, in its
+ * market). Everywhere else without them (a MomentLayout window, `ShellSite`, a stored run) the bars stay, byte for byte.
  */
 export const SitePageWords = createContext(false);
-const PAGE_LINKS = ['Leistungen', 'Über uns', 'Kontakt'];
-const PAGE_SERVICES = ['Küchen', 'Möbel nach Maß', 'Innenausbau'];
 
 export type SiteHeroProps = {
   name: string; headline: string; cta?: string; photo?: string;
-  /** The nav: a count of bars (default 3), or the link words (on a ShellPage, words by default). */
+  /** The nav: a count of bars (default 3), or the link words (up to 4). */
   links?: number | string[];
   /** A line under the headline (words; without it a bar, or nothing on a ShellPage). */
   text?: string;
-  /** The three-item row under the hero (words; without them bars, or the defaults on a ShellPage). */
+  /** The three-item row under the hero: words, each after a small glyph (without them bars, or nothing on a ShellPage). */
   services?: string[];
 };
 
@@ -86,8 +87,8 @@ export type SiteHeroProps = {
 export function SiteHero({ name: siteName, headline, cta, photo, links, text, services }: SiteHeroProps) {
   const page = useContext(SitePageWords);
   const count = typeof links === 'number' ? links : 3;
-  const linkWords = Array.isArray(links) ? links.slice(0, 4) : page ? PAGE_LINKS.slice(0, count) : null;
-  const rowWords = services ?? (page ? PAGE_SERVICES : null);
+  const linkWords = Array.isArray(links) ? links.slice(0, 4) : page ? [] : null;
+  const rowWords = services ?? (page ? [] : null);
   const sub = (tone: string) => (text
     ? <div style={{ ...label(5), color: tone, marginTop: 3, ...ELLIPSIS }}>{text}</div>
     : page ? null : <div style={{ marginTop: 4 }}><Line w={60} h={3} tone={tone === INK ? SURFACE_BASE : 'rgba(255,255,255,0.7)'} /></div>);
@@ -125,7 +126,7 @@ export function SiteHero({ name: siteName, headline, cta, photo, links, text, se
         {[0, 1, 2].map((i) => (
           <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
             {rowWords
-              ? (rowWords[i] ? <><Disc /><span style={{ ...label(6), color: INK, fontWeight: 600, ...ELLIPSIS }}>{rowWords[i]}</span></> : null)
+              ? (rowWords[i] ? <><div data-site-service="" style={{ display: 'flex', flexShrink: 0 }}><FlatIcon svg={serviceGlyph} size={9} colour={BUTTON_BLUE} /></div><span style={{ ...label(6), color: INK, fontWeight: 600, ...ELLIPSIS }}>{rowWords[i]}</span></> : null)
               : <><Disc /><div style={{ flex: 1 }}><Line w="100%" h={3} /></div></>}
           </div>
         ))}

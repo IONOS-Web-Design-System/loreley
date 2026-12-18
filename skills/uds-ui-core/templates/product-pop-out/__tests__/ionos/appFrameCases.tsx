@@ -15,7 +15,6 @@ import { Dashboard, type DashboardProps } from '../../ionos/Dashboard';
 import { DomainSearch, type DomainSearchProps } from '../../ionos/DomainSearch';
 import { MobilePage, MobileSite, type MobileSiteProps } from '../../ionos/MobileSite';
 import { ContainerShell, ShellPage } from '../../ionos/ContainerShell';
-import { SiteHero } from '../../ionos/siteLayouts';
 import { AiSuggestion, ControlCard, DomainCard, IncomingCall, StatusCard } from '../../ionos/highlightCards';
 import type { Corner, FrameSize } from '../../ionos/compactFrame';
 
@@ -201,8 +200,12 @@ export const DOMAIN_AI: Data<DomainSearchProps> = {
   tags: ['Verfügbar', 'Vergeben'],
   ai: { product: 'KI Domain-Generator', label: 'KI-Vorschläge für' },
 };
-/** c1405037 "Automatisch mobiloptimiert": the desktop page on the shell, the mobile page as the highlight. */
-export const SITE = { name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', cta: 'Termin anfragen' };
+/** c1405037 "Automatisch mobiloptimiert": the desktop page on the shell, the mobile page as the highlight. The page's
+ *  links and services are the brief's words (R34: required, no defaults). */
+export const SITE = {
+  name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', cta: 'Termin anfragen',
+  links: ['Leistungen', 'Über uns', 'Kontakt'], services: ['Küchen', 'Möbel nach Maß', 'Innenausbau'],
+};
 export const MOBILE: Omit<MobileSiteProps, 'photo'> = {
   name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text: 'Möbel nach Maß aus Freiburg – seit 1987.',
   cta: 'Termin anfragen', section: { title: 'Leistungen', items: ['Küchen', 'Möbelbau', 'Treppen'] },
@@ -224,7 +227,7 @@ export type AppFrameScene = {
 /** The customer's desktop site page on the shell (rounds 3–4). `photo` is a staticFile path in a render, none in a test. */
 export const sitePage = (photo?: string) => (w: number, h: number) => (
   <ContainerShell width={w} height={h} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[
-    <ShellPage><SiteHero {...SITE} {...(photo ? { photo } : {})} /></ShellPage>,
+    <ShellPage {...SITE} {...(photo ? { photo } : {})} />,
   ]} />
 );
 /** The mobile page as the floating highlight (round 4). */
