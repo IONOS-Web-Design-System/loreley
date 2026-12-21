@@ -17,7 +17,34 @@
  * not sliced by a clipping ancestor, and no word breaks across lines except at a soft or hard hyphen. It returns the
  * problems and the count of text elements it checked (anti-vacuity), and each checked element's font size against the
  * `data-fit-base` size its slot declares, when it does.
+ *
+ * `SHOWN` (Task 6j): the words a window body shows whole. Per scene, the text (soft hyphens dropped) of every element in a
+ * `[data-window-body]` with a direct text node that lies inside each clipping ancestor (2 px kept for the chat bubble's
+ * headroom and trim) and clear of the highlight (`[data-compact-highlight]`), so a message hidden or cut by the chat
+ * column's clip, or under the card, is not in the list.
  */
+export const SHOWN = `
+const out = {};
+for (const scene of document.querySelectorAll('[data-scene]')) {
+  const seen = [];
+  const hl = scene.querySelector('[data-compact-highlight]')?.getBoundingClientRect();
+  for (const body of scene.querySelectorAll('[data-window-body]')) for (const e of body.querySelectorAll('*')) {
+    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const r = e.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    let inside = !hl || r.right <= hl.left + 2 || r.left >= hl.right - 2 || r.bottom <= hl.top + 2 || r.top >= hl.bottom - 2;
+    for (let a = e.parentElement; a && a !== scene; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (s.overflow === 'visible' && s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+      const c = a.getBoundingClientRect();
+      if (r.top < c.top - 2 || r.bottom > c.bottom + 2 || r.left < c.left - 2 || r.right > c.right + 2) { inside = false; break; }
+    }
+    if (inside) seen.push(e.textContent.replaceAll('\\u00AD', '').trim());
+  }
+  out[scene.getAttribute('data-scene')] = seen;
+}
+return out;`;
+
 export const BLANK = `
 const CELL = 8, NEAR = 24;
 const out = {};

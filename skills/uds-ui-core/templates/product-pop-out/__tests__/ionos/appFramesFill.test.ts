@@ -24,10 +24,11 @@ vi.mock('remotion', async (importOriginal) => {
   };
 });
 
-import { MINIMUM } from './appFrameCases';
+import { MINIMUM, type MinimumScene } from './appFrameCases';
 import { CompactFrame, compactFrame } from '../../ionos/compactFrame';
+import { Conversation, type ConversationProps } from '../../ionos/Conversation';
 import { appFrameFontsAvailable, layoutInChromium } from './chromium';
-import { BLANK } from './appFrameMeasure';
+import { BLANK, SHOWN } from './appFrameMeasure';
 
 /** The four windows a layout is drawn at: M and S on the two board shapes. */
 export const WINDOWS = [
@@ -53,6 +54,36 @@ describe.skipIf(!appFrameFontsAvailable())('each layout fills its window at its 
     const over = ids.filter((id) => got[id]!.bands >= LIMIT).map((id) => `${id}: ${(got[id]!.bands * 100).toFixed(1)} %`);
     if (process.env.FILL_REPORT) console.log(ids.map((id) => `${id}: ${(got[id]!.bands * 100).toFixed(1)} %`).join('\n'));
     expect(over).toEqual([]);
+  }, 120_000);
+
+  // Task 6j (6i: 091b367e and 68191d42, Conversation at 1280×549 with a `result`, passed 3–4 messages and showed only
+  // the newest, a third of the window blank): every Conversation MINIMUM scene shows all its messages and its result, at
+  // every window, in CompactFrame with its card; 6i's four-message chat (091b367e) shows at least the contract's three.
+  it('a Conversation shows every message of its minimum, with and without a result, at every window (Task 6j)', () => {
+    clock.frame = 119;
+    const msgs = (el: ReactElement) => (el.props as ConversationProps).messages.map((m) => m.text);
+    const four: MinimumScene = { id: 'Conversation 091b367e', layout: 'Conversation', corner: 'bottom-left', card: MINIMUM[0]!.card,
+      frame: (w, hh) => h(Conversation, { width: w, height: hh, product: 'Anruf-Assistent', title: 'Julia Lehmann', subtitle: 'Anruf beantwortet · 10:42', glyph: 'phone',
+        status: 'KI am Telefon', input: 'Nachricht an den Anruf-Assistenten…', result: { title: 'Termin gebucht', subtitle: 'Donnerstag, 14:00 Uhr · Bestätigt' },
+        messages: [{ from: 'them', text: 'Hallo, ich möchte bitte einen Termin vereinbaren.' }, { from: 'ai', text: 'Gerne! Passt Ihnen Donnerstag um 14:00 Uhr?' },
+          { from: 'them', text: 'Ja, Donnerstag um 14:00 Uhr passt sehr gut.' }, { from: 'ai', text: 'Perfekt, Ihr Termin am Donnerstag ist eingetragen.' }] }) };
+    const scenes = [...MINIMUM.filter((m) => m.layout === 'Conversation'), four];
+    expect(scenes.length).toBeGreaterThanOrEqual(4);
+    const want: Record<string, string[]> = {};
+    const pages = scenes.flatMap((m) => WINDOWS.map(([k, size, H]) => {
+      clock.width = 1280; clock.height = H;
+      const id = `${m.id} · ${k}`;
+      const probe = m.frame(600, 400);
+      const texts = msgs(probe);
+      const result = (probe.props as ConversationProps).result?.title;
+      // the contract's minimum shows whole; a longer chat shows at least its newest three
+      want[id] = [...texts.slice(-3), ...(result ? [result] : [])];
+      const el = h(CompactFrame, { size, corner: m.corner, highlight: { node: m.card, width: 0, height: 0 }, children: (w: number, hh: number) => m.frame(w, hh) });
+      return `<div data-scene="${id}" style="position:relative;width:1280px;height:${H}px;margin:10px">${renderToStaticMarkup(el)}</div>`;
+    }));
+    const got = layoutInChromium<Record<string, string[]>>(pages.join(''), SHOWN);
+    const missing = Object.entries(want).flatMap(([id, texts]) => texts.filter((t) => !got[id]!.includes(t)).map((t) => `${id}: "${t}"`));
+    expect(missing).toEqual([]);
   }, 120_000);
 
   it('the measure can fail: a body whose lower half is empty measures over the limit', () => {

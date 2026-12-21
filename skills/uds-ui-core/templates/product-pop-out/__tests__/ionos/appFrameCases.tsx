@@ -391,6 +391,15 @@ const CART = <StatusCard glyph="cart" title="Warenkorb" rows={[{ text: 'atelier-
 export const MINIMUM: MinimumScene[] = [
   { id: 'Conversation', layout: 'Conversation', corner: 'bottom-left', card: CALL, frame: (w, h) => <Conversation width={w} height={h} product="KI-Telefonassistent" title="Lukas Hoffmann"
     messages={[{ from: 'them', text: 'Haben Sie Donnerstag einen Termin frei?' }, { from: 'ai', text: 'Ja, um 14:30 Uhr.' }, { from: 'them', text: 'Danke, passt.' }]} /> },
+  // Task 6j (6i: 091b367e and 68191d42, at 1280×549 with a `result`, showed only the newest message): the same with a
+  // result, and the 6i run's own three messages (each within the 60 budget) with its result
+  { id: 'Conversation result', layout: 'Conversation', corner: 'bottom-left', card: CALL, frame: (w, h) => <Conversation width={w} height={h} product="KI-Telefonassistent" title="Lukas Hoffmann"
+    messages={[{ from: 'them', text: 'Haben Sie Donnerstag einen Termin frei?' }, { from: 'ai', text: 'Ja, um 14:30 Uhr.' }, { from: 'them', text: 'Danke, passt.' }]}
+    result={{ title: 'Termin gebucht', subtitle: 'Do., 14:30 Uhr' }} /> },
+  { id: 'Conversation 68191d42', layout: 'Conversation', corner: 'bottom-left', card: CALL, frame: (w, h) => <Conversation width={w} height={h} product="AI Frontdesk"
+    title="Automatisches Transkript" subtitle="Rezeptanfrage für Folgemedikation" glyph="phone" status="Angenommen" input="Notiz zum Anruf hinzufügen …"
+    messages={[{ from: 'ai', text: 'Guten Abend! Wie kann ich Ihnen helfen?' }, { from: 'them', text: 'Ich benötige ein Rezept für meine Folgemedikation.' }, { from: 'ai', text: 'Gerne, Ihre Anfrage ist für die Praxis hinterlegt.' }]}
+    result={{ title: 'Gespeichert', subtitle: '20:15 Uhr · Zur Freigabe bereit' }} /> },
   { id: 'MasterDetail', layout: 'MasterDetail', corner: 'bottom-left', card: SUGGEST, frame: (w, h) => <MasterDetail width={w} height={h} product="CRM"
     rows={[{ title: 'Lena Braun', line: 'Angebot offen' }, { title: 'Jan Köhler', line: 'Rückruf' }, { title: 'Sophie Neumann', line: 'Termin' }]}
     detail={{ title: 'Lena Braun' }} facts={[['Wert', '3.600 €'], ['Kontakt', 'vor 7 Tagen']]}

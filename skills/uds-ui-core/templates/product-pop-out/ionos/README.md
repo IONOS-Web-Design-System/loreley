@@ -327,7 +327,8 @@ its corner (as it ships), each layout leaves under 20 % of its window body blank
 1280×720 and 1280×549; a colour slab counts as empty; the layouts keep their words out from under the card): Setup's tiles take the step's height,
 its fields stack, and a wizard footer closes it (a back glyph and the forward action, or a forward glyph); the Console's
 chart takes the area its instances leave; DomainSearch's rows share the room and its cart bar (the picked domain and its
-price) lands after the press; a Conversation always has its composer and its messages spread a little; MasterDetail's
+price) lands after the press; a Conversation has its composer (Task 6j: a `result` the messages need the room for takes its place, at the right) and
+its messages spread a little; MasterDetail's
 rows share the list, its activity spreads and the record ends in its quick actions (glyphs); the Editor's hero is its
 own height, its service tiles take the room (glyph over label) and the page's further sections follow by title; its
 shell side area ends in a design card (the theme's colours, a type sample); a short code file takes a taller line; the
