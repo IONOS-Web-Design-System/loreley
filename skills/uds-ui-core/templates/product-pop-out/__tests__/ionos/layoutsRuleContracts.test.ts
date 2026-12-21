@@ -119,6 +119,15 @@ describe('the rules quote the README contracts as Task 6g left them: counts, bud
     expect(fc).not.toMatch(/\b600\b/);
   });
 
+  // Task 6j fix round 1 (review finding 2, ruling R48): the Conversation's composer gives way to a result that needs its
+  // room, so its contract no longer promises it always; layouts.md quotes the README's line (the test above holds them equal).
+  it('the Conversation\'s `input`: the composer is drawn unless a `result` needs its room (README and layouts.md)', () => {
+    const line = readmeContract('Conversation').split('\n').find((l) => l.trimStart().startsWith('input?='));
+    expect(line).toContain('(the composer is drawn unless a `result` needs its room)');
+    expect(readmeContract('Conversation')).not.toContain('always drawn');
+    expect(sectionBlock(readFileSync(LAYOUTS, 'utf8'), '### `Conversation`')).toContain('(the composer is drawn unless a `result` needs its room)');
+  });
+
   it('large-hybrid.md: the shipped AiSuggestion and StatusCard as their types, each with the README\'s contract and budgets', () => {
     expect(existsSync(HYBRID), HYBRID).toBe(true);
     const text = readFileSync(HYBRID, 'utf8');

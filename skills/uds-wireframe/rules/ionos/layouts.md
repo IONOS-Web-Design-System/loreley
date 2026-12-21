@@ -32,7 +32,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 <Conversation product width height title="Sophie Neumann" subtitle?="Anruf · Sa., 18:42"
   glyph?="phone" status?="KI am Telefon"              // head band: who, what, a live status
   messages={[{ from: 'them' | 'ai', text }]}           // 3–4 (Task 6g: 3 at least), oldest first; the last 'ai' streams in
-  input?="Nachricht an die KI"                          // the composer's placeholder (the composer is always drawn)
+  input?="Nachricht an die KI"                          // the composer's placeholder (the composer is drawn unless a `result` needs its room)
   result?={{ title: 'Website erstellt', subtitle? }}    // a ✓ result under the last reply (prompt → result)
 />
 // budgets Conversation: title ≤ 32, subtitle ≤ 38, status ≤ 20, messages[].text ≤ 60, input ≤ 60

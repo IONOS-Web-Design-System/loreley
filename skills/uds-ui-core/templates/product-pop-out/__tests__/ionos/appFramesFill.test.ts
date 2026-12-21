@@ -24,7 +24,7 @@ vi.mock('remotion', async (importOriginal) => {
   };
 });
 
-import { MINIMUM, type MinimumScene } from './appFrameCases';
+import { CONVERSATION_BUDGET, MINIMUM, type MinimumScene } from './appFrameCases';
 import { CompactFrame, compactFrame } from '../../ionos/compactFrame';
 import { Conversation, type ConversationProps } from '../../ionos/Conversation';
 import { appFrameFontsAvailable, layoutInChromium } from './chromium';
@@ -36,12 +36,17 @@ export const WINDOWS = [
 ] as const;
 void compactFrame;
 const LIMIT = 0.2;
+/** Task 6j fix round 1 (ruling R48): the windows at M, a Conversation's `CompactFrame` default, where a chat at its messages'
+ *  budget must show all three; at S fewer may show. */
+const M_WINDOWS = WINDOWS.filter(([, size]) => size === 'M');
 
 describe.skipIf(!appFrameFontsAvailable())('each layout fills its window at its minimum content (Task 6g)', () => {
-  it('every MINIMUM scene in CompactFrame with its card, at every window: under 20 % of the body blank', () => {
+  it('every MINIMUM scene in CompactFrame with its card, at every window (the budget-length chats at M): under 20 % of the body blank', () => {
     clock.frame = 119;
     const ids: string[] = [];
-    const pages = MINIMUM.flatMap((m) => WINDOWS.map(([k, size, H]) => {
+    const runs: Array<[MinimumScene, readonly (typeof WINDOWS)[number][]]> = [...MINIMUM.map((m) => [m, WINDOWS] as [MinimumScene, typeof WINDOWS]),
+      ...CONVERSATION_BUDGET.map((m) => [m, M_WINDOWS] as [MinimumScene, typeof M_WINDOWS])];
+    const pages = runs.flatMap(([m, windows]) => windows.map(([k, size, H]) => {
       clock.width = 1280; clock.height = H;
       const id = `${m.id} · ${k}`;
       ids.push(id);
@@ -67,10 +72,12 @@ describe.skipIf(!appFrameFontsAvailable())('each layout fills its window at its 
         status: 'KI am Telefon', input: 'Nachricht an den Anruf-Assistenten…', result: { title: 'Termin gebucht', subtitle: 'Donnerstag, 14:00 Uhr · Bestätigt' },
         messages: [{ from: 'them', text: 'Hallo, ich möchte bitte einen Termin vereinbaren.' }, { from: 'ai', text: 'Gerne! Passt Ihnen Donnerstag um 14:00 Uhr?' },
           { from: 'them', text: 'Ja, Donnerstag um 14:00 Uhr passt sehr gut.' }, { from: 'ai', text: 'Perfekt, Ihr Termin am Donnerstag ist eingetragen.' }] }) };
-    const scenes = [...MINIMUM.filter((m) => m.layout === 'Conversation'), four];
-    expect(scenes.length).toBeGreaterThanOrEqual(4);
+    // Fix round 1 (ruling R48): the budget-length chats at M only, where they show all three
+    const runs: Array<[MinimumScene, readonly (typeof WINDOWS)[number][]]> = [...[...MINIMUM.filter((m) => m.layout === 'Conversation'), four]
+      .map((m) => [m, WINDOWS] as [MinimumScene, typeof WINDOWS]), ...CONVERSATION_BUDGET.map((m) => [m, M_WINDOWS] as [MinimumScene, typeof M_WINDOWS])];
+    expect(runs.length).toBeGreaterThanOrEqual(10);
     const want: Record<string, string[]> = {};
-    const pages = scenes.flatMap((m) => WINDOWS.map(([k, size, H]) => {
+    const pages = runs.flatMap(([m, windows]) => windows.map(([k, size, H]) => {
       clock.width = 1280; clock.height = H;
       const id = `${m.id} · ${k}`;
       const probe = m.frame(600, 400);
@@ -85,6 +92,23 @@ describe.skipIf(!appFrameFontsAvailable())('each layout fills its window at its 
     const missing = Object.entries(want).flatMap(([id, texts]) => texts.filter((t) => !got[id]!.includes(t)).map((t) => `${id}: "${t}"`));
     expect(missing).toEqual([]);
   }, 120_000);
+
+  // Fix round 1 (review finding 2): a chat without a result keeps its composer (the prompt field with `input`) at every
+  // window; it gives way only to a result that needs its room, or when not even the newest message fits.
+  it('without a result the composer is drawn, at every window (Task 6j fix round 1)', () => {
+    clock.frame = 119;
+    const bare = CONVERSATION_BUDGET.filter((m) => !(m.frame(600, 400).props as ConversationProps).result);
+    expect(bare.length).toBe(3);
+    const gone: string[] = [];
+    // with its card, and without one (no highlight zone: the whole body is the chat's)
+    for (const m of bare) for (const [k, size, H] of WINDOWS) for (const card of [true, false]) {
+      clock.width = 1280; clock.height = H;
+      const markup = renderToStaticMarkup(h(CompactFrame, { size, corner: m.corner, ...(card ? { highlight: { node: m.card, width: 0, height: 0 } } : {}),
+        children: (w: number, hh: number) => m.frame(w, hh) }));
+      if (!markup.includes('Nachricht an die KI')) gone.push(`${m.id} · ${k}${card ? '' : ', no card'}`);
+    }
+    expect(gone).toEqual([]);
+  });
 
   it('the measure can fail: a body whose lower half is empty measures over the limit', () => {
     const markup = renderToStaticMarkup(h('div', { 'data-scene': 'half' }, h('div', { 'data-window-body': '', style: { width: 400, height: 400, background: '#fff' } },

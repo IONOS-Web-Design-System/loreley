@@ -328,7 +328,7 @@ its corner (as it ships), each layout leaves under 20 % of its window body blank
 its fields stack, and a wizard footer closes it (a back glyph and the forward action, or a forward glyph); the Console's
 chart takes the area its instances leave; DomainSearch's rows share the room and its cart bar (the picked domain and its
 price) lands after the press; a Conversation has its composer (Task 6j: a `result` the messages need the room for takes its place, at the right) and
-its messages spread a little; MasterDetail's
+its messages spread a little, three at their budget at M (its default), while at size S fewer messages may show; MasterDetail's
 rows share the list, its activity spreads and the record ends in its quick actions (glyphs); the Editor's hero is its
 own height, its service tiles take the room (glyph over label) and the page's further sections follow by title; its
 shell side area ends in a design card (the theme's colours, a type sample); a short code file takes a taller line; the
@@ -398,7 +398,7 @@ together.
 <Conversation product width height title="Sophie Neumann" subtitle?="Anruf · Sa., 18:42"
   glyph?="phone" status?="KI am Telefon"              // head band: who, what, a live status
   messages={[{ from: 'them' | 'ai', text }]}           // 3–4 (Task 6g: 3 at least), oldest first; the last 'ai' streams in
-  input?="Nachricht an die KI"                          // the composer's placeholder (the composer is always drawn)
+  input?="Nachricht an die KI"                          // the composer's placeholder (the composer is drawn unless a `result` needs its room)
   result?={{ title: 'Website erstellt', subtitle? }}    // a ✓ result under the last reply (prompt → result)
 />
 // budgets Conversation: title ≤ 32, subtitle ≤ 38, status ≤ 20, messages[].text ≤ 60, input ≤ 60

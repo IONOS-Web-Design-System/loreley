@@ -14,6 +14,8 @@
  * messages: the composer at the foot (a result under the last reply), then the result as the foot in the composer's
  * place (right, beside the bottom-left card); at each, the bubbles at their width, then wider (90 % of the body: fewer
  * lines), then also the head band compact (48 px, a 32 px disc; the body's gaps 10).
+ * Fix round 1 (ruling R48): the composer is drawn unless a `result` needs its room (or not even the newest message fits);
+ * at M, the Conversation's `CompactFrame` default, three messages at their budget show; at S fewer may show.
  */
 import { useCurrentFrame } from 'remotion';
 import { AppWindow } from './AppWindow';
@@ -90,8 +92,7 @@ export function Conversation({ product, width, height, title, subtitle, glyph, s
   const resultH = result ? resultCardHeight({ title: result.title, ...(result.subtitle ? { subtitle: result.subtitle } : {}), maxWidth: baseW }) : 0;
   // the room for the messages under the head band and above the foot (less the result card under the last reply), ending
   // above the highlight where it comes up over the body from below
-  const steps = [...STEPS.filter((st) => st.foot === 'field' || result), { foot: 'none' as Foot, wide: true, compact: true }];
-  const bodies = steps.map(({ foot, wide, compact }) => {
+  const bodyOf = ({ foot, wide, compact }: { foot: Foot; wide: boolean; compact: boolean }) => {
     const bubbleW = wide ? Math.round(inner * 0.9) : baseW;
     const g = compact ? ROW_GAP_COMPACT : ROW_GAP;
     const top = BAR + pad + (compact ? HEAD_COMPACT : HEAD) + g;
@@ -100,11 +101,13 @@ export function Conversation({ product, width, height, title, subtitle, glyph, s
     const room = bottom - top - (foot !== 'result' && result && ai ? 8 + resultH : 0);
     const heights = messages.map((m) => bubbleH(m, bubbleW, lang));
     return { foot, compact, bubbleW, room, heights, n: fitting(heights, room) };
-  });
-  const most = bodies.reduce((a, b) => (b.n > a.n ? b : a));
-  // when not even the newest fits, the most room: the composer gives way
-  const { foot, compact, bubbleW, room, heights } = most.n ? most : bodies[bodies.length - 1]!;
-  const from = messages.length - Math.max(1, Math.min(messages.length, most.n));
+  };
+  const most = STEPS.filter((st) => st.foot === 'field' || result).map(bodyOf).reduce((a, b) => (b.n > a.n ? b : a));
+  // Fix round 1 (review finding 2, ruling R48): the foot (the composer, or the result in its place) gives way only when no
+  // body shows even the newest message; never to show more of them (a chat at S may show fewer)
+  const pick = most.n ? most : bodyOf({ foot: 'none', wide: true, compact: true });
+  const { foot, compact, bubbleW, room, heights } = pick;
+  const from = messages.length - Math.max(1, Math.min(messages.length, pick.n));
   const shown = messages.slice(from);
   // fix round 1: the messages spread into the room they leave (10–20 px apart), as a call transcript's rhythm
   const used = heights.slice(from).reduce((a, v) => a + v, 0);

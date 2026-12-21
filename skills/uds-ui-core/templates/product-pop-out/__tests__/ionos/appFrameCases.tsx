@@ -5,7 +5,7 @@
  * Chromium layout checks and the still renders all read these.
  */
 import type { ReactElement } from 'react';
-import { Conversation, type ConversationProps } from '../../ionos/Conversation';
+import { Conversation, type ConversationProps, type Message } from '../../ionos/Conversation';
 import { MasterDetail, type MasterDetailProps } from '../../ionos/MasterDetail';
 import { Setup, type SetupProps } from '../../ionos/Setup';
 import { Editor, type EditorProps } from '../../ionos/Editor';
@@ -429,4 +429,30 @@ export const MINIMUM: MinimumScene[] = [
     ai={{ product: 'KI Domain-Generator', label: 'KI-Vorschläge für' }} /> },
   { id: 'ShellPage', layout: 'ShellPage', corner: 'bottom-right', card: <MobilePage width={200} pill="Automatisch mobiloptimiert"><MobileSite name="Atelier Nord" headline="Räume, die passen" cta="Termin anfragen" section={{ title: 'Leistungen', items: ['Wohnen', 'Gewerbe'] }} /></MobilePage>, inside: 0.62, frame: (w, h) => <ContainerShell width={w} height={h} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[
     <ShellPage name="Atelier Nord" headline="Räume, die passen" links={['Leistungen', 'Kontakt']} services={['Wohnen', 'Gewerbe', 'Beratung']} />]} /> },
+];
+
+/**
+ * Task 6j fix round 1 (review finding 1, ruling R48): three-message chats at the messages' 60-character budget (59/58/56,
+ * 47/49/41, 60/60/59), with and without a result. At M, `CompactFrame`'s default for a Conversation, they show all three and
+ * fill the window (`appFramesFill.test.ts` at M on 1280×720 and 1280×549); at S fewer may show (the README says so). Each
+ * has an `input`, so a test sees whether the composer is drawn.
+ */
+const chat = (id: string, messages: Array<[Message['from'], string]>, result?: { title: string; subtitle?: string }): MinimumScene => ({
+  id, layout: 'Conversation', corner: 'bottom-left', card: CALL, frame: (w, h) => <Conversation width={w} height={h} product="KI-Telefonassistent"
+    title="Lena Keller" subtitle="Anruf · Fr., 16:20" glyph="phone" status="KI am Telefon" input="Nachricht an die KI"
+    messages={messages.map(([from, text]) => ({ from, text }))} {...(result ? { result } : {})} />,
+});
+const LONG_A: Array<[Message['from'], string]> = [['them', 'Guten Tag, ich möchte meinen Termin am Freitag verschieben.'],
+  ['ai', 'Gern, Frau Keller. Passt Ihnen Montag um 10:30 Uhr besser?'], ['them', 'Ja, Montag um 10:30 Uhr passt mir sehr gut, vielen Dank.']];
+const MID_B: Array<[Message['from'], string]> = [['them', 'Hallo, ist für Samstag ein Tisch für vier frei?'],
+  ['ai', 'Ja, um 19 Uhr ist noch ein Tisch am Fenster frei.'], ['them', 'Super, bitte auf Becker eintragen, danke.']];
+const LONG_C: Array<[Message['from'], string]> = [['them', 'Guten Abend, ich brauche ein neues Rezept für mein Ramipril.'],
+  ['ai', 'Gern, Herr Wagner. Ich gebe die Anfrage an Dr. Weber weiter.'], ['them', 'Kann ich das Rezept am Montag ab 9 Uhr in der Praxis holen?']];
+export const CONVERSATION_BUDGET: MinimumScene[] = [
+  chat('Conversation budget 59/58/56', LONG_A),
+  chat('Conversation budget 59/58/56 result', LONG_A, { title: 'Termin verschoben', subtitle: 'Mo., 10:30 Uhr · Bestätigt' }),
+  chat('Conversation budget 47/49/41', MID_B),
+  chat('Conversation budget 47/49/41 result', MID_B, { title: 'Tisch reserviert', subtitle: 'Sa., 19 Uhr · 4 Personen' }),
+  chat('Conversation budget 60/60/59', LONG_C),
+  chat('Conversation budget 60/60/59 result', LONG_C, { title: 'Rezept angefragt', subtitle: 'Abholung Mo., ab 9 Uhr' }),
 ];
