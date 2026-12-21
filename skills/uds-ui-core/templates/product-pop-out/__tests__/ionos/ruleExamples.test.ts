@@ -148,11 +148,15 @@ describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame e
 
   // Task 6d: the per-shape geometry the examples computed (a 50 / 72 / 116 / 130 % band) is gone. Fix round 1 (R39):
   // `CompactFrame` places a named layout and its card (a phone frame keeps its phone shape), so the one example is a
-  // named layout, its words from `texts`, at its corner and size.
-  it('carries one example: CompactFrame holding the named Console layout and its ControlCard; no geometry of its own', () => {
+  // named layout, its words from `texts`, at its corner. Task 6f: and at CompactFrame's default size (M): codegen copied
+  // the example's `size={height < 600 ? 'S' : 'M'}` (the Console's small window) onto other layouts (Task 6e, 7 of 13
+  // 1280x549 renders); the S window is the Console section's alone (layouts.md).
+  it('carries one example: CompactFrame holding the named Console layout and its ControlCard; no geometry or size of its own', () => {
     const [example, ...rest] = examples();
     expect(rest).toHaveLength(0);
-    expect(example).toMatch(/<CompactFrame size=\{height < 600 \? 'S' : 'M'\} corner="bottom-right" highlight=\{\{ width: 320, height: 170, node: \(\s*<ControlCard /);
+    expect(example).toMatch(/<CompactFrame corner="bottom-right" highlight=\{\{ width: 320, height: 170, node: \(\s*<ControlCard /);
+    expect(example).not.toMatch(/<CompactFrame\b[^>]*\bsize=/);
+    expect(example).not.toContain('useVideoConfig');
     expect(example).toMatch(/\{\(w, h\) => <Console width=\{w\} height=\{h\} /);
     // nothing positions or sizes the frame or the card but CompactFrame
     expect(example).not.toMatch(/position: 'absolute'|left:|top:|Math\.round|scale\(/);
@@ -185,12 +189,16 @@ describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame e
 
   // Fix round 1 (R10) checked that the highlight hangs on the FRAME's corner, never on the canvas (review 1 found it 233 px
   // below the frame on 1080×1080); Task 6d: CompactFrame owns it, at the layout's corner, inside the canvas.
+  // Task 6f: the example is a Console on a canvas 600 px high or more, at CompactFrame's default M; under 600 px the Console's
+  // section (layouts.md) sets `size="S"`, which this check adds to the example there. (At M on 1280×549 the rendered
+  // ControlCard ends about 5 px below the 6 % margin: the S window is the Console's for a reason.)
   type Rect = { x: number; y: number; w: number; h: number };
-  const geometry = async (width: number, height: number) => {
+  const geometry = async (width: number, height: number, size: 'M' | 'S') => {
     const saved = { ...clock };
     try {
       Object.assign(clock, { width, height, durationInFrames: 150, frame: 149 });
-      const c = await runExample(wrapExample(examples()[0]!, 0));
+      const block = size === 'M' ? examples()[0]! : examples()[0]!.replace('<CompactFrame ', `<CompactFrame size="${size}" `);
+      const c = await runExample(wrapExample(block, 0));
       return layoutInChromium<{ frame: Rect; highlight: Rect | null }>(
         `<div id="canvas" style="position:relative;width:${width}px;height:${height}px;overflow:hidden">${renderToStaticMarkup(createElement(c, { texts: TEXTS }))}</div>`,
         `const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
@@ -202,9 +210,10 @@ describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame e
   };
   const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   for (const [width, height] of [[1280, 720], [1080, 1080], [1280, 960], [1920, 640], [1280, 549]] as const) {
-    it.skipIf(!chromiumAvailable())(`${width}x${height}: CompactFrame's window (S under 600 px high), the card straddling its bottom-right, inside the canvas (Chromium)`, async () => {
-      const { frame, highlight } = await geometry(width, height);
-      const g = compactFrame(width, height, height < 600 ? 'S' : 'M', { width: 320, height: 170, corner: 'bottom-right' });
+    const size = height < 600 ? 'S' : 'M';
+    it.skipIf(!chromiumAvailable())(`${width}x${height}: CompactFrame's window (${size === 'M' ? 'M, the example\'s default' : 'S, the Console section\'s under 600 px'}), the card straddling its bottom-right, inside the canvas (Chromium)`, async () => {
+      const { frame, highlight } = await geometry(width, height, size);
+      const g = compactFrame(width, height, size, { width: 320, height: 170, corner: 'bottom-right' });
       expect(frame).toEqual({ x: g.frame.x, y: g.frame.y, w: g.frame.w, h: g.frame.h });
       expect(highlight).not.toBeNull();
       expect(overlaps(highlight!, frame)).toBe(true);

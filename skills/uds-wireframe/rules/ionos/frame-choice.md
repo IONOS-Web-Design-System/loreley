@@ -52,17 +52,16 @@ For an AI product or a dashboard view without a layout. `productName`: the produ
 
 ## Precedence
 
-The templates' own chrome and layouts (the shell's gradient, rail and containers; the rail's glyphs; AppWindow's blue header and its dashboard and list layouts; the app-frame layouts and cards) override `visual-language.md` and the light default of `surface-theme.md` for those parts only. Everything you draw yourself follows them; a customer's site keeps its own design.
+The templates' own chrome and layouts (the shell's gradient, rail and containers; the rail's glyphs; AppWindow's blue header and its dashboard and list layouts; the app-frame layouts and cards) override `visual-language.md` and the brand rules' light default for those parts only. Everything you draw yourself follows them; a customer's site keeps its own design.
 
 ## Example
 
-The `Console` layout the brief names (`layout: Console; highlight: ControlCard`), its words in `texts`.
+The `Console` layout the brief names (`layout: Console; highlight: ControlCard`) on a canvas 600 px high or more, its words in `texts`.
 
 ```tsx
 // CompactFrame: './uds/ionos/compactFrame'; Console: './uds/ionos/Console'; ControlCard: './uds/ionos/highlightCards'
-const { height } = useVideoConfig();
 <AbsoluteFill style={{ background: transparent ? 'transparent' : '#0B2A63' }}>
-  <CompactFrame size={height < 600 ? 'S' : 'M'} corner="bottom-right" highlight={{ width: 320, height: 170, node: (
+  <CompactFrame corner="bottom-right" highlight={{ width: 320, height: 170, node: (
     <ControlCard title={texts.control ?? ''} label={texts.server ?? ''} steps={[texts.step1 ?? '', texts.step2 ?? '', texts.step3 ?? '']}
       from={0} to={1} action={texts.action ?? ''} width={320} />) }}>
     {(w, h) => <Console width={w} height={h} title={texts.server ?? ''} metrics={[[texts.cpuLabel ?? '', texts.cpu ?? ''], [texts.ramLabel ?? '', texts.ram ?? '']]}

@@ -8,7 +8,9 @@
 # `replaces` list, its size cap, the user's frame order and only template names that exist (agent-svc inlines it by its
 # frontmatter alone); each text agent-svc cuts on the reset's renders (IONOS_LARGE_RESET_CUTS, Task 6a) occurs exactly
 # once in its rule; the photo-hybrid rule large-hybrid.md (prompt diet set A) keeps its scope, `replaces`, size cap and
-# the generated-asset backdrop contract; neither names a rule it replaces.
+# the generated-asset backdrop contract; the layouts rule its sections; the brand digest large-brand.md (set B, Task 6f)
+# its scope, `replaces` and size cap; only the Console's section names the small window; no IONOS-large-only rule names a
+# rule the reset replaces.
 # scripts/*.test.mjs (node --test): the plugins' structure (plugins.test.mjs), the uds-design-system release scripts,
 # the imagine client, and that the visual-language rule stays outside rules/, where the prompt loaders read.
 name: skills-guards

@@ -33,11 +33,14 @@
  *      in agent-svc `src/agents/prompt.ts`; Task 6a, ruling R18) occurs exactly once in its file. agent-svc matches these
  *      texts literally and, on a miss, logs and leaves the rule as written, so a reworded sentence would silently bring
  *      back the light canvas or the imageSlug-built photo name. Change a text here and there together. Ruling R28 (Task
- *      6b): the cuts in the files frame-choice.md and large-hybrid.md replace stay; those rules need the run's templates,
- *      and a render whose templates failed carries the files again. Ruling R31 (Task 6b fix round 1): large-hybrid.md's
+ *      6b): the cuts in the files frame-choice.md, large-hybrid.md (and, Task 6f, large-brand.md) replace stay; those rules
+ *      need the run's templates, and a render whose templates failed carries the files again. Ruling R31 (Task 6b fix round 1): large-hybrid.md's
  *      two frame paragraphs are cuts too, one per embed-style family, so each must occur exactly once.
- *   7. Neither rule names a file it replaces (a backticked `<name>.md` that one of its `replaces` labels ends with): the
- *      prompt that carries the rule never carries that file.
+ *   7. No IONOS-large-only rule names a file the reset replaces on its renders (a backticked `<name>.md` that one of
+ *      those `replaces` labels ends with): the prompt that carries the rule never carries that file. Task 6f: the
+ *      plain rules (frame-choice.md, layouts.md) against frame-choice.md's and large-brand.md's lists, large-hybrid.md
+ *      against its own and large-brand.md's, large-brand.md (plain and hybrid) against all three. A rule that holds
+ *      against large-brand.md's list holds without it too (the tree without large-brand.md replaces less).
  *   8. `large-hybrid.md` (prompt diet set A, H1): its frontmatter is exactly `LARGE_HYBRID_FRONTMATTER` (`small: false`,
  *      `styles: [opaque-embed]`, `stage: false`, `requires: [templates]`, and `replaces:` the seven rules of
  *      `LARGE_HYBRID_REPLACES`); at most `LARGE_HYBRID_MAX_CHARS`; every template it names exists (rule 3); it never
@@ -51,6 +54,16 @@
  *      layout keeps; `### \`<Layout>\``; `### \`<Card>\` (highlight)`), no `#`/`##` heading after the first section (a
  *      slice keeps the text before the first section only); each card states its height (`CompactFrame` needs it); every
  *      template it names exists (rule 3); never `MomentLayout`; never a file frame-choice.md replaces (rule 7).
+ *  10. `large-brand.md` (prompt diet set B, Task 6f, 2026-12-21: the IONOS large brand digest the user adopted after the
+ *      Task 6e comparison): its frontmatter is exactly `LARGE_BRAND_FRONTMATTER` (`small: false`, `styles: [plain,
+ *      opaque-embed]`, `stage: false`, `requires: [templates]`, and `replaces:` the eight rules of `LARGE_BRAND_REPLACES`:
+ *      the five uds-style-guide IONOS rules, ionos/composition.md, ionos/asset-integration.md and shared/surface-theme.md);
+ *      at most `LARGE_BRAND_MAX_CHARS`; never `MomentLayout`; never a file the reset replaces (rule 7). It names no
+ *      template (its `ThemeProvider` and `Kit*` are the kit's), so rule 3 does not read it. agent-svc inlines it, and
+ *      applies its `replaces`, only on the reset's release (frame-choice.md with its templates), as the other three.
+ *  11. The small window is the Console's alone (Task 6f): a `<CompactFrame>` in frame-choice.md's examples sets no `size`
+ *      (M is the default; Task 6e: codegen copied the Console example's `size={height < 600 ? 'S' : 'M'}` onto other
+ *      layouts), and in layouts.md only the `Console` section names size S, as "size S on a canvas under 600 px high".
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine (no rule or no template folder: "read nothing" is never "clean").
  *
@@ -68,6 +81,7 @@ const SKILLS = process.env.SKILLS_DIR ?? join(ROOT, 'skills');
 const RULE = join(SKILLS, 'uds-wireframe', 'rules', 'ionos', 'frame-choice.md');
 const LAYOUTS_RULE = join(SKILLS, 'uds-wireframe', 'rules', 'ionos', 'layouts.md');
 const HYBRID_RULE = join(SKILLS, 'uds-wireframe', 'rules', 'ionos', 'large-hybrid.md');
+const BRAND_RULE = join(SKILLS, 'uds-wireframe', 'rules', 'ionos', 'large-brand.md');
 const TEMPLATES = join(SKILLS, 'uds-ui-core', 'templates', 'product-pop-out', 'ionos');
 const SHARED_TEMPLATES = dirname(TEMPLATES);
 const SHOWN = (f) => relative(dirname(SKILLS), f);
@@ -111,6 +125,30 @@ export const LARGE_HYBRID_REPLACES = [
 export const LARGE_HYBRID_FRONTMATTER = ['small: false', 'styles: [opaque-embed]', 'stage: false', 'requires: [templates]', `replaces: [${LARGE_HYBRID_REPLACES.join(', ')}]`];
 /** Rule 8: the draft's 1,229 characters plus the generated-asset backdrop contract, with headroom. */
 export const LARGE_HYBRID_MAX_CHARS = 2000;
+/** Rule 10 (prompt diet set B, Task 6f): what large-brand.md replaces on the reset's renders, plain and hybrid: the five
+ *  uds-style-guide IONOS rules (its Colour, Type, AI and Icons sections, B1) and the IONOS composition, asset-integration
+ *  and shared surface-theme rules (its Assets and Setup sections, B2). None is in frame-choice.md's or large-hybrid.md's
+ *  list. agent-svc drops this list (and the rule) with the other three on a partial sync (ledger R16). */
+export const LARGE_BRAND_REPLACES = [
+  'uds-style-guide/rules/ionos-ai-features.md',
+  'uds-style-guide/rules/ionos-assets.md',
+  'uds-style-guide/rules/ionos-color-palette.md',
+  'uds-style-guide/rules/ionos-identity-principles.md',
+  'uds-style-guide/rules/ionos-typography.md',
+  'uds-ui-core/rules/ionos/composition.md',
+  'uds-ui-core/rules/ionos/asset-integration.md',
+  'uds-ui-core/rules/shared/surface-theme.md',
+];
+export const LARGE_BRAND_FRONTMATTER = ['small: false', 'styles: [plain, opaque-embed]', 'stage: false', 'requires: [templates]', `replaces: [${LARGE_BRAND_REPLACES.join(', ')}]`];
+/** Rule 10: the draft ARM B ran (3,473 characters) with headroom. */
+export const LARGE_BRAND_MAX_CHARS = 3700;
+/** Rule 7 (Task 6f): what the reset replaces on the renders each IONOS-large-only rule reaches. */
+const PLAIN_REPLACED = [...REPLACES, ...LARGE_BRAND_REPLACES];
+const HYBRID_REPLACED = [...LARGE_HYBRID_REPLACES, ...LARGE_BRAND_REPLACES];
+const BRAND_REPLACED = [...new Set([...REPLACES, ...LARGE_HYBRID_REPLACES, ...LARGE_BRAND_REPLACES])];
+/** Rule 11 (Task 6f): the one layout whose section names the small window, and how. */
+export const SMALL_WINDOW_LAYOUT = 'Console';
+export const SMALL_WINDOW_CLAUSE = 'size S on a canvas under 600 px high';
 export const PHRASES = ["customer's website", 'AI-related', 'dashboard', 'Hosting'];
 /** Rule 9: the app-frame layouts rule's scope, frame-choice.md's without `replaces` (Task 6d). */
 export const LAYOUTS_FRONTMATTER = ['small: false', 'styles: [plain]', 'stage: false', 'requires: [templates]'];
@@ -136,6 +174,8 @@ export const AI_BADGE_CLAUSE = "`badgeSrc={staticFile('ai-badge-m-aus.png')}` on
  * Ruling R28 (Task 6b): the cuts in product-frame-color.md, frame-anatomy.md and constrained-viewport.md stay although
  * frame-choice.md and large-hybrid.md replace those files on the reset's usual renders (agent-svc checks a cut only against a
  * rule it inlines): both rules need the run's templates, and a render whose templates failed carries the files again.
+ * Task 6f (set B): the same for the cuts in composition.md and surface-theme.md, which large-brand.md replaces on those
+ * renders; they still cut the files where they come back (templates off, a tree without large-brand.md). List unchanged.
  */
 export const RESET_CUTS = [
   { file: 'uds-ui-core/rules/shared/frame-anatomy.md', why: 'R19 ii: the imageSlug-built photo name (generated-asset)',
@@ -229,7 +269,7 @@ function checkReplacedNamed(body, replaced) {
   const problems = [];
   for (const m of body.matchAll(/`(?:[\w-]+\/)*([\w-]+\.md)`/g)) {
     const hit = replaced.find((label) => label.endsWith(`/${m[1]}`));
-    if (hit) problems.push(`names \`${m[0].slice(1, -1)}\`, a rule it replaces (${hit}): the prompt that carries this rule never carries it`);
+    if (hit) problems.push(`names \`${m[0].slice(1, -1)}\`, a rule the reset replaces on this rule's renders (${hit}): the prompt that carries this rule never carries it`);
   }
   return problems;
 }
@@ -253,8 +293,15 @@ export function checkRule(text, known) {
   if (site >= 0 && ai >= 0 && hosting >= 0 && !(site < ai && ai < hosting)) {
     problems.push(`the frame-choice order is not "${PHRASES[0]}" → "${PHRASES[1]}" → "${PHRASES[3]}" (the first match wins)`);
   }
-  // 7. no file it replaces
-  problems.push(...checkReplacedNamed(body, REPLACES));
+  // 7. no file the reset replaces on its renders (Task 6f: large-brand.md's too)
+  problems.push(...checkReplacedNamed(body, PLAIN_REPLACED));
+  // 11. the small window is the Console's alone: no example sizes CompactFrame
+  for (const [, code] of body.matchAll(FENCE)) {
+    for (const m of code.matchAll(/<CompactFrame\b[^>]*?\bsize=/g)) {
+      problems.push(`an example sets \`${m[0].replace(/\s+/g, ' ')}…\`: CompactFrame's size is M by default, and only the ` +
+        `${SMALL_WINDOW_LAYOUT} section of layouts.md names S (Task 6e: codegen copied the example's size onto other layouts)`);
+    }
+  }
   return problems;
 }
 
@@ -277,7 +324,18 @@ export function checkLargeHybrid(text, known) {
   for (const [re, what] of BACKDROP_CONTRACT) {
     if (!re.test(body)) problems.push(`the backdrop contract the generated-asset gate checks lacks ${what}`);
   }
-  problems.push(...checkReplacedNamed(body, LARGE_HYBRID_REPLACES));
+  problems.push(...checkReplacedNamed(body, HYBRID_REPLACED));
+  return problems;
+}
+
+/** Rule 10: every violation in large-brand.md's `text` (it names no template, so rule 3 does not read it). */
+export function checkLargeBrand(text) {
+  const problems = checkFrontmatter(text, LARGE_BRAND_FRONTMATTER);
+  const size = [...text].length;
+  if (size > LARGE_BRAND_MAX_CHARS) problems.push(`${size} characters, over the ${LARGE_BRAND_MAX_CHARS} cap`);
+  const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
+  if (body.includes('MomentLayout')) problems.push('names `MomentLayout` (kept for stored runs only, never a rule\'s)');
+  problems.push(...checkReplacedNamed(body, BRAND_REPLACED));
   return problems;
 }
 
@@ -289,7 +347,7 @@ export function checkLayouts(text, known) {
   const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
   problems.push(...checkTemplates(body, known));
   if (body.includes('MomentLayout')) problems.push('names `MomentLayout` (kept for stored runs only, never a rule\'s)');
-  problems.push(...checkReplacedNamed(body, REPLACES));
+  problems.push(...checkReplacedNamed(body, PLAIN_REPLACED));
   // the sections, outside code fences: exactly LAYOUTS_SECTIONS in order, and no #/## heading after the first
   const lines = body.split('\n');
   const outside = [];
@@ -312,6 +370,18 @@ export function checkLayouts(text, known) {
     const section = body.slice(at, next < 0 ? undefined : next);
     if (!CARD_HEIGHT.test(section)) problems.push(`the \`${name}\` card states no height ("Height ≈ <n>"): CompactFrame needs it`);
     if (AI_BADGE_CARDS.includes(name) && !section.includes(AI_BADGE_CLAUSE)) problems.push(`the AI card \`${name}\` does not state its badge (R37: "${AI_BADGE_CLAUSE}")`);
+  }
+  // 11. the small window is the Console's alone: its section says when, no other section names size S
+  for (const name of LAYOUT_NAMES) {
+    const at = body.indexOf(`### \`${name}\`\n`);
+    if (at < 0) continue;
+    const next = body.indexOf('\n### ', at + 1);
+    const section = body.slice(at, next < 0 ? undefined : next);
+    if (name === SMALL_WINDOW_LAYOUT) {
+      if (!section.includes(SMALL_WINDOW_CLAUSE)) problems.push(`the \`${name}\` section does not keep "${SMALL_WINDOW_CLAUSE}" (rule 11: the small window is its alone)`);
+    } else if (/\bsize S\b|size=["{']?S\b|\? 'S'/.test(section)) {
+      problems.push(`the \`${name}\` section names size S: the small window is the ${SMALL_WINDOW_LAYOUT}'s alone (rule 11)`);
+    }
   }
   return problems;
 }
@@ -387,11 +457,19 @@ const SELF_TEST = [
   ['rule 7: names a replaced rule by its folder', GOOD.replace('Content: `KitText`.', 'See `shared/constrained-viewport.md`.'), 1],
   ['rule 7: names floating-card.md (R29: replaced now)', GOOD.replace('Content: `KitText`.', 'Chrome: `floating-card.md`.'), 1],
   ['rule 7: a rule it keeps is fine', GOOD.replace('Content: `KitText`.', 'Motion: `movements.md`; layouts: `ionos/layouts.md`.'), 0],
+  ['rule 7: names surface-theme.md (Task 6f: large-brand.md replaces it on the same renders)', GOOD.replace('Content: `KitText`.', 'The light default of `surface-theme.md`.'), 1],
+  ['rule 7: names a style-guide rule large-brand.md replaces', GOOD.replace('Content: `KitText`.', 'Colours: `ionos-color-palette.md`.'), 1],
+  ['rule 7: visual-language.md (kept with large-brand.md) is fine', GOOD.replace('Content: `KitText`.', 'Chrome overrides `visual-language.md`.'), 0],
+  ['rule 11: an example sizes CompactFrame (the Console\'s S copied onto other layouts)', GOOD.replace('<AbsoluteFill>\n', "<AbsoluteFill>\n<CompactFrame size={height < 600 ? 'S' : 'M'} corner=\"bottom-right\">{(w, h) => null}</CompactFrame>\n"), 1],
+  ['rule 11: an example sizes CompactFrame with a literal', GOOD.replace('<AbsoluteFill>\n', '<AbsoluteFill>\n<CompactFrame corner="bottom-right" size="S">{(w, h) => null}</CompactFrame>\n'), 1],
+  ['rule 11: an example with CompactFrame at its default size is fine', GOOD.replace('<AbsoluteFill>\n', '<AbsoluteFill>\n<CompactFrame corner="bottom-right">{(w, h) => null}</CompactFrame>\n'), 0],
+  ['rule 11: the contract\'s optional `size?="M"` is no size set', GOOD.replace('```tsx\n', '```tsx\n<CompactFrame size?="M" corner?="bottom-left">{(w, h) => null}</CompactFrame>\n'), 0],
 ];
 
 // Rule 9: layouts.md.
 const LFM = (lines = LAYOUTS_FRONTMATTER) => `---\n${lines.join('\n')}\n---\n`;
 const LSECTION = (h) => {
+  if (h === `### \`${SMALL_WINDOW_LAYOUT}\``) return `${h}\n\ntext; ${SMALL_WINDOW_CLAUSE}, else M.\n`;
   if (!h.endsWith('(highlight)')) return `${h}\n\ntext\n`;
   const name = /`(\w+)`/.exec(h)[1];
   return `${h}\n\n\`<${name} … />\`. Height ≈ 190.${AI_BADGE_CARDS.includes(name) ? ` ${AI_BADGE_CLAUSE}.` : ''}\n`;
@@ -422,6 +500,43 @@ const LAYOUTS_SELF_TEST = [
   ['rule 9: an unknown template in a section\'s prose', LGOOD.replace('### `Setup`\n\ntext', '### `Setup`\n\nFrom `SetupWizard`.'), 1],
   ['rule 9: MomentLayout named', LGOOD.replace('The brief names one.', 'Never `MomentLayout`.'), 1],
   ['rule 9: names a file frame-choice.md replaces', LGOOD.replace('The brief names one.', 'Bars: `placeholder-bars.md`.'), 1],
+  ['rule 7: names a file large-brand.md replaces (Task 6f)', LGOOD.replace('The brief names one.', 'Assets: `ionos/asset-integration.md`.'), 1],
+  ['rule 11: the Console section without its small window', LGOOD.replace(`; ${SMALL_WINDOW_CLAUSE}, else M.`, '; size M.'), 1],
+  ['rule 11: another layout names size S', LGOOD.replace('### `Setup`\n\ntext\n', '### `Setup`\n\ntext; size S on a wide canvas.\n'), 1],
+  ['rule 11: another layout sizes its window S in code', LGOOD.replace('### `Setup`\n\ntext\n', "### `Setup`\n\n```tsx\n<CompactFrame size={height < 600 ? 'S' : 'M'} />\n```\n"), 1],
+  ['rule 11: another layout at size M is fine', LGOOD.replace('### `Setup`\n\ntext\n', '### `Setup`\n\ntext; size M.\n'), 0],
+];
+
+// Rule 10: large-brand.md.
+const BFM = (lines = LARGE_BRAND_FRONTMATTER) => `---\n${lines.join('\n')}\n---\n`;
+const BBODY = [
+  '# IONOS large canvas: brand',
+  '',
+  'Overpass for titles; Open Sans for body. `KitText` sets both. The AI CTA is `<KitButton concept="ai">`.',
+  'The root `div` carries `data-brand` around `<ThemeProvider>` (there is no `Surface` component).',
+  '',
+].join('\n');
+const BGOOD = BFM() + BBODY;
+const bfm = (from, to) => BFM(LARGE_BRAND_FRONTMATTER.map((l) => (l === from ? to : l)).filter((l) => l !== null));
+const BRAND_SELF_TEST = [
+  // [name, text, problems]
+  ['rule 10: a well-formed brand digest (the kit\'s ThemeProvider and no Surface are no templates)', BGOOD, 0],
+  ['rule 10: exactly at its size cap', `${BGOOD}${'x'.repeat(LARGE_BRAND_MAX_CHARS - [...BGOOD].length)}`, 0],
+  ['rule 10: one character over its size cap', `${BGOOD}${'x'.repeat(LARGE_BRAND_MAX_CHARS + 1 - [...BGOOD].length)}`, 1],
+  ['rule 10: `styles: [plain]` (the photo hybrids keep the five style-guide rules)', bfm('styles: [plain, opaque-embed]', 'styles: [plain]') + BBODY, 1],
+  ['rule 10: `small` missing (IONOS small would lose the style guide)', bfm('small: false', null) + BBODY, 1],
+  ['rule 10: `stage` missing', bfm('stage: false', null) + BBODY, 1],
+  ['rule 10: `requires` missing (templates off would lose the style guide)', bfm('requires: [templates]', null) + BBODY, 1],
+  ['rule 10: `replaces` without surface-theme.md', bfm(LARGE_BRAND_FRONTMATTER[4], LARGE_BRAND_FRONTMATTER[4].replace(', uds-ui-core/rules/shared/surface-theme.md', '')) + BBODY, 1],
+  ['rule 10: `replaces` without a style-guide rule', bfm(LARGE_BRAND_FRONTMATTER[4], LARGE_BRAND_FRONTMATTER[4].replace('uds-style-guide/rules/ionos-typography.md, ', '')) + BBODY, 1],
+  ['rule 10: `replaces` plus visual-language.md (the look authority frame-choice.md points to)', bfm(LARGE_BRAND_FRONTMATTER[4], LARGE_BRAND_FRONTMATTER[4].replace(']', ', uds-ui-core/rules/ionos/visual-language.md]')) + BBODY, 1],
+  ['rule 10: an extra key', BFM([...LARGE_BRAND_FRONTMATTER, 'motion: [animation]']) + BBODY, 1],
+  ['rule 10: no frontmatter at all', BBODY, 5],
+  ['rule 10: MomentLayout named', BGOOD.replace('`KitText` sets both.', 'Never `MomentLayout`.'), 1],
+  ['rule 10: names a rule it replaces', BGOOD.replace('`KitText` sets both.', 'See `ionos-typography.md`.'), 1],
+  ['rule 10: names a file frame-choice.md replaces (its plain renders)', BGOOD.replace('`KitText` sets both.', 'Bars: `placeholder-bars.md`.'), 1],
+  ['rule 10: names a file large-hybrid.md replaces (its hybrid renders)', BGOOD.replace('`KitText` sets both.', 'See `image-backdrop.md`.'), 1],
+  ['rule 10: a rule it keeps is fine', BGOOD.replace('`KitText` sets both.', 'The look: `visual-language.md`.'), 0],
 ];
 
 // Rule 8: large-hybrid.md.
@@ -454,6 +569,8 @@ const HYBRID_SELF_TEST = [
   ['rule 8: an unknown template', HGOOD.replace('`PromptWindow`', '`PromptCard`'), 1],
   ['rule 8: MomentLayout named', HGOOD.replace('a chip is `KitPill`', 'never `MomentLayout`'), 1],
   ['rule 8: names a rule it replaces', HGOOD.replace('a chip is `KitPill`', 'see `image-backdrop.md`'), 1],
+  ['rule 7: names surface-theme.md (Task 6f: large-brand.md replaces it on the hybrids too)', HGOOD.replace('a chip is `KitPill`', 'see `shared/surface-theme.md`'), 1],
+  ['rule 7: floating-card.md and placeholder-bars.md (kept on the hybrids) are fine', HGOOD.replace('a chip is `KitPill`', 'chrome per `floating-card.md`, bars per `placeholder-bars.md`'), 0],
 ];
 
 // Rule 6: a fixture tree holding every cut text once (the files' other prose aside), and the two ways it breaks.
@@ -481,7 +598,7 @@ function selfTest() {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${problems.length} problem(s)${ok ? '' : ` — want ${want}, each naming the agent-svc cut`}` +
       `${problems.length ? `\n       ${problems.join('\n       ')}` : ''}`);
   }
-  for (const [check, fixtures] of [[checkRule, SELF_TEST], [checkLargeHybrid, HYBRID_SELF_TEST], [checkLayouts, LAYOUTS_SELF_TEST]]) {
+  for (const [check, fixtures] of [[checkRule, SELF_TEST], [checkLargeHybrid, HYBRID_SELF_TEST], [checkLayouts, LAYOUTS_SELF_TEST], [checkLargeBrand, BRAND_SELF_TEST]]) {
     for (const [name, text, want] of fixtures) {
       const problems = check(text, KNOWN);
       const ok = problems.length === want;
@@ -490,7 +607,7 @@ function selfTest() {
         `${problems.length ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
   }
-  const total = SELF_TEST.length + CUT_SELF_TEST.length + HYBRID_SELF_TEST.length + LAYOUTS_SELF_TEST.length;
+  const total = SELF_TEST.length + CUT_SELF_TEST.length + HYBRID_SELF_TEST.length + LAYOUTS_SELF_TEST.length + BRAND_SELF_TEST.length;
   if (failed) { console.error(`SELF-TEST FAILED: ${failed} of ${total} fixtures`); process.exit(1); }
   console.log(`self-test OK — ${total} fixtures`);
   process.exit(0);
@@ -513,21 +630,27 @@ const hybridProblems = hybridText === undefined ? ['is missing (it ships with fr
 // Rule 9: layouts.md ships with frame-choice.md (agent-svc and the moderator need both, and the layouts' templates).
 const layoutsText = existsSync(LAYOUTS_RULE) ? readFileSync(LAYOUTS_RULE, 'utf8') : undefined;
 const layoutsProblems = layoutsText === undefined ? ['is missing (it ships with frame-choice.md: the app-frame layouts\' contracts)'] : checkLayouts(layoutsText, known);
+// Rule 10: large-brand.md ships with frame-choice.md (Task 6f: the user adopted set B); missing is a violation.
+const brandText = existsSync(BRAND_RULE) ? readFileSync(BRAND_RULE, 'utf8') : undefined;
+const brandProblems = brandText === undefined ? ['is missing (it ships with frame-choice.md: the IONOS large brand digest, set B)'] : checkLargeBrand(brandText);
 if (VERBOSE) {
   console.log(`${SHOWN(RULE)}: ${[...text].length} characters (cap ${MAX_CHARS})`);
   if (hybridText !== undefined) console.log(`${SHOWN(HYBRID_RULE)}: ${[...hybridText].length} characters (cap ${LARGE_HYBRID_MAX_CHARS})`);
   if (layoutsText !== undefined) console.log(`${SHOWN(LAYOUTS_RULE)}: ${[...layoutsText].length} characters (cap ${LAYOUTS_MAX_CHARS})`);
+  if (brandText !== undefined) console.log(`${SHOWN(BRAND_RULE)}: ${[...brandText].length} characters (cap ${LARGE_BRAND_MAX_CHARS})`);
 }
-if (problems.length || cutProblems.length || hybridProblems.length || layoutsProblems.length) {
+if (problems.length || cutProblems.length || hybridProblems.length || layoutsProblems.length || brandProblems.length) {
   for (const p of problems) console.error(`VIOLATION: ${SHOWN(RULE)}: ${p}`);
   for (const p of cutProblems) console.error(`VIOLATION: skills/${p}`);
   for (const p of hybridProblems) console.error(`VIOLATION: ${SHOWN(HYBRID_RULE)}: ${p}`);
   for (const p of layoutsProblems) console.error(`VIOLATION: ${SHOWN(LAYOUTS_RULE)}: ${p}`);
+  for (const p of brandProblems) console.error(`VIOLATION: ${SHOWN(BRAND_RULE)}: ${p}`);
   process.exit(1);
 }
 console.log(`OK — ${SHOWN(RULE)}: scope and replaces, size (${[...text].length} ≤ ${MAX_CHARS}), templates and frame-choice ` +
   `order; the ${RESET_CUTS.length} texts agent-svc cuts each occur once; ${SHOWN(HYBRID_RULE)}: scope and replaces, size ` +
   `(${[...hybridText].length} ≤ ${LARGE_HYBRID_MAX_CHARS}), templates and the generated-asset backdrop contract; ` +
   `${SHOWN(LAYOUTS_RULE)}: scope, size (${[...layoutsText].length} ≤ ${LAYOUTS_MAX_CHARS}), the ${LAYOUTS_SECTIONS.length} sections ` +
-  `agent-svc slices by, the cards' heights and templates`);
+  `agent-svc slices by, the cards' heights and templates, the Console's small window alone; ${SHOWN(BRAND_RULE)}: scope and ` +
+  `replaces, size (${[...brandText].length} ≤ ${LARGE_BRAND_MAX_CHARS}); no IONOS-large-only rule names a file the reset replaces`);
 process.exit(0);
