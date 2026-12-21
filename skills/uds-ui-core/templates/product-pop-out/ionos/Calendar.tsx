@@ -5,9 +5,10 @@
  * a check. Highlight corner: bottom-left.
  * Template clock: the other appointments are there from the start; the booked one pops in at 36 → 50 %. It shows the days
  * (at least 108 px each) and the hours (at least 54 px each) that fit, around the booked event.
+ * Task 6g: every word shows whole (`FitLine`: a long appointment name shrinks to 85 % before its ellipsis).
  */
 import { AppWindow } from './AppWindow';
-import { C, Glyph, Txt, POP, useBeat } from './layoutKit';
+import { C, FitLine, Glyph, Txt, POP, useBeat } from './layoutKit';
 
 export type CalendarEvent = { day: number; from: number; to: number; title: string; meta?: string };
 export type CalendarProps = {
@@ -49,7 +50,7 @@ export function Calendar({ product, width, height, title, days, today, hours, ev
             width: 38, height: 38, borderRadius: 10, backgroundColor: C.subtle, flexShrink: 0,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}><Glyph name="calendar" size={18} colour={C.accent} /></div>
-          <Txt t="headline" style={{ flex: '1 1 auto' }}>{title}</Txt>
+          <FitLine t="headline">{title}</FitLine>
           {['chevron-left', 'chevron-right'].map((g) => (
             <div key={g} style={{
               width: 32, height: 32, borderRadius: 999, backgroundColor: C.subtle, flexShrink: 0,
@@ -101,10 +102,10 @@ export function Calendar({ product, width, height, title, days, today, hours, ev
                           boxShadow: '0 6px 16px rgba(20,116,196,0.35)',
                         } : {}),
                       }}>
-                        <Txt t="strong" style={{ fontSize: 12, lineHeight: '16px', color: isBooked ? C.base : C.ink }}>{e.title}</Txt>
+                        <FitLine t="strong" box={{ flex: 'none' }} style={{ fontSize: 12, lineHeight: '16px', color: isBooked ? C.base : C.ink }}>{e.title}</FitLine>
                         {e.meta && metaFits ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                            <Txt t="meta" style={{ fontSize: 11, lineHeight: '15px', color: isBooked ? 'rgba(255,255,255,0.85)' : C.sub, flex: '1 1 auto' }}>{e.meta}</Txt>
+                            <FitLine t="meta" style={{ fontSize: 11, lineHeight: '15px', color: isBooked ? 'rgba(255,255,255,0.85)' : C.sub }}>{e.meta}</FitLine>
                             {isBooked ? <Glyph name="task" size={14} colour={C.base} /> : null}
                           </div>
                         ) : null}

@@ -377,10 +377,11 @@ export function appFrameScenes(photo?: string, badgeSrc?: string): AppFrameScene
  */
 export const MINIMUM: { id: string; layout: string; frame: (w: number, h: number) => ReactElement }[] = [
   { id: 'Conversation', layout: 'Conversation', frame: (w, h) => <Conversation width={w} height={h} product="KI-Telefonassistent" title="Lukas Hoffmann"
-    messages={[{ from: 'them', text: 'Haben Sie Donnerstag einen Termin frei?' }, { from: 'ai', text: 'Ja, Donnerstag um 14:30 Uhr ist reserviert.' }]} /> },
+    messages={[{ from: 'them', text: 'Haben Sie Donnerstag einen Termin frei?' }, { from: 'ai', text: 'Ja, um 14:30 Uhr.' }, { from: 'them', text: 'Danke, passt.' }]} /> },
   { id: 'MasterDetail', layout: 'MasterDetail', frame: (w, h) => <MasterDetail width={w} height={h} product="CRM"
     rows={[{ title: 'Lena Braun', line: 'Angebot offen' }, { title: 'Jan Köhler', line: 'Rückruf' }, { title: 'Sophie Neumann', line: 'Termin' }]}
-    detail={{ title: 'Lena Braun' }} /> },
+    detail={{ title: 'Lena Braun' }} facts={[['Wert', '3.600 €'], ['Kontakt', 'vor 7 Tagen']]}
+    activity={[{ glyph: 'mail', text: 'Angebot gesendet' }, { glyph: 'phone', text: 'Erstgespräch' }]} /> },
   { id: 'Setup options', layout: 'Setup', frame: (w, h) => <Setup width={w} height={h} product="CRM" steps={['Branche', 'Fertig']} title="Branche wählen"
     options={[{ label: 'Handwerk' }, { label: 'Handel' }]} /> },
   { id: 'Setup fields', layout: 'Setup', frame: (w, h) => <Setup width={w} height={h} product="CRM" steps={['Profil', 'Fertig']} title="Ihr Profil"

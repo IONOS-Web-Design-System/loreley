@@ -5,10 +5,12 @@
  * bottom-right.
  * Template clock: the figures count up and the bars grow 12 → 45 %; the newest bar fills in the button blue. Three KPIs
  * under 640 px, the list only from 520 px.
+ * Task 6g: in the shell the chart takes the area down to the shell's edge (no blank under it); every word shows whole
+ * (`FitLine`).
  */
 import { AppWindow } from './AppWindow';
 import { ContainerShell } from './ContainerShell';
-import { Avatar, C, Glyph, Tag, Txt, countUp, fitCount, useBeat } from './layoutKit';
+import { Avatar, C, FitLine, Glyph, Tag, Txt, countUp, fitCount, useBeat } from './layoutKit';
 
 export type DashboardProps = {
   product: string; width: number; height: number; frame?: 'app' | 'shell';
@@ -32,12 +34,12 @@ export function Dashboard({ product, width, height, frame = 'app', title, period
   const innerW = shell ? width - Math.max(56, Math.round((69 / 563) * width)) - 48 : width;
   const showList = !!list && innerW >= 520;
   const max = Math.max(...chart.values, 1);
-  // the chart row's height: the body less the title, the KPI row and the gaps; in the shell the gallery's 200 px while
-  // that fits above the shell's bottom edge, else what is left there, so nothing is cut through by the edge
+  // the chart row's height: the body less the title, the KPI row and the gaps; in the shell what is left above the
+  // shell's bottom edge (Task 6g: before, the gallery's 200 px, with a blank band under it on a tall window)
   const kpiH = 24 + 16 + 2 + 30 + (kpis.some((k) => k.delta) ? 2 + 16 : 0);
   const above = 16 + (period ? 28 : 26) + 12 + kpiH + 12;
   const shellRoom = height - GUTTER - above - 16;
-  const chartH = shell ? Math.min(SHELL_CHART, shellRoom) : Math.max(0, height - BAR) - above - 16;
+  const chartH = shell ? Math.max(Math.min(SHELL_CHART, shellRoom), shellRoom) : Math.max(0, height - BAR) - above - 16;
   // the list's whole rows (the card's bottom padding may take the last row's lower part: it clips at its padding box)
   const nRows = list ? Math.min(4, fitCount(chartH - 12 - 20 - 10 - 4, LIST_ROW, 10)) : 0;
   const content = (
@@ -46,7 +48,7 @@ export function Dashboard({ product, width, height, frame = 'app', title, period
       display: 'flex', flexDirection: 'column', gap: 12, backgroundColor: C.subtle,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, minWidth: 0 }}>
-        <Txt t="headline" style={{ flex: '1 1 auto' }}>{title}</Txt>
+        <FitLine t="headline">{title}</FitLine>
         {period ? <div style={{ display: 'flex', flexShrink: 0, maxWidth: '45%', minWidth: 0 }}><Tag label={period} tone="info" size="m" /></div> : null}
       </div>
       <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
@@ -55,12 +57,12 @@ export function Dashboard({ product, width, height, frame = 'app', title, period
             flex: '1 1 0', minWidth: 0, borderRadius: 12, backgroundColor: C.base, padding: '12px 14px',
             display: 'flex', flexDirection: 'column', gap: 2,
           }}>
-            <Txt t="label">{k.label}</Txt>
-            <Txt t="figure">{countUp(k.value, grow)}</Txt>
+            <FitLine t="label" box={{ flex: 'none' }}>{k.label}</FitLine>
+            <FitLine t="figure" box={{ flex: 'none' }}>{countUp(k.value, grow)}</FitLine>
             {k.delta ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
                 <Glyph name="up" size={12} colour={C.success} />
-                <Txt t="label" style={{ color: C.success }}>{k.delta}</Txt>
+                <FitLine t="label" style={{ color: C.success }}>{k.delta}</FitLine>
               </div>
             ) : null}
           </div>
@@ -71,7 +73,7 @@ export function Dashboard({ product, width, height, frame = 'app', title, period
           flex: '2 1 0', minWidth: 0, borderRadius: 12, backgroundColor: C.base, padding: '12px 14px',
           display: 'flex', flexDirection: 'column', gap: 10,
         }}>
-          <Txt t="strong">{chart.label}</Txt>
+          <FitLine t="strong" box={{ flex: 'none' }}>{chart.label}</FitLine>
           <div style={{ flex: '1 1 0', minHeight: 60, display: 'flex', alignItems: 'flex-end', gap: 8 }}>
             {chart.values.map((v, i) => (
               <div key={i} style={{ flex: '1 1 0', minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
@@ -91,13 +93,13 @@ export function Dashboard({ product, width, height, frame = 'app', title, period
             flex: '1 1 0', minWidth: 0, borderRadius: 12, backgroundColor: C.base, padding: '12px 14px',
             display: 'flex', flexDirection: 'column', gap: 10, overflow: 'hidden',
           }}>
-            <Txt t="strong">{list!.title}</Txt>
+            <FitLine t="strong" box={{ flex: 'none' }}>{list!.title}</FitLine>
             {list!.rows.slice(0, nRows).map(([name, line], i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 0 }}>
                 <Avatar name={name} size={30} />
-                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                  <Txt t="strong" style={{ fontSize: 13, lineHeight: '17px' }}>{name}</Txt>
-                  <Txt t="meta" style={{ fontSize: 12, lineHeight: '16px' }}>{line}</Txt>
+                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 0' }}>
+                  <FitLine t="strong" box={{ flex: 'none' }} style={{ fontSize: 13, lineHeight: '17px' }}>{name}</FitLine>
+                  <FitLine t="meta" box={{ flex: 'none' }} style={{ fontSize: 12, lineHeight: '16px' }}>{line}</FitLine>
                 </div>
               </div>
             ))}

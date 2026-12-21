@@ -129,7 +129,8 @@ describe('compactFrame placement as a component (the caller wraps the layout)', 
     const card = h(DomainCard, { domain: 'a.de', tag: 'Frei', price: '1 €', action: 'Kaufen' });
     const el = h(CompactFrame, { size: 'M', corner: 'bottom-left', highlight: { node: card, width: 320, height: 150 },
       children: (w: number, hh: number) => h('div', { id: 'win', 'data-w': w, 'data-h': hh }) });
-    const g = compactFrame(1280, 720, 'M', { width: 320, height: 150, corner: 'bottom-left' });
+    // Task 6g: a shipped card is placed by its own box (DomainCard.box), not the declared 320 × 150
+    const g = compactFrame(1280, 720, 'M', { ...DomainCard.box(card.props), corner: 'bottom-left' });
     at(119);
     const rest = html(el);
     expect(rest).toContain(`data-w="${g.frame.w}"`);

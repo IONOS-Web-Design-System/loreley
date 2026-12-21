@@ -23,7 +23,8 @@ import { svgData as folder } from '@ionos-web-design-system/icon/system/folder';
 import { svgData as calendar } from '@ionos-web-design-system/icon/system/calendar';
 import { FlatIcon } from '../promptWindow.icons';
 import { BleedInset } from './windowInset';
-import { SiteHero, SitePageWords } from './siteLayouts';
+import { SiteHero, SitePageClear, SitePageWords } from './siteLayouts';
+import { useHighlightZone } from './compactFrame';
 import { AREA_FILL, AREA_RADIUS, AREA_SHADOW, SHELL_GRADIENT, SHELL_LOGO_TILE, SHELL_RADIUS, SHELL_RAIL, SHELL_RAIL_GLYPH, SURFACE_BASE, TEXT_INVERT } from './tokens';
 
 /**
@@ -58,7 +59,8 @@ const CUT_EXTRA = 240;
  * An area's box in shell px, for what is placed in it (`ShellSite`): its `width` and `height` (the main area's includes
  * the part past the shell's bottom edge when cut) and `visible`, from its top to where the shell stops showing it.
  */
-type AreaBox = { width: number; height: number; visible: number };
+/** Task 6g: `x`, `y` the area's offset in the shell (the shell fills its window), for `ShellPage`'s clear zone. */
+type AreaBox = { width: number; height: number; visible: number; x?: number; y?: number };
 const ShellArea = createContext<AreaBox | undefined>(undefined);
 
 /** R8: the board-px width a site layout is laid out at in an area (they are drawn for a ~240 px window body) and its
@@ -111,16 +113,24 @@ export type ShellPageProps = {
 export function ShellPage({ name, headline, cta, photo, text, links, services }: ShellPageProps) {
   const area = useContext(ShellArea);
   if (!area) throw new Error('ShellPage goes in a ContainerShell area');
+  // Task 6g: the highlight over the window (the mobile page and its pill), in the page's board px (`ShellSite` lays the
+  // site out SITE_W wide and scales it), so the page keeps its headline, call to action and nav words left of it
+  const zone = useHighlightZone();
+  const k = area.width / SITE_W;
+  const clear = zone && area.x !== undefined && area.y !== undefined && zone.x - area.x < area.width
+    ? { left: (zone.x - area.x) / k - SITE_PAD, top: (zone.y - area.y) / k - SITE_PAD } : null;
   return (
     <div data-shell-page="" style={{
       position: 'absolute', left: 0, top: 0, width: area.width, height: area.height, overflow: 'hidden',
       backgroundColor: SURFACE_BASE, borderRadius: AREA_RADIUS, boxShadow: AREA_SHADOW,
     }}>
       <SitePageWords.Provider value={true}>
-        <ShellSite>
-          <SiteHero name={name} headline={headline} links={links} services={services}
-            {...(cta !== undefined ? { cta } : {})} {...(photo !== undefined ? { photo } : {})} {...(text !== undefined ? { text } : {})} />
-        </ShellSite>
+        <SitePageClear.Provider value={clear}>
+          <ShellSite>
+            <SiteHero name={name} headline={headline} links={links} services={services}
+              {...(cta !== undefined ? { cta } : {})} {...(photo !== undefined ? { photo } : {})} {...(text !== undefined ? { text } : {})} />
+          </ShellSite>
+        </SitePageClear.Provider>
       </SitePageWords.Provider>
     </div>
   );
@@ -183,6 +193,7 @@ export function ContainerShell({
   const unit = column ? (contentW - GUTTER) / 3 : (contentW - rest.length * GUTTER) / (areas.length + 1);
   const mainBox: AreaBox = {
     width: 2 * unit, height: contentH + (cutBottom ? CUT_EXTRA : 0), visible: contentH + (cutBottom ? GUTTER : 0),
+    x: top ? GUTTER : railW + GUTTER, y: (top ? railH : 0) + GUTTER,
   };
   const sideH = column ? (contentH - (rest.length - 1) * GUTTER) / rest.length : contentH;
   const sideBox: AreaBox = { width: unit, height: sideH, visible: sideH };

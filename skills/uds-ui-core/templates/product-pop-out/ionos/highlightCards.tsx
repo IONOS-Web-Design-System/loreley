@@ -8,13 +8,16 @@
  * - `StatusCard`: a status with its pill (a head, 1–4 rows in a box, or a checklist that ticks itself, the pill at 62 %).
  * - `ControlCard`: one control operated (a slider dragged 38 → 56 %, or a row of choices, one picked at 42 %).
  * - `DomainCard`: one available domain (its tag lands at 38 %, the action is pressed at 62 %).
+ * Task 6g: every word shows whole (the slots shrink to 85 %, a title wraps onto a second line, the ellipsis only beyond
+ * the budget; `layoutKit.tsx` `Fit` / `FitLine`), and each card states its box as drawn (`Card.box(props)`, the same
+ * arithmetic as its render), which `CompactFrame` places it by.
  */
 import type { ReactNode } from 'react';
 import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { StatusPill } from './StatusPill';
 import { BadgeSlot } from './parts';
 import { AiIcon, AI_SVG, type AiIconName } from '../promptWindow.icons';
-import { AI_GLOW, Avatar, Button, C, FLOAT_SHADOW, Glyph, MOVE, POP, Tag, Txt, useBeat, usePress } from './layoutKit';
+import { AI_GLOW, Avatar, Button, C, FLOAT_SHADOW, Fit, FitLine, Glyph, MOVE, POP, T, Tag, Txt, fitText, useBeat, usePress } from './layoutKit';
 
 function HlCard({ ai = false, width, badgeSrc, children, gap = 14 }: {
   ai?: boolean; width: number; badgeSrc?: string; children: ReactNode; gap?: number;
@@ -47,18 +50,31 @@ function AiDisc({ glyph, size = 40 }: { glyph?: string; size?: number }) {
   );
 }
 
-function Head({ disc, title, line, end }: { disc: ReactNode; title: string; line?: string; end?: ReactNode }) {
+/** The card's padding (each side) and the head's title: wraps onto a second line when one line at 85 % cannot hold it. */
+const PAD = 20;
+const headTitle = (title: string, room: number) => fitText(title, { size: 16, weight: 600, face: 'overpass', room, lines: 2 });
+const lh = (base: number, f: { size: number }, size: number) => Math.round(base * (f.size / size));
+
+function Head({ disc, discSize, title, line, end, endSize = 0, room }: {
+  disc: ReactNode; discSize: number; title: string; line?: string; end?: ReactNode; endSize?: number; room: number;
+}) {
+  const textRoom = room - discSize - 12 - (end ? endSize + 12 : 0);
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
       {disc}
       <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minWidth: 0 }}>
-        <Txt t="title">{title}</Txt>
-        {line ? <Txt t="meta">{line}</Txt> : null}
+        <Fit t="title" room={textRoom} lines={2}>{title}</Fit>
+        {line ? <FitLine t="meta" box={{ flex: 'none' }}>{line}</FitLine> : null}
       </div>
       {end}
     </div>
   );
 }
+/** The head's height: the disc, or the title's lines and the line under it. */
+const headH = (title: string, line: string | undefined, discSize: number, room: number, endSize = 0) => {
+  const f = headTitle(title, room - discSize - 12 - (endSize ? endSize + 12 : 0));
+  return Math.max(discSize, endSize, f.lines * lh(21, f, 16) + (line ? 18 : 0));
+};
 
 const rise = (t: number, px = 8) => ({ opacity: t, transform: `translateY(${(1 - t) * px}px)` });
 const pop = (t: number) => ({ opacity: Math.min(1, t * 1.5), transform: `scale(${0.85 + 0.15 * t})`, transformOrigin: 'left center' });
@@ -67,23 +83,38 @@ const pop = (t: number) => ({ opacity: Math.min(1, t * 1.5), transform: `scale($
 
 export type AiSuggestionProps = { label: string; title: string; text: string; action: string; width?: number; badgeSrc?: string };
 
+const aiFit = (p: AiSuggestionProps) => {
+  const inner = (p.width ?? 340) - 2 * PAD;
+  return {
+    inner,
+    title: fitText(p.title, { size: 20, weight: 600, face: 'overpass', room: inner, lines: 2 }),
+    text: fitText(p.text, { size: 14, weight: 400, face: 'open-sans', room: inner, lines: 3 }),
+  };
+};
+
 export function AiSuggestion({ label, title, text, action, width = 340, badgeSrc }: AiSuggestionProps) {
   const beat = useBeat();
   const press = usePress(0.62);
+  const { inner } = aiFit({ label, title, text, action, width });
   return (
     <HlCard ai width={width} {...(badgeSrc ? { badgeSrc } : {})}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <AiIcon svg={AI_SVG['filled-sparkles']} size={18} />
-        <Txt t="label" style={{ color: C.aiText }}>{label}</Txt>
+        <FitLine t="label" style={{ color: C.aiText }}>{label}</FitLine>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: -4, ...rise(beat(0.4, 0.52)) }}>
-        <Txt t="headline" lines={2} room={width - 40}>{title}</Txt>
-        <Txt t="body" lines={3} room={width - 40}>{text}</Txt>
+        <Fit t="headline" room={inner} lines={2}>{title}</Fit>
+        <Fit t="body" room={inner} lines={3}>{text}</Fit>
       </div>
-      <div style={{ display: 'flex', minWidth: 0 }}><Button label={action} kind="ai" glyph={AI_SVG['filled-sparkles']} press={press} /></div>
+      <div style={{ display: 'flex', minWidth: 0 }}><Button label={action} kind="ai" glyph={AI_SVG['filled-sparkles']} press={press} room={inner} /></div>
     </HlCard>
   );
 }
+/** Its box as drawn: the label row 18, the title's and the line's lines, the AI action 38, the gaps 14 and padding. */
+AiSuggestion.box = (p: AiSuggestionProps) => {
+  const f = aiFit(p);
+  return { width: p.width ?? 340, height: 2 * PAD + 18 + 14 + f.title.lines * lh(26, f.title, 20) + f.text.lines * lh(20, f.text, 14) + 14 + 38 };
+};
 
 // ------------------------------------------------------------------------------------------------------- IncomingCall
 
@@ -93,28 +124,34 @@ export function IncomingCall({ who, number, take, result, subtitle, width = 330,
   const beat = useBeat();
   const press = usePress(0.4);
   const done = beat(0.5, 0.62);
+  const inner = width - 2 * PAD;
   return (
     <HlCard ai width={width} {...(badgeSrc ? { badgeSrc } : {})}>
-      <Head disc={<Avatar name={who} size={44} />} title={who} line={number}
+      <Head disc={<Avatar name={who} size={44} />} discSize={44} title={who} line={number} room={inner} endSize={36}
         end={<div style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: C.successFill, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Glyph name="phone" size={18} colour={C.success} /></div>} />
       <div style={{ position: 'relative', height: 54 }}>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', opacity: 1 - done, minWidth: 0 }}>
-          <Button label={take} kind="ai" glyph={AI_SVG['filled-ai-phone']} press={press} />
+          <Button label={take} kind="ai" glyph={AI_SVG['filled-ai-phone']} press={press} room={inner} />
         </div>
         <div style={{
           position: 'absolute', left: 0, right: 0, top: 0, height: 54, boxSizing: 'border-box', borderRadius: 12,
           backgroundColor: C.successFill, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', ...rise(done),
         }}>
           <Glyph name="task" size={22} colour={C.success} />
-          <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <Txt t="strong" style={{ fontSize: 15 }}>{result}</Txt>
-            <Txt t="meta" style={{ color: C.sub }}>{subtitle}</Txt>
+          <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 0' }}>
+            <FitLine t="strong" box={{ flex: 'none' }} style={{ fontSize: 15 }}>{result}</FitLine>
+            <FitLine t="meta" box={{ flex: 'none' }} style={{ color: C.sub }}>{subtitle}</FitLine>
           </div>
         </div>
       </div>
     </HlCard>
   );
 }
+/** Its box as drawn: the head (the avatar 44, or a wrapped name), the call's row 54, the gap and padding. */
+IncomingCall.box = (p: IncomingCallProps) => {
+  const width = p.width ?? 330;
+  return { width, height: 2 * PAD + headH(p.who, p.number, 44, width - 2 * PAD, 36) + 14 + 54 };
+};
 
 // ------------------------------------------------------------------------------------------------------- StatusCard
 
@@ -126,6 +163,8 @@ export type StatusCardProps = {
   width?: number; badgeSrc?: string;
 };
 
+const statusDisc = (p: StatusCardProps) => (p.ai || p.glyph ? 40 : 44);
+
 export function StatusCard({ title, line, glyph, ai = false, rows = [], check = false, pill, width = 330, badgeSrc }: StatusCardProps) {
   const beat = useBeat();
   const land = beat(0.62, 0.72, POP);
@@ -133,17 +172,17 @@ export function StatusCard({ title, line, glyph, ai = false, rows = [], check = 
   const shown = rows.slice(0, 4);
   return (
     <HlCard ai={ai} width={width} {...(badgeSrc ? { badgeSrc } : {})}>
-      <Head disc={disc} title={title} line={line} />
+      <Head disc={disc} discSize={statusDisc({ title, ai, pill, ...(glyph ? { glyph } : {}) })} title={title} line={line} room={width - 2 * PAD} />
       {shown.length && check ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {shown.map((r, i) => {
             const t = beat(0.42 + i * 0.07, 0.48 + i * 0.07, POP);
             return (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, height: 24 }}>
                 <div style={{ width: 24, height: 24, borderRadius: 999, backgroundColor: t > 0 ? C.success : C.subtle, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${0.8 + 0.2 * t})` }}>
                   {t > 0 ? <Glyph name="check" size={13} colour={C.base} /> : null}
                 </div>
-                <Txt t="body" style={{ color: C.ink, flex: '1 1 auto' }}>{r.text}</Txt>
+                <FitLine t="body" style={{ color: C.ink }}>{r.text}</FitLine>
                 {r.value ? <Txt t="strong" style={{ flexShrink: 0, maxWidth: '45%' }}>{r.value}</Txt> : null}
               </div>
             );
@@ -152,9 +191,9 @@ export function StatusCard({ title, line, glyph, ai = false, rows = [], check = 
       ) : shown.length ? (
         <div style={{ borderRadius: 12, backgroundColor: C.subtle, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           {shown.map((r, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, ...rise(beat(0.42 + i * 0.06, 0.54 + i * 0.06)) }}>
+            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, height: 20, ...rise(beat(0.42 + i * 0.06, 0.54 + i * 0.06)) }}>
               {r.glyph ? <Glyph name={r.glyph} size={16} colour={C.accent} /> : null}
-              <Txt t={i === 0 ? 'strong' : 'body'} style={{ flex: '1 1 auto', color: i === 0 ? C.ink : C.sub }}>{r.text}</Txt>
+              <FitLine t={i === 0 ? 'strong' : 'body'} style={{ color: i === 0 ? C.ink : C.sub }}>{r.text}</FitLine>
               {r.value ? <Txt t="strong" style={{ flexShrink: 0, maxWidth: '45%' }}>{r.value}</Txt> : null}
             </div>
           ))}
@@ -164,6 +203,13 @@ export function StatusCard({ title, line, glyph, ai = false, rows = [], check = 
     </HlCard>
   );
 }
+/** Its box as drawn: the head, the rows (a checklist 24 each, 10 apart; a box 20 each, 8 apart, padded 10), the pill 32. */
+StatusCard.box = (p: StatusCardProps) => {
+  const width = p.width ?? 330;
+  const n = Math.min(4, p.rows?.length ?? 0);
+  const rows = !n ? 0 : p.check ? 24 * n + 10 * (n - 1) : 20 + 20 * n + 8 * (n - 1);
+  return { width, height: 2 * PAD + headH(p.title, p.line, statusDisc(p), width - 2 * PAD) + 14 + (n ? rows + 14 : 0) + 32 };
+};
 
 // ------------------------------------------------------------------------------------------------------- ControlCard
 
@@ -193,11 +239,11 @@ export function ControlCard({ title, label, steps, from = 0, to, options, select
       {label ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
           <Glyph name="layout" size={15} colour={C.meta} />
-          <Txt t="label">{label}</Txt>
+          <FitLine t="label">{label}</FitLine>
         </div>
       ) : null}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0, marginTop: label ? -6 : 0 }}>
-        <Txt t="title" style={{ flex: '1 1 auto' }}>{title}</Txt>
+        <FitLine t="title">{title}</FitLine>
         {value ? <Txt t="title" style={{ color: C.active, flexShrink: 0, maxWidth: '45%' }}>{value}</Txt> : null}
       </div>
       {slider ? (
@@ -239,12 +285,21 @@ export function ControlCard({ title, label, steps, from = 0, to, options, select
       {note || action ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <div style={{ flex: '1 1 auto', display: 'flex', minWidth: 0, opacity: note ? beat(0.56, 0.62) : 0 }}>{note ? <Tag label={note} tone="success" dot /> : null}</div>
-          {action ? <Button label={action} small press={press} /> : null}
+          {action ? <Button label={action} small press={press} room={(width - 2 * PAD) * 0.6} /> : null}
         </div>
       ) : null}
     </HlCard>
   );
 }
+/** Its box as drawn: the label row 16, the title 21 (6 closer under a label), the slider 22 and its labels 18 (6
+ *  closer), or the choices 68, the note / action row (a button 32, a tag 24), 12 apart, padded 20. */
+ControlCard.box = (p: ControlCardProps) => {
+  const slider = !!p.steps && p.steps.length >= 2;
+  const options = !slider && (p.options?.length ?? 0) > 0;
+  const height = 2 * PAD + (p.label ? 16 + 12 : 0) + 21 - (p.label ? 6 : 0) + (slider ? 12 + 22 + 12 + 18 - 6 : 0)
+    + (options ? 12 + 68 : 0) + (p.note || p.action ? 12 + (p.action ? 32 : 24) : 0);
+  return { width: p.width ?? 320, height };
+};
 
 // ------------------------------------------------------------------------------------------------------- DomainCard
 
@@ -259,7 +314,7 @@ export function DomainCard({ domain, tag, price, note, action, width = 320 }: Do
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
         <Avatar glyph="globe" size={40} />
         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto' }}>
-          <Txt t="title" style={{ fontSize: 18, lineHeight: '23px' }}>{domain}</Txt>
+          <FitLine t="title" box={{ flex: 'none' }} style={{ fontSize: 18, lineHeight: '23px' }}>{domain}</FitLine>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}>
             <Txt t="strong" style={{ flexShrink: 0, maxWidth: '50%' }}>{price}</Txt>
             {note ? <Txt t="meta" style={{ fontSize: 12 }}>{note}</Txt> : null}
@@ -268,8 +323,10 @@ export function DomainCard({ domain, tag, price, note, action, width = 320 }: Do
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minWidth: 0 }}>
         <div style={{ display: 'flex', flexShrink: 1, minWidth: 0, ...pop(t) }}><Tag label={tag} tone="success" dot size="m" /></div>
-        <Button label={action} glyph="cart" small press={press} />
+        <Button label={action} glyph="cart" small press={press} room={(width - 2 * PAD) * 0.62} />
       </div>
     </HlCard>
   );
 }
+/** Its box as drawn: the domain's row 43 (the domain 23 over the price 20), the tag and action row 32, 12 apart. */
+DomainCard.box = (p: DomainCardProps) => ({ width: p.width ?? 320, height: 2 * PAD + 43 + 12 + 32 });

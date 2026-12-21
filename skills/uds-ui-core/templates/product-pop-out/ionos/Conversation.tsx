@@ -4,8 +4,10 @@
  * field. Highlight corner: bottom-left.
  * The template animates itself: the last AI message thinks, grows and streams (ChatBubble's own clock, 15 → 60 %); a
  * `them` message right before it arrives at 18 → 28 %; a `result` lands under the reply at 60 → 70 %. Older messages rest.
- * It shows the newest whole messages that fit (the Overpass estimate of `textFit.ts`), and a window under 520 px keeps
- * its bottom quarter calm for the highlight.
+ * It shows the newest whole messages that fit (the Overpass estimate of `textFit.ts`).
+ * Task 6g (6e: two messages, then a blank lower half): the composer is always the body's foot (the prompt field with
+ * `input` as its placeholder, else empty, and the AI send button), as a chat screen has it; the narrow window's calm
+ * bottom quarter is gone (the composer sits there). Its words show whole (`FitLine`). Contract minimum: 3 messages.
  */
 import { useCurrentFrame } from 'remotion';
 import { AppWindow } from './AppWindow';
@@ -14,7 +16,7 @@ import { ResultCard } from './ResultCard';
 import { FlatIcon, SEND_SVG } from '../promptWindow.icons';
 import { copyLang, hyphenate } from './hyphenate';
 import { lineCount } from './textFit';
-import { AI_GRADIENT, Avatar, C, ONE_LINE, T, Txt, useBeat } from './layoutKit';
+import { AI_GRADIENT, Avatar, C, FitLine, Txt, useBeat } from './layoutKit';
 
 export type Message = { from: 'them' | 'ai'; text: string };
 export type ConversationProps = {
@@ -66,12 +68,12 @@ export function Conversation({ product, width, height, title, subtitle, glyph, s
   const pad = width < 540 ? 16 : 20;
   const inner = width - 2 * pad;
   const bubbleW = Math.min(380, Math.round(inner * 0.76));
-  // the room for the messages; when not even the newest fits, the calm bottom quarter goes first, then the prompt field
+  // the room for the messages under the head band and above the composer; when not even the newest fits, the composer
+  // gives way
   const newest = messages.length ? bubbleH(messages[messages.length - 1]!, bubbleW, lang) : 0;
-  const roomFor = (reserve: number, field: boolean) => bodyH - 2 * pad - HEAD - 14 - (field ? 44 + 14 : 0) - (result ? 62 : 0) - reserve;
-  const calm = width < 520 && roomFor(Math.round(0.25 * bodyH), !!input) >= newest ? Math.round(0.25 * bodyH) : 0;
-  const field = !!input && roomFor(calm, true) >= newest;
-  const room = roomFor(calm, field);
+  const roomFor = (field: boolean) => bodyH - 2 * pad - HEAD - 14 - (field ? 44 + 14 : 0) - (result ? 62 : 0);
+  const field = roomFor(true) >= newest;
+  const room = roomFor(field);
   const shown = messages.slice(fitting(messages, bubbleW, room, lang));
   const lastAi = shown.map((m) => m.from).lastIndexOf('ai');
   const arrive = beat(0.18, 0.28);
@@ -87,9 +89,9 @@ export function Conversation({ product, width, height, title, subtitle, glyph, s
           borderRadius: 14, backgroundColor: C.subtle, flexShrink: 0,
         }}>
           <Avatar name={title} glyph={glyph} size={40} fill={C.base} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, flex: '1 1 auto', minWidth: 0 }}>
-            <Txt t="title">{title}</Txt>
-            {subtitle ? <Txt t="meta">{subtitle}</Txt> : null}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 1, flex: '1 1 0', minWidth: 0 }}>
+            <FitLine t="title" box={{ flex: 'none' }}>{title}</FitLine>
+            {subtitle ? <FitLine t="meta" box={{ flex: 'none' }}>{subtitle}</FitLine> : null}
           </div>
           {status ? (
             <div style={{
@@ -124,13 +126,13 @@ export function Conversation({ product, width, height, title, subtitle, glyph, s
           })}
           <div style={{ flex: '1 1 0', minHeight: 0 }} />
         </div>
-        {input && field ? (
+        {field ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
             <div style={{
               flex: '1 1 0', minWidth: 0, height: 44, borderRadius: 999, backgroundColor: C.subtle,
               display: 'flex', alignItems: 'center', padding: '0 18px', boxSizing: 'border-box',
             }}>
-              <div style={{ ...T.body, color: C.meta, ...ONE_LINE }}>{input}</div>
+              {input ? <FitLine t="body" style={{ color: C.meta }}>{input}</FitLine> : null}
             </div>
             <div style={{
               width: 44, height: 44, borderRadius: 999, background: AI_GRADIENT(45), flexShrink: 0,

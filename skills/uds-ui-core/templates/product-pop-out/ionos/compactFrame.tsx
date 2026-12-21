@@ -14,7 +14,7 @@
  * 15 frames, the highlight fades in and slides 36 px in from its side at 18 → 32 % of the clip. The layout positions
  * nothing itself: its `width` / `height` are the window's.
  */
-import type { ReactNode } from 'react';
+import { createContext, isValidElement, useContext, type ReactNode } from 'react';
 import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ENTRANCE } from './layoutKit';
 
@@ -80,22 +80,67 @@ export function compactFrame(canvasW: number, canvasH: number, size: FrameSize =
 }
 
 export type CompactFrameProps = {
-  /** M (default) or S, for a busy board. */
+  /** M or S, for a busy board. Without it the layout's own default: S for the Console on a canvas under 600 px high,
+   *  M for everything else (Task 6g). */
   size?: FrameSize;
   /** The window's corner the highlight straddles; each layout has its own (README). Default bottom-left. */
   corner?: Corner;
-  /** The floating highlight: the card and its size (its height as drawn, about), `inside` its share inside the window. */
+  /** The floating highlight: the card and its size, `inside` its share inside the window. A shipped card (and the mobile
+   *  page) states its own box as drawn (Task 6g): `width` / `height` are read only for a card built by hand. */
   highlight?: { node: ReactNode; width: number; height: number; inside?: number };
   /** The layout at the window's size. */
   children: (width: number, height: number) => ReactNode;
 };
 
+/**
+ * Task 6g: what a layout or a card says about itself, read from the element `children` returns or the highlight's node
+ * (a component static, so codegen states neither): a layout's default window size for the canvas (`compactSize`, the
+ * Console's: S under 600 px high) and a card's box as drawn (`box(props)`, the cards' and the mobile page's). Pure: from
+ * the element's type and props, never a measurement.
+ */
+export type CompactSized = { compactSize?: (canvasW: number, canvasH: number) => FrameSize };
+export type CardBoxed = {
+  box?: (props: never) => { width: number; height: number };
+  /** how far the card draws past its box's left edge (the mobile page's pill), for `HighlightZone` */
+  reach?: (props: never) => { left: number };
+};
+
+/**
+ * Task 6g: where the highlight lies over the window, in the window's px (its box, widened by what it draws past its left
+ * edge), so a layout can keep its key words clear of it: the customer's page (`ShellPage`) keeps its headline and call to
+ * action left of the mobile page. None outside `CompactFrame`, or without a highlight.
+ */
+export type Zone = { x: number; y: number; w: number; h: number };
+const HighlightZoneContext = createContext<Zone | null>(null);
+export const useHighlightZone = () => useContext(HighlightZoneContext);
+const staticOf = <K extends 'compactSize' | 'box' | 'reach'>(node: ReactNode, key: K): (CompactSized & CardBoxed)[K] | undefined =>
+  (isValidElement(node) && (typeof node.type === 'function' || typeof node.type === 'object')
+    ? (node.type as CompactSized & CardBoxed)[key] : undefined);
+
+/** The highlight's box: the shipped card's own, else the given one. */
+export function highlightBox(highlight: { node: ReactNode; width: number; height: number }): { width: number; height: number } {
+  const box = staticOf(highlight.node, 'box');
+  return box && isValidElement(highlight.node) ? box(highlight.node.props as never) : { width: highlight.width, height: highlight.height };
+}
+
 const HOLD = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
-export function CompactFrame({ size = 'M', corner = 'bottom-left', highlight, children }: CompactFrameProps) {
+export function CompactFrame({ size, corner = 'bottom-left', highlight, children }: CompactFrameProps) {
   const frame = useCurrentFrame();
   const { width: W, height: H, durationInFrames: d } = useVideoConfig();
-  const g = compactFrame(W, H, size, highlight ? { width: highlight.width, height: highlight.height, corner, ...(highlight.inside !== undefined ? { inside: highlight.inside } : {}) } : undefined);
+  const own = highlight ? highlightBox(highlight) : undefined;
+  const geometry = (s: FrameSize) => compactFrame(W, H, s, highlight && own ? { width: own.width, height: own.height, corner, ...(highlight.inside !== undefined ? { inside: highlight.inside } : {}) } : undefined);
+  // the layout's default size: read from the element the layout's render prop returns at M (a pure call: it builds
+  // elements), and asked again at that size when it is another
+  let g = geometry(size ?? 'M');
+  let layout = children(g.frame.w, g.frame.h);
+  if (size === undefined) {
+    const s = staticOf(layout, 'compactSize')?.(W, H) ?? 'M';
+    if (s !== 'M') { g = geometry(s); layout = children(g.frame.w, g.frame.h); }
+  }
+  const reach = highlight && isValidElement(highlight.node) ? staticOf(highlight.node, 'reach')?.(highlight.node.props as never).left ?? 0 : 0;
+  const zone: Zone | null = own && g.highlight
+    ? { x: g.highlight.x - g.frame.x - reach, y: g.highlight.y - g.frame.y, w: own.width + reach, h: own.height } : null;
   // a one-frame clip is the rest; the window over the first 15 frames, the highlight at 18 → 32 % of the clip
   const win = d <= 1 ? 1 : interpolate(frame, [0, Math.min(15, d - 1)], [0, 1], { easing: ENTRANCE, ...HOLD });
   const hl = d <= 1 ? 1 : interpolate(frame, [0.18 * (d - 1), 0.32 * (d - 1)], [0, 1], { easing: ENTRANCE, ...HOLD });
@@ -105,10 +150,10 @@ export function CompactFrame({ size = 'M', corner = 'bottom-left', highlight, ch
       <div data-compact-window="" style={{
         position: 'absolute', left: g.frame.x, top: g.frame.y, width: g.frame.w, height: g.frame.h, opacity: win,
         transform: `translateY(${(1 - win) * 16}px)`,
-      }}>{children(g.frame.w, g.frame.h)}</div>
-      {highlight && g.highlight ? (
+      }}><HighlightZoneContext.Provider value={zone}>{layout}</HighlightZoneContext.Provider></div>
+      {highlight && own && g.highlight ? (
         <div data-compact-highlight="" style={{
-          position: 'absolute', left: g.highlight.x, top: g.highlight.y, width: highlight.width, opacity: hl,
+          position: 'absolute', left: g.highlight.x, top: g.highlight.y, width: own.width, opacity: hl,
           transform: `translateX(${(1 - hl) * from}px)`,
         }}>{highlight.node}</div>
       ) : null}

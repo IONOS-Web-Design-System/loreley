@@ -286,11 +286,16 @@ export function Tag({ label, tone = 'neutral', dot = false, size = 's' }: { labe
 }
 
 /** A drawn button: primary (the IONOS button blue), secondary (fill, no line) or the AI gradient; `press` 0..1. */
-export function Button({ label, kind = 'primary', glyph, small = false, press = 0, fill }: {
+export function Button({ label, kind = 'primary', glyph, small = false, press = 0, fill, room }: {
   label: string; kind?: 'primary' | 'secondary' | 'ai'; glyph?: string; small?: boolean; press?: number; fill?: string;
+  /** Task 6g: the most room the button may take (px); its label then shrinks to fit (`fitText`) before the ellipsis */
+  room?: number;
 }) {
   const bg = kind === 'ai' ? { background: AI_GRADIENT(24) } : { backgroundColor: fill ?? (kind === 'primary' ? C.blue : C.subtle) };
   const ink = kind === 'secondary' ? C.ink : C.base;
+  const labelSize = small ? 13 : 14;
+  const fitted = room === undefined ? labelSize
+    : fitText(label, { size: labelSize, weight: 600, face: 'open-sans', room: Math.min(280, room) - 2 * (small ? 14 : 18) - (glyph ? (small ? 15 : 17) + 8 : 0) }).size;
   return (
     <div style={{
       height: small ? 32 : 38, display: 'inline-flex', alignItems: 'center', gap: 8, padding: `0 ${small ? 14 : 18}px`,
@@ -298,7 +303,7 @@ export function Button({ label, kind = 'primary', glyph, small = false, press = 
       transform: press ? `scale(${1 - 0.06 * press})` : undefined,
     }}>
       {glyph ? <FlatIcon svg={glyph.startsWith('data:') ? glyph : glyphOf(glyph)} size={small ? 15 : 17} colour={ink} /> : null}
-      <div style={{ fontFamily: OPEN_SANS, fontWeight: 600, fontSize: small ? 13 : 14, lineHeight: '18px', color: ink, ...ONE_LINE }}>{label}</div>
+      <div style={{ fontFamily: OPEN_SANS, fontWeight: 600, fontSize: fitted, lineHeight: '18px', color: ink, ...ONE_LINE }}>{label}</div>
     </div>
   );
 }

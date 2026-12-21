@@ -26,6 +26,7 @@ import { HEAD_PILL_LINE, HEAD_ROW_HEIGHT, HeadRow } from '../../ionos/HeadRow';
 import { CheckRows, INTERACTION_CONTENT_W, INTERACTION_METRICS, TextField } from '../../ionos/interactions';
 import { momentFocusBand } from '../../ionos/MomentLayout';
 import { compactFrame } from '../../ionos/compactFrame';
+import { ControlCard } from '../../ionos/highlightCards';
 import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES, momentPlacement } from '../../ionos/momentGeometry';
 import { fits, textWidth } from '../../ionos/textFit';
 import { walk, type StyledEl } from './helpers';
@@ -189,15 +190,17 @@ describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame e
 
   // Fix round 1 (R10) checked that the highlight hangs on the FRAME's corner, never on the canvas (review 1 found it 233 px
   // below the frame on 1080×1080); Task 6d: CompactFrame owns it, at the layout's corner, inside the canvas.
-  // Task 6f: the example is a Console on a canvas 600 px high or more, at CompactFrame's default M; under 600 px the Console's
-  // section (layouts.md) sets `size="S"`, which this check adds to the example there. (At M on 1280×549 the rendered
-  // ControlCard ends about 5 px below the 6 % margin: the S window is the Console's for a reason.)
+  // Task 6f: the example is a Console on a canvas 600 px high or more, at CompactFrame's default M. Task 6g: the example is
+  // rendered as written on every canvas: without `size` CompactFrame gives the Console its own default (S under 600 px
+  // high, `Console.compactSize`), and it places the ControlCard by the card's own box (`ControlCard.box`, 185 px drawn for
+  // the example's label, slider and action; the example declares 170, the handoff 6f measured).
   type Rect = { x: number; y: number; w: number; h: number };
   const geometry = async (width: number, height: number, size: 'M' | 'S') => {
     const saved = { ...clock };
     try {
       Object.assign(clock, { width, height, durationInFrames: 150, frame: 149 });
-      const block = size === 'M' ? examples()[0]! : examples()[0]!.replace('<CompactFrame ', `<CompactFrame size="${size}" `);
+      void size;
+      const block = examples()[0]!;
       const c = await runExample(wrapExample(block, 0));
       return layoutInChromium<{ frame: Rect; highlight: Rect | null }>(
         `<div id="canvas" style="position:relative;width:${width}px;height:${height}px;overflow:hidden">${renderToStaticMarkup(createElement(c, { texts: TEXTS }))}</div>`,
@@ -211,9 +214,11 @@ describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame e
   const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   for (const [width, height] of [[1280, 720], [1080, 1080], [1280, 960], [1920, 640], [1280, 549]] as const) {
     const size = height < 600 ? 'S' : 'M';
-    it.skipIf(!chromiumAvailable())(`${width}x${height}: CompactFrame's window (${size === 'M' ? 'M, the example\'s default' : 'S, the Console section\'s under 600 px'}), the card straddling its bottom-right, inside the canvas (Chromium)`, async () => {
+    it.skipIf(!chromiumAvailable())(`${width}x${height}: CompactFrame's window (${size === 'M' ? 'M' : 'S'}, the Console's own default), the card straddling its bottom-right by its own box, inside the canvas (Chromium)`, async () => {
       const { frame, highlight } = await geometry(width, height, size);
-      const g = compactFrame(width, height, size, { width: 320, height: 170, corner: 'bottom-right' });
+      const own = ControlCard.box({ title: 'Arbeitsspeicher', label: 'Cloud Server M', steps: ['4 GB', '8 GB', '16 GB'], from: 0, to: 1, action: 'Übernehmen', width: 320 });
+      expect(own.height).toBe(185);
+      const g = compactFrame(width, height, size, { ...own, corner: 'bottom-right' });
       expect(frame).toEqual({ x: g.frame.x, y: g.frame.y, w: g.frame.w, h: g.frame.h });
       expect(highlight).not.toBeNull();
       expect(overlaps(highlight!, frame)).toBe(true);

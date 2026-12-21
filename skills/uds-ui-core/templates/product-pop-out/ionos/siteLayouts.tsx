@@ -11,6 +11,8 @@ import { createContext, useContext, type CSSProperties, type ReactNode } from 'r
 import { Img } from 'remotion';
 import { svgData as serviceGlyph } from '@ionos-web-design-system/icon/system/filled-circle-checkmark';
 import { FlatIcon } from '../promptWindow.icons';
+import { copyLang, hyphenate } from './hyphenate';
+import { FIT_SLACK, textWidth } from './textFit';
 import { Bleed } from './Bleed';
 import { SkeletonBar } from './parts';
 import {
@@ -73,6 +75,22 @@ const Disc = ({ size = 11, fill = SKELETON }: { size?: number; fill?: string }) 
  */
 export const SitePageWords = createContext(false);
 
+/**
+ * Task 6g: on a `ShellPage`, where the floating highlight (the mobile page) begins over the page, in board px from the
+ * page's content box: its left edge and its top. The page keeps its headline, its call to action and its nav words left
+ * of `left` (6e c1405037: the phone covered the hero's headline). Null when nothing floats over the page.
+ */
+export const SitePageClear = createContext<{ left: number; top: number } | null>(null);
+
+/** Task 6g: a site's own colour, from its name (no colour is a prop): a deep tone that carries white words (contrast
+ *  ≥ 7 : 1), the same for the desktop page and its mobile view, another for another business. */
+const SITE_COLOURS = ['#0B5563', '#0B6E4F', '#7A3E14', '#5B2A86', '#003D8F', '#8C2F39'] as const;
+export function siteColour(name: string): string {
+  let h = 0x811c9dc5;
+  for (const ch of name) { h ^= ch.codePointAt(0)!; h = Math.imul(h, 0x01000193) >>> 0; }
+  return SITE_COLOURS[h % SITE_COLOURS.length]!;
+}
+
 export type SiteHeroProps = {
   name: string; headline: string; cta?: string; photo?: string;
   /** The nav: a count of bars (default 3), or the link words (up to 4). */
@@ -84,8 +102,92 @@ export type SiteHeroProps = {
 };
 
 /** Nav, a full-width hero with the headline over it, a three-item feature row. */
-export function SiteHero({ name: siteName, headline, cta, photo, links, text, services }: SiteHeroProps) {
+export function SiteHero(props: SiteHeroProps) {
   const page = useContext(SitePageWords);
+  const clear = useContext(SitePageClear);
+  if (page) return <SitePage {...props} clear={clear} />;
+  return <SiteHeroBoard {...props} page={false} />;
+}
+
+/** The estimated width of a word in board px (Overpass, `textFit.ts`), with its slack. */
+const boardW = (s: string, size: number, weight = 400) => textWidth(s, size, weight) * FIT_SLACK + 1;
+
+/**
+ * Task 6g: the customer's page on a `ShellPage`, text first. The nav (the name, the links that fit whole left of the
+ * floating highlight), a hero: with a `photo` the photo with the headline over it, else (6e: a grey block with an image
+ * glyph) a block in the site's own colour (`siteColour`) with the headline, the line and the call to action; then the
+ * service row. The headline, the line and the call to action keep left of the highlight (`SitePageClear`), and wrap
+ * whole (hyphenated only where a word is wider than its line). No template word, no bar, no grey placeholder.
+ */
+function SitePage({ name: siteName, headline, cta, photo, links, text, services, clear }: SiteHeroProps & { clear: { left: number; top: number } | null }) {
+  const colour = siteColour(siteName);
+  const W = 250 - 24;
+  // the room left of the highlight, where it reaches the part of the page in question (its top above that part's foot)
+  const leftOf = (foot: number) => (clear && clear.top < foot ? Math.max(60, clear.left - 8) : W);
+  const navRoom = leftOf(18);
+  const linkWords = Array.isArray(links) ? links.slice(0, 4) : [];
+  const nameW = Math.min(boardW(siteName, 7, 600), W * 0.45);
+  const navCta = !!photo && !!cta && nameW + 6 + boardW(cta, 5, 600) + 12 <= navRoom;
+  const used = nameW + (navCta ? boardW(cta!, 5, 600) + 12 + 6 : 0);
+  const shownLinks = linkWords.reduce<string[]>((acc, w) => {
+    const taken = acc.reduce((a, x) => a + boardW(x, 5) + 6, 0);
+    return used + 6 + taken + boardW(w, 5) + 6 <= navRoom ? [...acc, w] : acc;
+  }, []);
+  const heroText = Math.min(W - 24, leftOf(200) - 12);
+  const sub = (tone: string) => (text
+    ? <div data-site-text="" style={{ ...label(6), color: tone, marginTop: 4, maxWidth: heroText, whiteSpace: 'normal', hyphens: 'manual', overflowWrap: 'anywhere', ...clampLines(2) }}>{wrapBoard(text, heroText, 6)}</div>
+    : null);
+  const ctaButton = (fill: string, ink: string) => (cta && !navCta ? (
+    <div data-site-cta="" style={{ marginTop: 7, alignSelf: 'flex-start', maxWidth: heroText, ...label(5.5), fontWeight: 600, backgroundColor: fill, color: ink, borderRadius: RADIUS_BUTTON / 2, padding: '3px 7px', whiteSpace: 'nowrap', boxSizing: 'border-box' }}>{cta}</div>
+  ) : null);
+  return (
+    <div style={ROOT_OPEN}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingBottom: 4, flexShrink: 0 }}>
+        <span style={{ ...name(7), ...ELLIPSIS, maxWidth: nameW }}>{siteName}</span>
+        <div style={{ flex: 1 }} />
+        {shownLinks.map((w, i) => <span key={i} style={{ ...label(5), color: INK, flexShrink: 0, whiteSpace: 'nowrap' }}>{w}</span>)}
+        {/* the nav's right end stops where the highlight begins */}
+        {navCta ? <span data-site-cta="" style={{ ...label(5), backgroundColor: BUTTON_BLUE, color: SURFACE_BASE, borderRadius: RADIUS_BUTTON, padding: '2px 6px', fontWeight: 600, whiteSpace: 'nowrap' }}>{cta}</span> : null}
+        <div style={{ width: Math.max(0, W - navRoom), flexShrink: 0 }} />
+      </div>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+        <Bleed top={false}>
+          <div style={{ height: '100%' }}>
+            {photo ? (
+              <Photo src={photo} dark scrim>
+                <div style={{ position: 'absolute', left: 12, bottom: 8, width: heroText, color: SURFACE_BASE }}>
+                  <div data-site-headline="" style={{ ...name(9), whiteSpace: 'normal', hyphens: 'manual', overflowWrap: 'anywhere', textShadow: '0 1px 2px rgba(0,0,0,0.4)', ...clampLines(3) }}>{wrapBoard(headline, heroText, 9, 600)}</div>
+                  {sub('rgba(255,255,255,0.85)')}
+                  {ctaButton(SURFACE_BASE, INK)}
+                </div>
+              </Photo>
+            ) : (
+              <div data-site-hero="" style={{ height: '100%', boxSizing: 'border-box', backgroundColor: colour, padding: '14px 12px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+                <div data-site-headline="" style={{ ...name(11), color: SURFACE_BASE, width: heroText, whiteSpace: 'normal', hyphens: 'manual', overflowWrap: 'anywhere', ...clampLines(3) }}>{wrapBoard(headline, heroText, 11, 600)}</div>
+                {sub('rgba(255,255,255,0.88)')}
+                {ctaButton(SURFACE_BASE, colour)}
+              </div>
+            )}
+          </div>
+        </Bleed>
+      </div>
+      <div style={{ display: 'flex', gap: 6, paddingTop: 6, flexShrink: 0 }}>
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
+            {services?.[i] ? <><div data-site-service="" style={{ display: 'flex', flexShrink: 0 }}><FlatIcon svg={serviceGlyph} size={9} colour={BUTTON_BLUE} /></div><span style={{ ...label(6), color: INK, fontWeight: 600, ...ELLIPSIS }}>{services[i]}</span></> : null}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+const clampLines = (n: number): CSSProperties => ({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: n, overflow: 'hidden' });
+/** `s` with soft hyphens in the words wider than `room` board px. */
+const wrapBoard = (s: string, room: number, size: number, weight = 400) =>
+  s.split(/(\s+)/).map((w) => (!w.trim() || boardW(w, size, weight) <= room ? w : hyphenate(w, copyLang()))).join('');
+
+/** The board layout as before Task 6g (a MomentLayout window, `ShellSite`, a stored run: byte for byte). */
+function SiteHeroBoard({ name: siteName, headline, cta, photo, links, text, services, page }: SiteHeroProps & { page: boolean }) {
   const count = typeof links === 'number' ? links : 3;
   const linkWords = Array.isArray(links) ? links.slice(0, 4) : page ? [] : null;
   const rowWords = services ?? (page ? [] : null);

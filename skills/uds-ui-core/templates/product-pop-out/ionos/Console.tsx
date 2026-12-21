@@ -1,13 +1,16 @@
 /**
  * Task 6c: Console, a server or cloud status screen (prod audit type 2, 8.6 %). Its own frame, the ContainerShell
  * (hosting is a non-AI product) with ONE light work area, cut at the shell's bottom edge as the shell does. In it: the
- * server's head (name, line, status), 2–4 metric tiles, a 24 h load chart and the instances with their status; the
- * instances that do not fit run off under the shell's edge (a sliver of the next row, never a sliced word). Highlight
- * corner: bottom-right.
+ * server's head (name, line, status), 2–4 metric tiles, a 24 h load chart and the instances with their status.
+ * Task 6g (6e: blank below the chart): the instances that fit whole sit under the chart and the chart takes the rest of
+ * the area down to the shell's edge (a chart grows when there are few rows); every word shows whole (`FitLine`).
+ * Highlight corner: bottom-right; without `size`, `CompactFrame` gives the Console the S window on a canvas under 600 px
+ * high (`Console.compactSize`).
  * Template clock: the chart draws 15 → 50 %, the instances' status tags land 40 → 60 %.
  */
 import { ContainerShell } from './ContainerShell';
-import { C, Glyph, Tag, Txt, useBeat } from './layoutKit';
+import type { FrameSize } from './compactFrame';
+import { C, FitLine, Glyph, Tag, Txt, useBeat } from './layoutKit';
 
 export type ConsoleProps = {
   width: number; height: number;
@@ -60,14 +63,15 @@ export function Console({ width, height, title, line, status, metrics, chart, no
   const beat = useBeat();
   const narrow = width < 540;
   const pad = narrow ? 14 : 18;
-  const chartH = narrow ? 64 : 84;
-  // where the instances start in the area, and how much of the area shows above the shell's bottom edge
-  const top = pad + 40 + 12 + 62 + 12 + (12 + 20 + 8 + chartH + 10) + 12;
+  const base = narrow ? 64 : 84;
+  // the area above the shell's bottom edge: the head, the tiles, the chart card at its base height, the instances that
+  // fit whole under it, the bottom padding; the chart takes what is left
   const visible = height - GUTTER;
-  const whole = Math.max(0, Math.floor((visible - top + 12) / (NODE_H + 12)));
-  // one more row only as a sliver (its words wholly under the edge: they start 13 px into the row)
-  const sliver = visible - (top + whole * (NODE_H + 12));
-  const shown = nodes.slice(0, whole + (sliver >= 4 && sliver <= 12 ? 1 : 0));
+  const above = pad + 40 + 12 + 62 + 12;
+  const card = (h: number) => 12 + 20 + 8 + h + 10;
+  const room = visible - above - card(base) - pad;
+  const shown = nodes.slice(0, Math.max(0, Math.floor((room + 0) / (NODE_H + 12))));
+  const chartH = Math.max(base, visible - above - pad - shown.length * (NODE_H + 12) - (12 + 20 + 8 + 10));
   const area = (
     <div style={{ padding: pad, display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 40, minWidth: 0 }}>
@@ -75,9 +79,9 @@ export function Console({ width, height, title, line, status, metrics, chart, no
           width: 40, height: 40, borderRadius: 10, backgroundColor: C.base, flexShrink: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}><Glyph name="server" size={20} colour={C.accent} /></div>
-        <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minWidth: 0 }}>
-          <Txt t="title">{title}</Txt>
-          {line ? <Txt t="meta">{line}</Txt> : null}
+        <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
+          <FitLine t="title" box={{ flex: 'none' }}>{title}</FitLine>
+          {line ? <FitLine t="meta" box={{ flex: 'none' }}>{line}</FitLine> : null}
         </div>
         {status ? <div style={{ display: 'flex', flexShrink: 0, maxWidth: '40%', minWidth: 0 }}><Tag label={status} tone="success" dot size="m" /></div> : null}
       </div>
@@ -87,14 +91,14 @@ export function Console({ width, height, title, line, status, metrics, chart, no
             flex: '1 1 0', minWidth: 0, borderRadius: 10, backgroundColor: C.base, padding: '10px 12px', boxSizing: 'border-box',
             display: 'flex', flexDirection: 'column', gap: 2,
           }}>
-            <Txt t="label">{label}</Txt>
-            <Txt t="title" style={{ fontSize: 18, lineHeight: '24px' }}>{value}</Txt>
+            <FitLine t="label" box={{ flex: 'none' }}>{label}</FitLine>
+            <FitLine t="title" box={{ flex: 'none' }} style={{ fontSize: 18, lineHeight: '24px' }}>{value}</FitLine>
           </div>
         ))}
       </div>
       <div style={{ borderRadius: 10, backgroundColor: C.base, padding: '12px 14px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0, height: 20 }}>
-          <Txt t="strong" style={{ flex: '1 1 auto' }}>{chart.label}</Txt>
+          <FitLine t="strong">{chart.label}</FitLine>
           {chart.note ? <Txt t="meta" style={{ flexShrink: 0, maxWidth: '40%' }}>{chart.note}</Txt> : null}
         </div>
         <AreaChart values={chart.values} height={chartH} draw={Math.max(0.001, beat(0.15, 0.5))} />
@@ -110,8 +114,8 @@ export function Console({ width, height, title, line, status, metrics, chart, no
               width: 30, height: 30, borderRadius: 999, backgroundColor: C.subtle, flexShrink: 0,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}><Glyph name="server" size={15} colour={C.accent} /></div>
-            <Txt t="strong" style={{ flexShrink: 0, maxWidth: '40%' }}>{n.name}</Txt>
-            {n.meta ? <Txt t="meta" style={{ flex: '1 1 auto' }}>{n.meta}</Txt> : <div style={{ flex: '1 1 auto' }} />}
+            <Txt t="strong" style={{ flexShrink: 0, maxWidth: '45%' }}>{n.name}</Txt>
+            {n.meta ? <FitLine t="meta">{n.meta}</FitLine> : <div style={{ flex: '1 1 auto' }} />}
             <div style={{ display: 'flex', flexShrink: 0, maxWidth: '40%', minWidth: 0, opacity: t, transform: `scale(${0.85 + 0.15 * t})` }}>
               <Tag label={n.status} tone={n.tone ?? 'success'} dot />
             </div>
@@ -122,3 +126,6 @@ export function Console({ width, height, title, line, status, metrics, chart, no
   );
   return <ContainerShell width={width} height={height} railIcons={rail} areas={[area]} />;
 }
+/** Task 6g: the Console's window without a `size` (`CompactFrame` reads it): S on a canvas under 600 px high, else M.
+ *  The small window is the Console's alone; every other layout's default is M. */
+Console.compactSize = (_canvasW: number, canvasH: number): FrameSize => (canvasH < 600 ? 'S' : 'M');
