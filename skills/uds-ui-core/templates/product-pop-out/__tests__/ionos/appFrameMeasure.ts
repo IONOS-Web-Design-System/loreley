@@ -128,7 +128,10 @@ for (const scene of document.querySelectorAll('[data-scene]')) {
         range.setStart(n, i); range.setEnd(n, i + 1);
         const rr = range.getClientRects()[0];
         if (!rr) continue;
-        if (prevTop !== null && rr.top > prevTop + 2 && /[\\p{L}\\p{N}]/u.test(ch) && /[\\p{L}\\p{N}]/u.test(prevCh)) {
+        // a break right after a soft or hard hyphen or a space is a word boundary (Chromium may report the first letter after
+        // a soft-hyphen break on the line before, so the char before it counts too)
+        const near = (s[i - 1] ?? '') + (s[i - 2] ?? '');
+        if (prevTop !== null && rr.top > prevTop + 2 && /[\\p{L}\\p{N}]/u.test(ch) && /[\\p{L}\\p{N}]/u.test(prevCh) && !/[\\u00AD\\s\\-\\u2010]/u.test(near)) {
           problems.push({ scene: id, text, why: 'word broken without a hyphen at ' + i });
           break;
         }

@@ -5,9 +5,10 @@
  * Template clock: rows stagger in (5 → 25 %), the `selected` row is picked at 30 → 36 %, the detail rises at 34 → 52 %.
  * Narrower than 420 px the list card is dropped; the list and the activity show the whole rows that fit.
  * Task 6g (6e 5a815001: "Lena Bra…", "Angebot Beratung…"; "Erstgespräch zu Projektum…"): every word shows whole
- * (`FitLine`, the headline wraps). The list column is 38 % of the window (200–280 px), a row's time sits beside its name
- * only when both fit at full size, else under it at the line's end, so the time never takes the name's room; the rows
- * share the list's height (56–68 px each). The detail card ends in its quick actions (mail, call, date: glyphs, no
+ * (`FitLine`, the headline wraps). The list column is 38 % of the window (210–280 px; its discs 32 px under 240), a
+ * row's time sits beside its name only when both fit at full size, else at the end of the line under it when both fit
+ * there, else on a third line of its own: the time never takes the name's room. The rows share the list's height
+ * (56–68 px each; a three-line row 18 px more). The detail card ends in its quick actions (mail, call, date: glyphs, no
  * words), so it fills its column. Contract minimum: 3 rows, and both `facts` (2) and `activity` (2).
  */
 import { AppWindow } from './AppWindow';
@@ -29,8 +30,8 @@ const ROW_MAX = 68;
 const ACT_H = 32;
 const ACTIONS = ['mail', 'phone', 'calendar'];
 
-/** The list column's width for a window `width` wide: 38 %, 200–280 px. */
-export const listWidth = (width: number) => Math.round(Math.min(280, Math.max(200, width * 0.38)));
+/** The list column's width for a window `width` wide: 38 %, 210–280 px. */
+export const listWidth = (width: number) => Math.round(Math.min(280, Math.max(210, width * 0.38)));
 
 export function MasterDetail({ product, width, height, rows, selected = 0, detail, facts = [], activity = [] }: MasterDetailProps) {
   const beat = useBeat();
@@ -42,9 +43,22 @@ export function MasterDetail({ product, width, height, rows, selected = 0, detai
   const nFacts = detailW >= 440 ? 3 : 2;
   // the list's whole rows at their least height, then sharing the list's height up to ROW_MAX each
   const listInner = bodyH - 24 - 16;
-  const nRows = Math.min(rows.length, fitCount(listInner, ROW_MIN, 2, 1));
-  const rowH = Math.max(ROW_MIN, Math.min(ROW_MAX, Math.floor((listInner + 2) / Math.max(1, nRows)) - 2));
-  const textRoom = listW - 16 - 20 - 36 - 10;
+  const disc = listW < 240 ? 32 : 36;
+  const textRoom = listW - 16 - 20 - disc - 10;
+  // where each row's time goes: beside the name, at the end of the line under it, or on a third line of its own
+  const metaAt = (r: Row): 'beside' | 'line' | 'own' | 'none' => {
+    if (!r.meta) return 'none';
+    const meta = textWidth(r.meta, 12, 400, 'open-sans');
+    if (fits(textWidth(r.title, 14, 600, 'open-sans') + 8 + meta, textRoom)) return 'beside';
+    if (!r.line || fits(0.85 * textWidth(r.line, 13, 400, 'open-sans') + 8 + meta, textRoom)) return 'line';
+    return 'own';
+  };
+  const extra = (r: Row) => (metaAt(r) === 'own' ? 18 : 0);
+  let nRows = 0;
+  for (let used = 0; nRows < rows.length && used + ROW_MIN + extra(rows[nRows]!) + (nRows ? 2 : 0) <= listInner; nRows += 1) used += ROW_MIN + extra(rows[nRows]!) + (nRows ? 2 : 0);
+  nRows = Math.max(1, nRows);
+  const extras = rows.slice(0, nRows).reduce((a, r) => a + extra(r), 0);
+  const rowH = Math.max(ROW_MIN, Math.min(ROW_MAX, Math.floor((listInner + 2 - extras) / Math.max(1, nRows)) - 2));
   // the detail: its head (the headline on one or two lines), status, facts, the activity rows that fit whole, the
   // quick actions at its foot
   const headFit = fitText(detail.title, { size: 20, weight: 600, face: 'overpass', room: detailW - 48 - 14, lines: 2 });
@@ -70,27 +84,27 @@ export function MasterDetail({ product, width, height, rows, selected = 0, detai
             {rows.slice(0, nRows).map((r, i) => {
               const t = beat(0.05 + i * 0.03, 0.2 + i * 0.03);
               const on = i === selected ? pick : 0;
-              // the time beside the name only when both fit at full size; else at the end of the line under it
-              const beside = !!r.meta && fits(textWidth(r.title, 14, 600, 'open-sans') + 8 + textWidth(r.meta, 12, 400, 'open-sans'), textRoom);
-              const under = !!r.meta && !beside;
+              const at = metaAt(r);
+              const meta = <Txt t="meta" style={{ fontSize: 12, flexShrink: 0 }}>{r.meta!}</Txt>;
               return (
                 <div key={i} style={{
-                  height: rowH, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px',
+                  height: rowH + extra(r), boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 10, padding: '0 10px',
                   borderRadius: 10, flexShrink: 0, backgroundColor: on > 0 ? `rgba(234,242,252,${on})` : 'transparent',
                   opacity: t, transform: `translateY(${(1 - t) * 8}px)`,
                 }}>
-                  <Avatar name={r.title} glyph={r.glyph} size={36} fill={on > 0.5 ? C.base : C.subtlest} />
+                  <Avatar name={r.title} glyph={r.glyph} size={disc} fill={on > 0.5 ? C.base : C.subtlest} />
                   <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
                       <FitLine t="strong">{r.title}</FitLine>
-                      {beside ? <Txt t="meta" style={{ fontSize: 12, flexShrink: 0 }}>{r.meta!}</Txt> : null}
+                      {at === 'beside' ? meta : null}
                     </div>
-                    {r.line || under ? (
+                    {r.line || at === 'line' ? (
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
                         {r.line ? <FitLine t="meta">{r.line}</FitLine> : <div style={{ flex: '1 1 0' }} />}
-                        {under ? <Txt t="meta" style={{ fontSize: 12, flexShrink: 0 }}>{r.meta!}</Txt> : null}
+                        {at === 'line' ? meta : null}
                       </div>
                     ) : null}
+                    {at === 'own' ? meta : null}
                   </div>
                 </div>
               );

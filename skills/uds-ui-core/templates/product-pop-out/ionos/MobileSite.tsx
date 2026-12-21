@@ -77,7 +77,8 @@ MobilePage.reach = (p: Omit<MobilePageProps, 'children'>) => ({ left: p.pill ? 8
  * Open Sans taken 12 % wider. Outside a `MobilePage` there is no limit.
  */
 function pageFit(width: number, height: number, headline: string, text: string | undefined, rows: number, photo: boolean): { text: boolean; rows: number; hl: number; tl: number } {
-  const inner = width - 32 - (photo ? 0 : 4);
+  // the words' width: the page's 16 px padding (a photo page), or the hero's 12 px margin and 14 px padding
+  const inner = photo ? width - 32 : width - 52;
   const hlFit = fitText(headline, { size: 21, weight: 600, face: 'overpass', room: inner, lines: 3 });
   const tlFit = text ? fitText(text, { size: 13, weight: 400, face: 'open-sans', room: inner, lines: 3 }) : undefined;
   const hl = hlFit.lines * Math.round(25 * hlFit.size / 21);
@@ -96,7 +97,7 @@ export function MobileSite({ name, headline, text, cta, section, photo }: Mobile
   const { press, width, height } = useContext(MobilePageState);
   const fit = pageFit(width, height, headline, text, section?.items.length ?? 0, !!photo);
   const colour = siteColour(name);
-  const inner = width - 32 - (photo ? 0 : 4);
+  const inner = photo ? width - 32 : width - 52;
   const words = (onColour: boolean) => (
     <>
       <Fit t="headline" room={inner} lines={3} style={{ fontSize: 21, lineHeight: '25px', color: onColour ? C.base : C.ink }}>{headline}</Fit>

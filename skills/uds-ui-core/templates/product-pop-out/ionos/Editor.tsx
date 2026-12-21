@@ -99,6 +99,8 @@ export function Editor({ product, width, height, frame = 'app', sections, select
   const DESIGN_H = 100;
   const sideRowH = shell ? Math.max(40, Math.min(64, Math.floor((shell.contentH - 16 - (shell.contentH - 16 - sideRows * 42 >= DESIGN_H + 24 ? DESIGN_H + 12 : 0) + 2) / Math.max(1, sideRows)) - 2)) : 40;
   const showDesign = !!shell && !code && shell.contentH - 16 - sideRows * (sideRowH + 2) >= DESIGN_H + 12;
+  // Task 6g: the service tiles that keep at least 64 px for their label (a 10-character word at 85 %), at most 3
+  const nServices = Math.max(1, Math.min(3, Math.floor((colW - 24 + 8) / (56 + 64 + 8))));
   // Task 6g: the code's one size, fitted to the longest line shown (Overpass Mono), down to 85 % of 13 px
   const paneText = colW - 32 - 16 - 14;
   const longest = code ? Math.max(1, ...code.slice(0, nLines).map((l) => textWidth(l, 13, 400, 'mono'))) : 1;
@@ -205,7 +207,7 @@ export function Editor({ product, width, height, frame = 'app', sections, select
       </div>
       {showServices ? (
         <div style={{ position: 'relative', display: 'flex', gap: 8, padding: 12, flexShrink: 0, ...ringStyle(selected === 1) }}>
-          {services.slice(0, narrow ? 2 : 3).map((s, i) => (
+          {services.slice(0, nServices).map((s, i) => (
             <div key={i} style={{
               flex: '1 1 0', minWidth: 0, borderRadius: 8, backgroundColor: C.subtle, padding: '10px 10px',
               display: 'flex', alignItems: 'center', gap: 8,

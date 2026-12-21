@@ -306,20 +306,52 @@ only what is taller.
 
 The fixed layouts the user approved in the template gallery (2026-12-18): a compact app window filled with real words,
 never skeleton bars. Each layout draws its own frame, animates itself on fixed shares of the clip (its one moment in
-30–55 %, at rest from about 70 %, so a still shows the rest state) and takes only words; it fits them itself (one-line
-text ends in an ellipsis, wrapping text is hyphenated by `hyphenate.ts` and clamped, rows that do not fit whole are left
-out, `textFit.ts` sizes chat bubbles and headlines). Shared pieces: `layoutKit.tsx` (type scale, colours, glyphs,
-`useBeat`); glyph names: `phone`, `mail`, `note`, `calendar`, `chat`, `user`, `users`, `brush`, `heart`, `cart`, `home`,
-`gear`, `globe`, `server`, `database`, `shield`, `folder`, `document`, `image`, `layout`, `task`, `clock`, `bolt`,
-`cloud`, `lock`, `invoice`, `check`, `desktop`, `mobile`, `eye`, `upload`, `code`, `up`, `performance`, `star`,
-`location`, `tag`, `search` (another name draws `document`).
+30–55 %, at rest from about 70 %, so a still shows the rest state) and takes only words. Shared pieces: `layoutKit.tsx`
+(type scale, colours, glyphs, `useBeat`, `Fit` / `FitLine`); glyph names: `phone`, `mail`, `note`, `calendar`, `chat`,
+`user`, `users`, `brush`, `heart`, `cart`, `home`, `gear`, `globe`, `server`, `database`, `shield`, `folder`, `document`,
+`image`, `layout`, `task`, `clock`, `bolt`, `cloud`, `lock`, `invoice`, `check`, `desktop`, `mobile`, `eye`, `upload`,
+`code`, `up`, `performance`, `star`, `location`, `tag`, `search` (another name draws `document`).
+
+**Words show whole (Task 6g).** Every text slot fits its words in this order: the slot's size; shrunk on one line to a
+floor of 85 %; wrapped onto a second line where the slot has room (titles, headlines, a card's title, a tile's label);
+an ellipsis only as the last resort, for text beyond the slot's budget. The fit is pure (`textFit.ts`' advances of
+Overpass, Open Sans and Overpass Mono; a one-line slot shrinks by CSS against its own width), never a measurement. Each
+prop's budget (characters) is in the contracts block (`// budgets …`): at that length a German text shows whole at S on
+1280×549, the tightest window, and at M on 1280×720 (`appFramesBudget.test.ts`, which measured them). Rows that do not
+fit whole are left out; a list row's time sits beside its name, else at the end of the line under it, else on a third
+line (it never takes the name's room); the code is set at one size that fits its longest line shown.
+
+**Each layout fills its window (Task 6g).** At its contract's minimum content each layout leaves under 20 % of its
+window body blank (`appFramesFill.test.ts`, M and S on 1280×720 and 1280×549): Setup's tiles take the step's height,
+its fields stack, and a wizard footer closes it (a back glyph and the forward action, or a forward glyph); the Console's
+chart takes the area its instances leave; DomainSearch's rows share the room and its cart bar (the picked domain and its
+price) lands after the press; a Conversation always has its composer; MasterDetail's rows share the list and the record
+ends in its quick actions (glyphs); the Editor's hero takes the canvas, its shell side area ends in a design card (the
+theme's colours, a type sample); the Dashboard's shell chart grows. No skeleton bars, no placeholder tiles.
+
+**A frame is a function of its number and props (Task 6g).** No template keeps state, a ref, a `useId` or a stored
+measurement across frames (agent-svc's SVG capture remounts the composition on every frame and re-captures frames fresh;
+Console's chart id was a `useId`, now a hash of its values). `appFramePurity.test.ts` renders every scene's frames fresh,
+after a remounting history and in a persistent tree, and holds them equal.
 
 **The caller wraps the layout.** A layout's `width` / `height` are its window's; `CompactFrame` (`compactFrame.tsx`)
 reads the composition's size, sizes the window with `compactFrame(W, H, size)` (M: 47 % of the width, 602 × 440 on
 1280×720, 602 × 380 on 1280×549; S: 38 %, 486 × 380 / 486 × 340; at least 560 / 480 wide on a square or tall canvas),
 puts the highlight on the layout's corner (62 % (M) / 55 % (S) of its width outside, `inside` of its height inside,
 default half / 38 %; window and card centred as one group, 6 % of the height clear) and enters both (the window fades
-and rises over frames 0–15, the highlight slides in at 18–32 %).
+and rises over frames 0–15, the highlight slides in at 18–32 %). Task 6g: without `size` the window takes its layout's
+default, S for the `Console` on a canvas under 600 px high (`Console.compactSize`) and M for the Console otherwise and
+every other layout; an explicit `size` wins. A shipped card (and `MobilePage`) is placed by its own box as drawn
+(`Card.box(props)`), so the `width` / `height` given are read only for a card built by hand. The heights as drawn:
+
+| Card | Height (px) |
+|---|---|
+| `AiSuggestion` | 124 + the title's lines × 26 + the text's lines × 20 (a one-line title over two lines of text: 190) |
+| `IncomingCall` | 152 (a name on two lines: 165) |
+| `StatusCard` | 130 (a glyph or AI disc: 126; a line under the title is beside the disc), + rows: in a box 20 + 28 per row − 8 + 14; checked 34 per row − 10 + 14 (two box rows: 212) |
+| `ControlCard` | 163 for a title over a slider with its labels and an action; + 22 with a `label`; − 8 for a note without an action; choices instead of a slider 175 |
+| `DomainCard` | 127 |
+| `MobilePage` | round(width × 844 / 390): 433 at width 200, 385 at 178 |
 
 | Component | Frame | Highlight corner | Its own motion |
 |---|---|---|---|
@@ -331,12 +363,15 @@ and rises over frames 0–15, the highlight slides in at 18–32 %).
 | `Console` | ContainerShell | bottom-right | the chart draws 15–50 %, the status tags land 40–60 % |
 | `Dashboard` | AppWindow (`frame="shell"`: ContainerShell) | bottom-right | figures count up, bars grow 12–45 % |
 | `DomainSearch` | ContainerShell (`ai`: AppWindow, the shipped `PromptWindow` as its highlight) | bottom-right (`ai`: bottom-left) | the name types 6–28 %, rows land 32–48 % (`ai`: 48–62 %), the action is pressed at 62 % |
-| customer website: `ShellPage` (the `SiteHero` layout) | ContainerShell, no light area | bottom-right (`MobilePage`) | none (the page is still) |
+| customer website: `ShellPage` (nav, a text-first hero in the site's own colour or the photo, the services) | ContainerShell, no light area | bottom-right (`MobilePage`) | none (the page is still) |
 | `MobilePage` + `MobileSite` | none: the floating highlight | – | pops in 18–32 %, its CTA is pressed at 50 %, `pill` lands at 62 % |
 | `AiSuggestion`, `IncomingCall`, `StatusCard`, `ControlCard`, `DomainCard` (`highlightCards.tsx`) | the highlight card | – | AI action at 62 %; call taken at 40 %, result 50–62 %; rows 42 %+, pill 62 %; slider 38–56 % or choice at 42 %, note 56 %, action 68 %; tag 38 %, action 62 % |
 
 A mobile view of a customer's site is never a swap in the frame: the frame keeps the desktop page and the mobile page
-floats at its bottom-right corner. The AI cards carry the KI badge when `badgeSrc` is given (the catalog's
+floats at its bottom-right corner. Task 6g: without a `photo` neither page draws an image block or a grey placeholder:
+the hero is text first, in the site's own colour (`siteColour(name)`, one of six deep tones, the same on both pages),
+and the desktop page keeps its headline, call to action and nav words left of the mobile page and its pill
+(`CompactFrame` hands the layout the highlight's zone; `sitePageMobile.test.ts` at the six compactFrame shapes). The AI cards carry the KI badge when `badgeSrc` is given (the catalog's
 `ai-badge-m-aus`). The code variant sets its code in Overpass Mono (agent-svc embeds it for IONOS).
 
 Codegen reads these contracts from the rules, never from this file (Task 6d): `uds-wireframe/rules/ionos/layouts.md`
@@ -350,73 +385,90 @@ together.
 <CompactFrame size?="M" corner?="bottom-left" highlight?={{ node: card, width: 340, height: 190, inside? }}>
   {(w, h) => <Layout width={w} height={h} … />}
 </CompactFrame>   // compactFrame(W, H, size?, { width, height, corner?, inside? }) → { frame, anchors, highlight? }
+// size: the layout's default without it (S: the Console under 600 px high); a shipped card is placed by its own box
 
 <Conversation product width height title="Sophie Neumann" subtitle?="Anruf · Sa., 18:42"
   glyph?="phone" status?="KI am Telefon"              // head band: who, what, a live status
-  messages={[{ from: 'them' | 'ai', text }]}           // 2–4, oldest first; the last 'ai' streams in
-  input?="Nachricht an die KI"                          // a prompt field + AI send button at the bottom
+  messages={[{ from: 'them' | 'ai', text }]}           // 3–4 (Task 6g: 3 at least), oldest first; the last 'ai' streams in
+  input?="Nachricht an die KI"                          // the composer's placeholder (the composer is always drawn)
   result?={{ title: 'Website erstellt', subtitle? }}    // a ✓ result under the last reply (prompt → result)
 />
+// budgets Conversation: title ≤ 32, subtitle ≤ 38, status ≤ 20, messages[].text ≤ 60, input ≤ 60
 <MasterDetail product width height selected?={0}
   rows={[{ title: 'Hannah Schmitt', line?: 'Angebot Website-Relaunch', meta?: 'Di.', glyph? }]}  // 3–6
   detail={{ title: 'Hannah Schmitt', subtitle?: 'Schmitt Gartenbau GmbH', status?: 'Angebot offen' }}
-  facts?={[['Angebotswert', '4.800 €'], ['Letzter Kontakt', 'vor 9 Tagen']]}   // 2–3
-  activity?={[{ glyph: 'mail' | 'note' | 'phone' | 'calendar' | 'task', text, time? }]}  // 2–4
+  facts?={[['Angebotswert', '4.800 €'], ['Letzter Kontakt', 'vor 9 Tagen']]}   // 2–3: give them (the record is empty without)
+  activity?={[{ glyph: 'mail' | 'note' | 'phone' | 'calendar' | 'task', text, time? }]}  // 2–4: give them
 />
+// budgets MasterDetail: rows[].title ≤ 21, rows[].line ≤ 22, rows[].meta ≤ 22, detail.title ≤ 21, detail.subtitle ≤ 21, detail.status ≤ 24, facts[][0] ≤ 13, facts[][1] ≤ 9, activity[].text ≤ 32, activity[].time ≤ 15
 <Setup product width height steps={['Branche', 'Profil', 'Fertig']} step?={0}
   title="Wählen Sie Ihre Branche" text?="Wir richten Pipeline, Felder und Vorlagen passend ein."
   options?={[{ label: 'Handwerk', meta?: '12 Vorlagen', glyph?: 'brush' }]} selected?={0}  // 2–4 tiles, or:
   fields?={[['Firmenname', 'Holzwerk Maier'], ['Branche', 'Handwerk']]}                  // 2–4 filled fields
-  action?="Weiter"
+  action?="Weiter"                                      // the footer's forward action (else a forward glyph)
 />
+// budgets Setup: steps[] ≤ 24, title ≤ 60, text ≤ 60, options[].label ≤ 22, options[].meta ≤ 34, fields[][0] ≤ 60, fields[][1] ≤ 60, action ≤ 38
 <Editor product width height frame?="app" | "shell" sections={['Header', 'Leistungen', 'Referenzen', 'Kontakt']} selected?={0} publish?="Veröffentlichen"
   site={{ name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text?, cta?: 'Termin anfragen' }}
   services?={[{ label: 'Möbelbau', glyph?: 'home' }]}          // up to 3 tiles under the hero
   theme?={['#003D8F', '#0B6E4F']}                              // the page's colour; [from, to] recolours it
-  code?={['import { deploy } from …']}                         // code variant: a code pane + deploy row
+  code?={['import { deploy } from …']}                         // code variant: a code pane + deploy row; 4–12 lines
 />
+// budgets Editor: sections[] ≤ 14, publish ≤ 32, site.name ≤ 24, site.headline ≤ 44, site.text ≤ 60, site.cta ≤ 34, services[].label ≤ 20, code[] ≤ 36
 <Calendar product width height title="Dezember 2026" days={['Mo 14', 'Di 15', 'Mi 16', 'Do 17', 'Fr 18']} today?={1}  // shows what fits
   hours={[9, 14]}                                                                   // the hours shown, 4–6
   events={[{ day: 1, from: 10, to: 11, title: 'Tobias Richter', meta?: 'Beratung' }]}    // 3–7
   booked?={0}                                                                       // the event that books itself in
 />
+// budgets Calendar: title ≤ 38, days[] ≤ 15, events[].title ≤ 18, events[].meta ≤ 16
 <Console width height title="Cloud Server M" line?="fra-01 · Ubuntu 24.04" status?="Online"
   metrics={[['vCPU', '4 Kerne'], ['RAM', '8 GB'], ['Uptime', '99,98 %']]}              // 2–4 short tiles
   chart={{ label: 'CPU-Last · 24 h', values: [22, 30, 28, 46, …], note?: 'Ø 34 %' }}
   nodes?={[{ name: 'web-01', meta?: '10.0.0.4', status: 'Läuft', tone?: 'success' | 'caution' | 'neutral' }]}
   rail?={['server', 'database', 'globe', 'shield']}                                    // ContainerShell's rail icons
-/>
+/>   // the chart takes the room the instances leave
+// budgets Console: title ≤ 30, line ≤ 36, status ≤ 15, metrics[][0] ≤ 15, metrics[][1] ≤ 9, chart.label ≤ 44, chart.note ≤ 20, nodes[].name ≤ 24, nodes[].meta ≤ 42, nodes[].status ≤ 20
 <Dashboard product width height frame?="app" | "shell" title="Übersicht" period?="Letzte 30 Tage"
   kpis={[{ label: 'Neue Anfragen', value: '128', delta?: '+12 %' }]}             // 2–4 tiles
   chart={{ label: 'Anfragen pro Woche', values: [18, 22, …], labels?: ['KW 45', …] }}  // 6–10 bars
   list?={{ title: 'Neue Leads', rows: [['Lena Vogt', 'Website-Anfrage']] }}      // 3–4 rows, wide bodies only
 />
+// budgets Dashboard: title ≤ 38, period ≤ 24, kpis[].label ≤ 21, kpis[].value ≤ 9, kpis[].delta ≤ 18, chart.label ≤ 54, chart.labels[] ≤ 5, list.rows[][0] ≤ 21, list.rows[][1] ≤ 24
 <DomainSearch width height query="holzwerk-maier" action?="Suchen" pick="In den Warenkorb"
   results={[{ domain: 'holzwerk-maier.de', price?: '1 €', note?: 'im 1. Jahr, danach 12 €', taken?: true }]}  // 3–5, the match first
   tags={['Verfügbar', 'Vergeben']}                                   // the free and the taken tag, verbatim
   ai?={{ product: 'KI Domain-Generator', label: 'KI-Vorschläge für' }}  // AI variant (AppWindow): query = the business, rows = suggestions
-/>
+/>   // the picked domain lands in a cart bar after the press, where the rows leave room
+// budgets DomainSearch: query ≤ 18, pick ≤ 20, results[].domain ≤ 30, results[0].domain ≤ 24, results[].price ≤ 10, results[].note ≤ 23, results[0].note ≤ 21, tags[] ≤ 16, ai.query ≤ 50, ai.label ≤ 58
+// (results[0]: the match's row; ai.query: the business in the AI variant)
 
 // the customer's website: the desktop page on the shell, no light area, the areas' shadow
 <ContainerShell width height railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[
   <ShellPage name="Holzwerk Maier" headline="Handwerk mit Leidenschaft" cta?="Termin anfragen" photo? text?
     links={['Leistungen', 'Über uns', 'Kontakt']} services={['Küchen', 'Möbel nach Maß', 'Innenausbau']} />,
-]} />   // the page is the SiteHero layout; links and services are the brief's words (required, no defaults)
+]} />   // links and services are the brief's words (required, no defaults); no photo: a text-first hero in the site's colour
+// budgets ShellPage: name ≤ 28, headline ≤ 60, text ≤ 60, cta ≤ 60, services[] ≤ 19
 // its mobile view: the highlight at the frame's bottom-right corner, a phone-proportion page (390 × 844), no device
 <MobilePage width={200} pill?="Automatisch mobiloptimiert">
   <MobileSite name="Holzwerk Maier" headline="Handwerk mit Leidenschaft" text?="Möbel nach Maß aus Freiburg." cta="Termin anfragen"
     section?={{ title: 'Leistungen', items: ['Küchen', 'Möbelbau'] }} photo? />
-</MobilePage>
+</MobilePage>   // no photo: no image block, the hero in the site's colour
+// budgets MobileSite: name ≤ 18, headline ≤ 32, text ≤ 48, cta ≤ 16, section.items[] ≤ 15
 
 // the highlight cards
 <AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? />
+// budgets AiSuggestion: label ≤ 50, title ≤ 54, text ≤ 60, action ≤ 34
 <IncomingCall who="Laura Fischer" number="Eingehender Anruf · 11:05" take="KI nimmt an" result="Terminanfrage Rezept" subtitle="Notiert für Dr. Weber" width?={330} badgeSrc? />
+// budgets IncomingCall: who ≤ 50, number ≤ 32, take ≤ 34, result ≤ 34, subtitle ≤ 40
 <StatusCard title="Tobias Richter" line?="Online gebucht" glyph?="calendar" ai? check?           // check: rows tick themselves
   rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? />
+// budgets StatusCard: title ≤ 50, line ≤ 42, rows[].text ≤ 36, rows[].value ≤ 16, pill ≤ 24
 <ControlCard title="Arbeitsspeicher" label?="Cloud Server M" note?="Ohne Neustart" action?="Übernehmen" width?={320}
   steps?={['4 GB', '8 GB', '16 GB', '32 GB']} from?={1} to?={2}                // a slider dragged from → to, or:
   options?={[{ label: 'Wald', colour?: '#0B6E4F' }]} selected?={1} />          // 2–4 choices, one picked
+// budgets ControlCard: title ≤ 34, label ≤ 46, steps[] ≤ 11, options[].label ≤ 7, note ≤ 19, action ≤ 17
 <DomainCard domain="holzwerk-maier.de" tag="Verfügbar" price="Inklusive" note?="im Paket Plus" action="In den Warenkorb" width?={320} />
+// budgets DomainCard: domain ≤ 30, price ≤ 15, note ≤ 32, tag ≤ 10, action ≤ 20
 ```
 
 ## Rolling back the IONOS large format: skills first
