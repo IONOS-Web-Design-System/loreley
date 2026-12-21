@@ -14,10 +14,9 @@ On `interface-asset` and `inline-asset` the one frame is the interface their emb
 
 The photo is the offered file by its literal name, `<Img src={staticFile('<slug>.png')} style={{ objectFit: 'cover' }} />` with the asset list's slug, never a name built from `imageSlug` or a variable; on `background-full` it fills the whole canvas, else the card or slot its style gives it.
 
-Every panel and row carries real words, the brief's (plausible sample words in its language where it has none), each within its budget, shortened to fit and keeping its meaning: never a skeleton bar, whatever the brief or an embed rule says of placeholder bars. The floating panels are shipped pieces, each in an absolute `div` of yours that only places and enters it:
-- an AI result or suggestion: `AiSuggestion`; a confirmation, status or result: `StatusCard` (both from `./uds/ionos/highlightCards`);
-- a prompt (an embed rule's prompt bubble too): the shipped `PromptWindow`, never a drawn field with an AI button;
-- chat messages: 2–4 `ChatBubble`s (`./uds/ionos/ChatBubble`; `from="self"` the person's, `from="ai"` the AI's reply, each with its `text`) on a white panel.
+Every panel and row carries real words, the brief's (plausible sample words in its language where it has none), each within its budget, shortened to fit and keeping its meaning: never a skeleton bar, whatever the brief or an embed rule says of placeholder bars. The floating pieces are shipped:
+- an AI result or suggestion: `AiSuggestion`; a confirmation, status or result: `StatusCard` (both from `./uds/ionos/highlightCards`); chat messages: 2–4 `ChatBubble`s (`./uds/ionos/ChatBubble`; `from="self"` the person's, `from="ai"` the AI's reply, each with its `text`) on a white panel; each card or panel in an absolute `div` of yours that only places and enters it;
+- a prompt (an embed rule's prompt bubble too): the shipped `PromptWindow`, a root child placed by its own `left` and `bottom` (animate only its `bottom` and a `promptText` slice), never in a `div` of yours and never a drawn field with an AI button.
 
 ```tsx
 <AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? />

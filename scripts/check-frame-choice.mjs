@@ -49,7 +49,8 @@
  *      (`objectFit: 'cover'`), the whole canvas on a full-bleed hybrid, and never a name built from `imageSlug`. Task 6h
  *      (2026-12-21): it also replaces floating-card.md and placeholder-bars.md, and names the shipped pieces its floating
  *      panels are (`HYBRID_PIECES`: AiSuggestion, StatusCard, PromptWindow, ChatBubble), says they are "never a skeleton
- *      bar" and states the AI cards' badge clause (R37); its card contracts are the README's (the templates' test).
+ *      bar" and states the AI cards' badge clause (R37); its card contracts are the README's (the templates' test); fix
+ *      round 1: its PromptWindow is a root child (`HYBRID_PROMPT_ROOT`), as agent-svc's IONOS STYLE line says.
  *   9. `layouts.md` (Task 6d, 2026-12-18: the app-frame layouts' contracts): its frontmatter is exactly
  *      `LAYOUTS_FRONTMATTER` (frame-choice.md's scope, no `replaces`: it rides on frame-choice.md's renders and agent-svc
  *      leaves it out with frame-choice.md); at most `LAYOUTS_MAX_CHARS`; its `### ` sections are exactly `LAYOUTS_SECTIONS`
@@ -64,7 +65,8 @@
  *      Task 6e comparison): its frontmatter is exactly `LARGE_BRAND_FRONTMATTER` (`small: false`, `styles: [plain,
  *      opaque-embed]`, `stage: false`, `requires: [templates]`, and `replaces:` the eight rules of `LARGE_BRAND_REPLACES`:
  *      the five uds-style-guide IONOS rules, ionos/composition.md, ionos/asset-integration.md and shared/surface-theme.md);
- *      at most `LARGE_BRAND_MAX_CHARS`; never `MomentLayout`; never a file the reset replaces (rule 7). It names no
+ *      at most `LARGE_BRAND_MAX_CHARS`; never `MomentLayout`; never a file the reset replaces (rule 7); Task 6h fix round 1
+ *      (ruling R47): its canvas sentence says `LARGE_BRAND_CANVAS` (the photo is the canvas on background-full only). It names no
  *      template (its `ThemeProvider` and `Kit*` are the kit's), so rule 3 does not read it. agent-svc inlines it, and
  *      applies its `replaces`, only on the reset's release (frame-choice.md with its templates), as the other three.
  *  11. The small window is the Console's alone (Task 6f): a `<CompactFrame>` in frame-choice.md's examples sets no `size`
@@ -148,6 +150,12 @@ export const LARGE_HYBRID_MAX_CHARS = 3400;
 /** Rule 8 (Task 6h): the shipped pieces a photo hybrid's floating panels are, each named, and the bars they never are. */
 export const HYBRID_PIECES = ['AiSuggestion', 'StatusCard', 'PromptWindow', 'ChatBubble'];
 export const HYBRID_NO_BARS = 'never a skeleton bar';
+/** Rule 8 (Task 6h fix round 1): the hybrid's PromptWindow is what agent-svc's IONOS STYLE MUST line makes it, a root child
+ *  placed by its own `left` / `bottom` that animates only its bottom and a promptText slice, never in a placing `div`. */
+export const HYBRID_PROMPT_ROOT = 'the shipped `PromptWindow`, a root child placed by its own `left` and `bottom`';
+/** Rule 10 (Task 6h fix round 1, ruling R47): large-brand.md's canvas sentence on the photo hybrids: the photo is the canvas
+ *  on `background-full` only; the other styles keep the photo in a slot or card, on the TRANSPARENT-READY line's colour. */
+export const LARGE_BRAND_CANVAS = 'on a `background-full` hybrid the photo is the canvas; otherwise the TRANSPARENT-READY line\'s colour';
 /** Rule 10 (prompt diet set B, Task 6f): what large-brand.md replaces on the reset's renders, plain and hybrid: the five
  *  uds-style-guide IONOS rules (its Colour, Type, AI and Icons sections, B1) and the IONOS composition, asset-integration
  *  and shared surface-theme rules (its Assets and Setup sections, B2). None is in frame-choice.md's or large-hybrid.md's
@@ -403,6 +411,7 @@ export function checkLargeHybrid(text, known) {
   for (const p of HYBRID_PIECES) if (!body.includes(`\`${p}\``) && !new RegExp(`<${p}\\b`).test(body)) problems.push(`it does not name the shipped \`${p}\` (Task 6h: the floating panels are the shipped pieces)`);
   if (!body.includes(HYBRID_NO_BARS)) problems.push(`it does not say "${HYBRID_NO_BARS}" (Task 6h: 4 of 4 hybrids drew grey bars in 6e)`);
   if (!body.includes(AI_BADGE_CLAUSE)) problems.push(`it does not state the AI cards' badge (R37: "${AI_BADGE_CLAUSE}")`);
+  if (!body.includes(HYBRID_PROMPT_ROOT)) problems.push(`it does not say "${HYBRID_PROMPT_ROOT}" (agent-svc's IONOS STYLE line: a root child; fix round 1)`);
   return problems;
 }
 
@@ -414,6 +423,7 @@ export function checkLargeBrand(text) {
   const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
   if (body.includes('MomentLayout')) problems.push('names `MomentLayout` (kept for stored runs only, never a rule\'s)');
   problems.push(...checkReplacedNamed(body, BRAND_REPLACED));
+  if (!body.includes(LARGE_BRAND_CANVAS)) problems.push(`its canvas sentence does not say "${LARGE_BRAND_CANVAS}" (R47: a photo hybrid's canvas)`);
   return problems;
 }
 
@@ -626,6 +636,7 @@ const BBODY = [
   '',
   'Overpass for titles; Open Sans for body. `KitText` sets both. The AI CTA is `<KitButton concept="ai">`.',
   'The root `div` carries `data-brand` around `<ThemeProvider>` (there is no `Surface` component).',
+  `The canvas is the CANVAS line's (${LARGE_BRAND_CANVAS}).`,
   '',
 ].join('\n');
 const BGOOD = BFM() + BBODY;
@@ -649,6 +660,7 @@ const BRAND_SELF_TEST = [
   ['rule 10: names a file frame-choice.md replaces (its plain renders)', BGOOD.replace('`KitText` sets both.', 'Bars: `placeholder-bars.md`.'), 1],
   ['rule 10: names a file large-hybrid.md replaces (its hybrid renders)', BGOOD.replace('`KitText` sets both.', 'See `image-backdrop.md`.'), 1],
   ['rule 10: a rule it keeps is fine', BGOOD.replace('`KitText` sets both.', 'The look: `visual-language.md`.'), 0],
+  ['rule 10: every photo hybrid\'s photo called its canvas (R47: background-full only)', BGOOD.replace(LARGE_BRAND_CANVAS, 'on a photo hybrid, the photo is the canvas'), 1],
 ];
 
 // Rule 8: large-hybrid.md.
@@ -658,7 +670,7 @@ const HBODY = [
   '',
   "The photo: `<Img src={staticFile('<slug>.png')} />`, never a name built from `imageSlug`, `objectFit: 'cover'`; on",
   'a full-bleed hybrid it fills the whole canvas. A floating AI prompt is the shipped `PromptWindow`; a chip is `KitPill`.',
-  `Panels: \`AiSuggestion\`, \`StatusCard\`, \`ChatBubble\`s, the brief's words, ${HYBRID_NO_BARS}. ${AI_BADGE_CLAUSE}.`,
+  `Panels: \`AiSuggestion\`, \`StatusCard\`, \`ChatBubble\`s, the brief's words, ${HYBRID_NO_BARS}. ${AI_BADGE_CLAUSE}. A prompt: ${HYBRID_PROMPT_ROOT}.`,
   '',
 ].join('\n');
 const HGOOD = HFM() + HBODY;
@@ -690,6 +702,7 @@ const HYBRID_SELF_TEST = [
   ['rule 8: the AI suggestion card named in code is enough', HGOOD.replace('`AiSuggestion`', '<AiSuggestion label="a" />'), 0],
   ['rule 8: the panels may be bars (Task 6h)', HGOOD.replace(HYBRID_NO_BARS, 'bars where words are missing'), 1],
   ['rule 8: the AI cards\' badge unstated (R37)', HGOOD.replace(` ${AI_BADGE_CLAUSE}.`, ''), 1],
+  ['rule 8: the PromptWindow in a placing div, not a root child (fix round 1)', HGOOD.replace(HYBRID_PROMPT_ROOT, 'the shipped `PromptWindow` in an absolute `div` of yours'), 1],
 ];
 
 // Rule 6: a fixture tree holding every cut text once (the files' other prose aside), and the two ways it breaks.
