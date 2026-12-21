@@ -1,0 +1,17 @@
+{
+  "about": "Task 6j (6i: 3c68349f, `aiFeature: false` with `highlight: AiSuggestion`, shipped the badge but its code left `badgeSrc` off): the IONOS large highlight cards that are AI cards and carry the KI badge (rulings R37/R38): AiSuggestion and IncomingCall always, StatusCard (its `ai`) only on an AI feature, every other card never. `aiFeature` is the plan's (null: unset). `badge`: the moderator (uds-moderator src/plan/layoutFields.ts isAiCard) ships `ai-badge-m-aus` and its payload states the badge, and agent-svc (src/agents/prompt.ts isIonosAiCard), with the badge listed, states it in its MUST contract, whatever the AI styling. Both repos' tests read this file from the skills checkout; change it with both.",
+  "cases": [
+    { "highlight": "AiSuggestion", "aiFeature": false, "badge": true },
+    { "highlight": "AiSuggestion", "aiFeature": null, "badge": true },
+    { "highlight": "AiSuggestion", "aiFeature": true, "badge": true },
+    { "highlight": "IncomingCall", "aiFeature": false, "badge": true },
+    { "highlight": "IncomingCall", "aiFeature": true, "badge": true },
+    { "highlight": "StatusCard", "aiFeature": true, "badge": true },
+    { "highlight": "StatusCard", "aiFeature": false, "badge": false },
+    { "highlight": "StatusCard", "aiFeature": null, "badge": false },
+    { "highlight": "ControlCard", "aiFeature": true, "badge": false },
+    { "highlight": "DomainCard", "aiFeature": true, "badge": false },
+    { "highlight": "MobileSite", "aiFeature": true, "badge": false },
+    { "highlight": "PromptWindow", "aiFeature": true, "badge": false }
+  ]
+}
