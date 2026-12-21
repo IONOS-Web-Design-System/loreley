@@ -200,7 +200,7 @@ export const BUDGETS: Record<string, number> = {
   'MasterDetail.detail.status': 24,
   'MasterDetail.facts[][0]': 13,
   'MasterDetail.facts[][1]': 9,
-  'MasterDetail.activity[].text': 32,
+  'MasterDetail.activity[].text': 24,
   'MasterDetail.activity[].time': 15,
   'Setup.steps[]': 24,
   'Setup.title': 60,

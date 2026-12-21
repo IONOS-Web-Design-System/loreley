@@ -317,7 +317,8 @@ floor of 85 %; wrapped onto a second line where the slot has room (titles, headl
 an ellipsis only as the last resort, for text beyond the slot's budget. The fit is pure (`textFit.ts`' advances of
 Overpass, Open Sans and Overpass Mono; a one-line slot shrinks by CSS against its own width), never a measurement. Each
 prop's budget (characters) is in the contracts block (`// budgets …`): at that length a German text shows whole at S on
-1280×549, the tightest window, and at M on 1280×720 (`appFramesBudget.test.ts`, which measured them). Rows that do not
+1280×549, the tightest window, and at M on 1280×720 (`appFramesBudget.test.ts`, which measured them; a part the S
+window leaves out for room, such as Setup's line or the Console's instances, has the M window's budget). Rows that do not
 fit whole are left out; a list row's time sits beside its name, else at the end of the line under it, else on a third
 line (it never takes the name's room); the code is set at one size that fits its longest line shown.
 
@@ -347,9 +348,9 @@ every other layout; an explicit `size` wins. A shipped card (and `MobilePage`) i
 | Card | Height (px) |
 |---|---|
 | `AiSuggestion` | 124 + the title's lines × 26 + the text's lines × 20 (a one-line title over two lines of text: 190) |
-| `IncomingCall` | 152 (a name on two lines: 165) |
+| `IncomingCall` | 152 (a name on two lines: 168) |
 | `StatusCard` | 130 (a glyph or AI disc: 126; a line under the title is beside the disc), + rows: in a box 20 + 28 per row − 8 + 14; checked 34 per row − 10 + 14 (two box rows: 212) |
-| `ControlCard` | 163 for a title over a slider with its labels and an action; + 22 with a `label`; − 8 for a note without an action; choices instead of a slider 175 |
+| `ControlCard` | 163 for a title over a slider with its labels and an action (the frame-choice example, with a `label`: 185); + 22 with a `label`; − 8 for a note without an action; choices instead of the slider + 22 |
 | `DomainCard` | 127 |
 | `MobilePage` | round(width × 844 / 390): 433 at width 200, 385 at 178 |
 
@@ -400,7 +401,7 @@ together.
   facts?={[['Angebotswert', '4.800 €'], ['Letzter Kontakt', 'vor 9 Tagen']]}   // 2–3: give them (the record is empty without)
   activity?={[{ glyph: 'mail' | 'note' | 'phone' | 'calendar' | 'task', text, time? }]}  // 2–4: give them
 />
-// budgets MasterDetail: rows[].title ≤ 21, rows[].line ≤ 22, rows[].meta ≤ 22, detail.title ≤ 21, detail.subtitle ≤ 21, detail.status ≤ 24, facts[][0] ≤ 13, facts[][1] ≤ 9, activity[].text ≤ 32, activity[].time ≤ 15
+// budgets MasterDetail: rows[].title ≤ 21, rows[].line ≤ 22, rows[].meta ≤ 22, detail.title ≤ 21, detail.subtitle ≤ 21, detail.status ≤ 24, facts[][0] ≤ 13, facts[][1] ≤ 9, activity[].text ≤ 24, activity[].time ≤ 15
 <Setup product width height steps={['Branche', 'Profil', 'Fertig']} step?={0}
   title="Wählen Sie Ihre Branche" text?="Wir richten Pipeline, Felder und Vorlagen passend ein."
   options?={[{ label: 'Handwerk', meta?: '12 Vorlagen', glyph?: 'brush' }]} selected?={0}  // 2–4 tiles, or:

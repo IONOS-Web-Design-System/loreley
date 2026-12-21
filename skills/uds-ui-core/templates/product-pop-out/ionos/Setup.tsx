@@ -10,8 +10,11 @@
  * one under the other while that fits, else two columns; and a wizard's footer closes the body: a back button (a glyph,
  * no word) and the forward action (`action`, else a forward glyph). Every word shows whole (`Fit`, `FitLine`). When the
  * content is taller than the body it drops the line, then the tiles' second lines, then stacks fields in two columns.
+ * The highlight's corner stays clear of words (`useHighlightZone`): the tiles end above the highlight and the fields stack
+ * only while they end above it; the footer's back glyph may sit under it.
  */
 import { AppWindow } from './AppWindow';
+import { useHighlightZone } from './compactFrame';
 import { Button, C, Fit, FitLine, Glyph, POP, fitText, useBeat, usePress } from './layoutKit';
 
 export type SetupProps = {
@@ -60,9 +63,20 @@ export function Setup({ product, width, height, steps, step = 0, title, text, op
     const parts = [28, titleH + (line ? textH : 0), tilesH(meta), fieldsH(fc), FOOTER].filter(Boolean);
     return 2 * padY + parts.reduce((a, b) => a + b, 0) + (parts.length - 1) * gap;
   };
-  const showText = !!text && need(true, hasMeta, fieldCols2) <= bodyH;
-  const showMeta = hasMeta && need(showText, true, fieldCols2) <= bodyH;
-  const fieldCols = nFields && need(showText, showMeta, 1) <= bodyH ? 1 : fieldCols2;
+  // the highlight over the body's lower corner (CompactFrame's zone), in body px: words stay above its top; the tiles
+  // (at their least height) end above it, dropping the line, then their second lines, while that helps
+  const zone = useHighlightZone();
+  const zoneTop = zone && zone.x < width && zone.x + zone.w > 0 && zone.y < height ? zone.y - BAR : Infinity;
+  const topOf = (line: boolean) => padY + 28 + gap + titleH + (line ? textH : 0) + gap;
+  const above = (line: boolean, meta: boolean) => !n || topOf(line) + tilesH(meta) <= zoneTop - 10;
+  const showText = !!text && need(true, hasMeta, fieldCols2) <= bodyH && (above(true, hasMeta) || !above(false, false));
+  const showMeta = hasMeta && need(showText, true, fieldCols2) <= bodyH && (above(showText, true) || !above(showText, false));
+  const contentTop = topOf(showText);
+  const stackedEnd = contentTop + fieldsH(1);
+  const fieldCols = nFields && need(showText, showMeta, 1) <= bodyH && stackedEnd <= zoneTop - 8 ? 1 : fieldCols2;
+  // the tiles take the step's height, down to the highlight's top at most (when that leaves them their least height)
+  const tilesCap = zoneTop - 10 - contentTop;
+  const tilesMax = Math.min(tileRows * 220 + (tileRows - 1) * 10, tilesCap >= tilesH(showMeta) ? tilesCap : Infinity);
   const fieldW = (inner - (fieldCols - 1) * 12) / fieldCols;
   return (
     <AppWindow productName={product} width={width} height={height}>
@@ -89,7 +103,7 @@ export function Setup({ product, width, height, steps, step = 0, title, text, op
         </div>
         {n ? (
           <div style={{
-            flex: '1 1 0', minHeight: 0, maxHeight: tileRows * 220 + (tileRows - 1) * 10, display: 'grid',
+            flex: '1 1 0', minHeight: 0, maxHeight: tilesMax, display: 'grid',
             gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: '1fr', gap: 10,
           }}>
             {options!.slice(0, 4).map((o, i) => {

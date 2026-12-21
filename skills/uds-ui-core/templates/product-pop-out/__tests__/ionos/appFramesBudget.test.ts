@@ -30,6 +30,12 @@ import { chromiumAvailable, layoutInChromium } from './chromium';
 import { WHOLE } from './appFrameMeasure';
 
 const COMPOUNDS = ['Rechenzentrumsstandort', 'Datenschutzgrundverordnung'];
+/** The parts the S window (486 px) leaves out by design, for the scenes' content: Setup's line and its tiles' second
+ *  lines (dropped when the step is taller than the body), the Editor's line and service row (likewise), the Console's
+ *  instances (none fits under the chart's least height) and the Dashboard's list (wide bodies only). Their budgets are
+ *  the M window's. */
+const NOT_AT_S_SLOTS: string[] = ['Setup.text', 'Setup.options[].meta', 'Editor.site.text', 'Editor.services[].label',
+  'Console.nodes[].name', 'Console.nodes[].meta', 'Console.nodes[].status', 'Dashboard.list.rows[][0]', 'Dashboard.list.rows[][1]'];
 const README = readFileSync(new URL('../../ionos/README.md', import.meta.url), 'utf8');
 
 describe('every text slot has a budget, and the README states it (Task 6g)', () => {
@@ -74,6 +80,25 @@ describe.skipIf(!chromiumAvailable())('a text at its slot\'s budget shows whole 
       expect(mine).toEqual([]);
     }, 180_000);
   }
+
+  // anti-vacuity: a slot whose text is not drawn at a size proves nothing there. Each slot's text is drawn at both sizes,
+  // but for the parts a window leaves out by design (listed: the S window has no room for them)
+  const NOT_AT_S = new Set(NOT_AT_S_SLOTS);
+  it('every slot\'s text is drawn at both sizes (but the parts the S window leaves out, listed)', () => {
+    const drawn = (f: { w: number; h: number }) => {
+      const scenes = SLOTS.map((sl) => renderToStaticMarkup(h('div', { 'data-scene': sl.id }, sl.scene(samples(sl.pool, Math.min(12, BUDGETS[sl.id]!))[0]!, f.w, f.h))));
+      return layoutInChromium<Record<string, string>>(scenes.join(''), `const o = {}; for (const sc of document.querySelectorAll('[data-scene]')) o[sc.getAttribute('data-scene')] = sc.textContent.replaceAll('\\u00AD', ''); return o;`);
+    };
+    const [s, m] = [drawn(sizes[0][1]), drawn(sizes[1][1])];
+    const missing: string[] = [];
+    for (const sl of SLOTS) {
+      const t = samples(sl.pool, Math.min(12, BUDGETS[sl.id]!))[0]!;
+      if (!m[sl.id]!.includes(t)) missing.push(`${sl.id} at M`);
+      if (!s[sl.id]!.includes(t) && !NOT_AT_S.has(sl.id)) missing.push(`${sl.id} at S`);
+      if (s[sl.id]!.includes(t) && NOT_AT_S.has(sl.id)) missing.push(`${sl.id} is drawn at S: take it off the list`);
+    }
+    expect(missing).toEqual([]);
+  }, 60_000);
 
   it('the check can fail: a slot\'s text twice its budget is cut', () => {
     const sl = SLOTS.find((s) => s.id === 'MasterDetail.rows[].title')!;

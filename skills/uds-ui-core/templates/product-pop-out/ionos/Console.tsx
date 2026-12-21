@@ -4,12 +4,12 @@
  * server's head (name, line, status), 2–4 metric tiles, a 24 h load chart and the instances with their status.
  * Task 6g (6e: blank below the chart): the instances that fit whole sit under the chart and the chart takes the rest of
  * the area down to the shell's edge (a chart grows when there are few rows); every word shows whole (`FitLine`).
- * Highlight corner: bottom-right; without `size`, `CompactFrame` gives the Console the S window on a canvas under 600 px
+ * An instance row the highlight reaches ends left of it (`useHighlightZone`). Highlight corner: bottom-right; without `size`, `CompactFrame` gives the Console the S window on a canvas under 600 px
  * high (`Console.compactSize`).
  * Template clock: the chart draws 15 → 50 %, the instances' status tags land 40 → 60 %.
  */
 import { ContainerShell } from './ContainerShell';
-import type { FrameSize } from './compactFrame';
+import { useHighlightZone, type FrameSize } from './compactFrame';
 import { C, FitLine, Glyph, Tag, Txt, useBeat } from './layoutKit';
 
 export type ConsoleProps = {
@@ -72,6 +72,11 @@ export function Console({ width, height, title, line, status, metrics, chart, no
   const room = visible - above - card(base) - pad;
   const shown = nodes.slice(0, Math.max(0, Math.floor((room + 0) / (NODE_H + 12))));
   const chartH = Math.max(base, visible - above - pad - shown.length * (NODE_H + 12) - (12 + 20 + 8 + 10));
+  // an instance row the highlight reaches (CompactFrame's zone) ends left of it, so its status stays in view
+  const zone = useHighlightZone();
+  const left = Math.max(56, Math.round((69 / 563) * width)) + GUTTER + pad;
+  const rowTop = (i: number) => GUTTER + above + card(chartH) + 12 + i * (NODE_H + 12);
+  const capW = (i: number) => (zone && rowTop(i) + NODE_H > zone.y && zone.x > left + 200 && zone.x < width ? { maxWidth: zone.x - 12 - left } : {});
   const area = (
     <div style={{ padding: pad, display: 'flex', flexDirection: 'column', gap: 12, boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 40, minWidth: 0 }}>
@@ -108,7 +113,7 @@ export function Console({ width, height, title, line, status, metrics, chart, no
         return (
           <div key={i} style={{
             height: NODE_H, boxSizing: 'border-box', borderRadius: 10, backgroundColor: C.base, padding: '0 12px',
-            display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0, minWidth: 0,
+            display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0, minWidth: 0, ...capW(i),
           }}>
             <div style={{
               width: 30, height: 30, borderRadius: 999, backgroundColor: C.subtle, flexShrink: 0,

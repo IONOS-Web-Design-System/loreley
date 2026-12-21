@@ -16,6 +16,7 @@ import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AppWindow } from './AppWindow';
 import { ContainerShell } from './ContainerShell';
 import { AiIcon, AI_SVG } from '../promptWindow.icons';
+import { useHighlightZone } from './compactFrame';
 import { C, FitLine, Glyph, ONE_LINE, OVERPASS, Tag, Txt, fitCount, fitText, useBeat } from './layoutKit';
 import { textWidth } from './textFit';
 
@@ -73,6 +74,15 @@ export function DomainSearch({ width, height, query, action, pick, results, tags
   const rowInner = width - (ai ? 0 : Math.max(56, Math.round((69 / 563) * width)) + 48) - 2 * pad - 26;
   /** a note's slot: its own width at full size, at most 40 % of its row */
   const noteW = (note: string) => Math.min(Math.ceil(textWidth(note, 12, 400, 'open-sans') * 1.04 + 4), Math.round(0.4 * rowInner));
+  // the highlight over the window (CompactFrame's zone): a row or the cart bar it reaches ends left of it, so its price
+  // and action stay in view
+  const zone = useHighlightZone();
+  const left = ai ? 20 : Math.max(56, Math.round((69 / 563) * width)) + 24 + 18;
+  const top0 = (ai ? BAR : GUTTER) + pad + (ai ? 60 + 10 : 56 + 4 + 10);
+  const capW = (y0: number, y1: number) => (zone && y1 > zone.y && y0 < zone.y + zone.h && zone.x > left + 160 && zone.x < width
+    ? { maxWidth: zone.x - 12 - left } : {});
+  const rowTop = (i: number) => top0 + (match ? matchH + 10 : 0) + i * (tight + 10);
+  const cartBottom = (ai ? height : height) - pad;
   const cartAt = 0.64 * Math.max(0, d - 1);
   const cart = still ? 1 : interpolate(frame, [cartAt, cartAt + 0.1 * Math.max(0, d - 1)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
@@ -108,7 +118,7 @@ export function DomainSearch({ width, height, query, action, pick, results, tags
   const otherRows = others.map((r, i) => (
     <div key={`${r.domain}-${i}`} style={{
       borderRadius: 10, backgroundColor: rowFill, height: tight, boxSizing: 'border-box', padding: '0 10px 0 16px',
-      display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, minWidth: 0, ...rise(i + 1),
+      display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0, minWidth: 0, ...capW(rowTop(i), rowTop(i) + tight), ...rise(i + 1),
     }}>
       <FitLine t="strong" style={{ color: r.taken ? C.meta : C.ink }}>{r.domain}</FitLine>
       {r.taken ? <div style={{ display: 'flex', flexShrink: 0, maxWidth: '40%', minWidth: 0 }}><Tag label={tags[1]} tone="neutral" /></div> : (
@@ -128,6 +138,7 @@ export function DomainSearch({ width, height, query, action, pick, results, tags
   const cartBar = picked && showCart ? (
     <div style={{
       marginTop: 'auto', height: CART_H, boxSizing: 'border-box', borderRadius: 12, backgroundColor: onWhite ? C.subtle : C.base,
+      ...capW(cartBottom - CART_H, cartBottom),
       padding: '0 8px 0 10px', display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0, minWidth: 0,
       opacity: cart, transform: `translateY(${(1 - cart) * 14}px)`,
     }}>
