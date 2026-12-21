@@ -6,7 +6,6 @@
  * corner: bottom-right.
  * Template clock: the chart draws 15 → 50 %, the instances' status tags land 40 → 60 %.
  */
-import { useId } from 'react';
 import { ContainerShell } from './ContainerShell';
 import { C, Glyph, Tag, Txt, useBeat } from './layoutKit';
 
@@ -23,8 +22,20 @@ export type ConsoleProps = {
 const GUTTER = 24;
 const NODE_H = 46;
 
+/**
+ * Task 6g: the gradient's id is a function of the values (FNV-1a), never `useId`: React's client renderer draws a `useId`
+ * from a page-wide counter, so agent-svc's SVG capture (which remounts the composition on every frame) numbered it anew
+ * on each frame and its fresh re-capture differed ("the composition depends on render history"). Two charts with the
+ * same values share one identical gradient.
+ */
+export function chartId(values: number[]): string {
+  let h = 0x811c9dc5;
+  for (const ch of values.join(',')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return `console-area-${h.toString(36)}`;
+}
+
 function AreaChart({ values, height, draw }: { values: number[]; height: number; draw: number }) {
-  const id = useId().replace(/:/g, '');
+  const id = chartId(values);
   const max = Math.max(...values, 1) * 1.15;
   const pts = values.map((v, i) => [(i / Math.max(1, values.length - 1)) * 100, 40 - (v / max) * 40] as const);
   const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
@@ -33,12 +44,12 @@ function AreaChart({ values, height, draw }: { values: number[]; height: number;
     <div style={{ position: 'relative', height, overflow: 'hidden', width: `${draw * 100}%` }}>
       <svg viewBox="0 0 100 40" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0, width: `${100 / Math.max(draw, 0.001)}%`, height }}>
         <defs>
-          <linearGradient id={`g${id}`} x1="0" x2="0" y1="0" y2="1">
+          <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor={C.blue} stopOpacity={0.28} />
             <stop offset="1" stopColor={C.blue} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <path d={area} fill={`url(#g${id})`} />
+        <path d={area} fill={`url(#${id})`} />
         <path d={line} fill="none" stroke={C.blue} strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
       </svg>
     </div>

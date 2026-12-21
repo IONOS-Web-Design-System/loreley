@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { FIT_PAD, FIT_SLACK, fits, textWidth } from '../../ionos/textFit';
+import { chromiumAvailable, layoutInChromium } from './chromium';
 
 // Task 14 (spec Addendum B 2026-12-14): the templates decide a text layout before Chromium lays it out (the head row's
 // pill on its own line, a context title on two lines), from Overpass's own advances. Each width below is Chromium's
@@ -52,5 +53,39 @@ describe('fits: the estimate with room for rounded advances', () => {
     expect(fits(100, 100 * FIT_SLACK + FIT_PAD)).toBe(true);
     expect(fits(100, 100 * FIT_SLACK + FIT_PAD - 0.01)).toBe(false);
     expect(fits(0, 0)).toBe(false);
+  });
+});
+
+// Task 6g: the app-frame layouts set their UI text in Open Sans and the code variant in Overpass Mono; their words are
+// fitted whole (shrunk, then wrapped) before Chromium lays them out, so the estimate carries those faces too (advances
+// measured with Chromium's canvas at 2000 px from the render workspace's woff2, 2026-12-21). The same bounds as Overpass:
+// never under Chromium's own width, at most 3 % over (kerning only tightens).
+const CHROMIUM_OPEN_SANS: [text: string, size: number, weight: 400 | 600, face: 'open-sans' | 'mono'][] = [
+  ['Rechenzentrumsstandort', 14, 600, 'open-sans'],
+  ['Datenschutzgrundverordnung', 13, 400, 'open-sans'],
+  ['Angebot Website-Relaunch', 13, 400, 'open-sans'],
+  ['Erstgespräch zu Projektumfang', 14, 400, 'open-sans'],
+  ['Hannah Schmitt', 14, 600, 'open-sans'],
+  ['Ömer Kaya · Vor 7 T.', 12, 400, 'open-sans'],
+  ['99,98 % · 4,50 €/Monat', 16, 600, 'open-sans'],
+  ["  project: 'holzwerk-maier',", 13, 400, 'mono'],
+  ['# Prompt: Microservice & Endpunkte deployen', 13, 400, 'mono'],
+];
+
+describe.skipIf(!chromiumAvailable())('textWidth: Open Sans and Overpass Mono against Chromium (Task 6g)', () => {
+  it('each estimate is within [Chromium, Chromium × 1.03]', () => {
+    const spans = CHROMIUM_OPEN_SANS.map(([text, size, weight, face], i) =>
+      `<span data-i="${i}" style="white-space:pre;font-family:${face === 'mono' ? "'Overpass Mono'" : "'Open Sans'"};font-size:${size}px;font-weight:${weight}">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span><br>`).join('');
+    const px = layoutInChromium<number[]>(spans, 'return [...document.querySelectorAll("[data-i]")].map((e) => e.getBoundingClientRect().width);');
+    CHROMIUM_OPEN_SANS.forEach(([text, size, weight, face], i) => {
+      const w = textWidth(text, size, weight, face);
+      expect(w, text).toBeGreaterThanOrEqual(px[i]! - 0.5);
+      expect(w, text).toBeLessThanOrEqual(px[i]! * 1.03);
+    });
+  }, 60_000);
+
+  it('the default face is Overpass: an existing caller\'s widths are unchanged', () => {
+    expect(textWidth('Terminanfrage', 15, 600)).toBe(textWidth('Terminanfrage', 15, 600, 'overpass'));
+    expect(textWidth('Terminanfrage', 15, 600, 'open-sans')).not.toBe(textWidth('Terminanfrage', 15, 600));
   });
 });

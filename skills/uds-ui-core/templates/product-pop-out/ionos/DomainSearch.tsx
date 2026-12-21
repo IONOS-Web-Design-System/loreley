@@ -109,7 +109,7 @@ export function DomainSearch({ width, height, query, action, pick, results, tags
   if (ai) {
     return (
       <AppWindow productName={ai.product} width={width} height={height}>
-        <div style={{ width: '100%', height: height - BAR, boxSizing: 'border-box', padding: 20, display: 'flex', flexDirection: 'column', gap: 10, backgroundColor: C.base, overflow: 'hidden' }}>
+        <div data-window-body="" style={{ width: '100%', height: height - BAR, boxSizing: 'border-box', padding: 20, display: 'flex', flexDirection: 'column', gap: 10, backgroundColor: C.base, overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 14px', borderRadius: 12, backgroundColor: C.aiPale, flexShrink: 0, height: 60, boxSizing: 'border-box', minWidth: 0 }}>
             <div style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: C.base, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <AiIcon svg={AI_SVG['filled-sparkles']} size={16} />

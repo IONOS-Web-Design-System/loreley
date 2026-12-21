@@ -49,7 +49,7 @@ export function Setup({ product, width, height, steps, step = 0, title, text, op
   const showMeta = hasMeta && need(showText, true) <= bodyH;
   return (
     <AppWindow productName={product} width={width} height={height}>
-      <div style={{
+      <div data-window-body="" style={{
         width: '100%', height: bodyH, boxSizing: 'border-box', padding: tight ? `${pad - 6}px ${pad}px` : pad, display: 'flex',
         flexDirection: 'column', gap, backgroundColor: C.base, overflow: 'hidden',
       }}>

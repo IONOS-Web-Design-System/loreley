@@ -52,7 +52,7 @@ import { svgData as tag } from '@ionos-web-design-system/icon/system/filled-hang
 import { svgData as search } from '@ionos-web-design-system/icon/system/filled-search';
 import { FlatIcon } from '../promptWindow.icons';
 import { copyLang, hyphenate } from './hyphenate';
-import { fits, textWidth } from './textFit';
+import { FIT_PAD, FIT_SLACK, fits, lineCount, textWidth, type Face } from './textFit';
 import {
   ACCENT, AI_END, AI_PALE_FILL, AI_START, BUTTON_BLUE, FONT_FAMILY, INK, SUCCESS_FILL, SUCCESS_INK, SURFACE_BASE,
   SURFACE_SUBTLE, SURFACE_SUBTLEST, TEXT_MUTED, TEXT_SUBTLE, aiGradient,
@@ -133,6 +133,100 @@ export function Txt({ t, children, style, lines, room }: { t: keyof typeof T; ch
     return <div style={{ ...st, ...clamp(lines) }}>{typeof children === 'string' ? wrapText(children, room, Number(st.fontSize), Number(st.fontWeight), face) : children}</div>;
   }
   return <div style={{ ...T[t], ...ONE_LINE, ...style }}>{children}</div>;
+}
+
+/** The face a type-scale entry is set in, for `textFit.ts`'s estimate. */
+export const faceOf = (fontFamily: unknown): Face => (fontFamily === OVERPASS ? 'overpass' : String(fontFamily).includes('Mono') ? 'mono' : 'open-sans');
+
+/** How far a slot's words may shrink before they wrap (or, on a one-line slot, are cut): 85 % of the slot's size. */
+export const FIT_FLOOR = 0.85;
+
+export type FitOptions = {
+  size: number; weight: number; face: Face;
+  /** the slot's width in px */
+  room: number;
+  /** the lines the slot has room for (default 1) */
+  lines?: number;
+  /** the smallest share of `size` the words may shrink to (default `FIT_FLOOR`) */
+  floor?: number;
+};
+export type Fitted = { size: number; lines: number; cut: boolean };
+
+/** Sizes in tenths of a pixel: a shrunk size rounds down, the floor up, so the floor is never undercut. */
+const tenth = (v: number) => Math.floor(v * 10 + 1e-6) / 10;
+
+/**
+ * Task 6g (6e: 12 of 28 renders sliced a word with "…"): the size and the lines a slot's words take so they show whole,
+ * in this order: the slot's `size` on one line; shrunk on one line, to a floor of `floor` × `size` (in tenths of a pixel); then,
+ * when the slot has room for more lines, wrapped (hyphenated where a word is wider than the line, `wrapFit`) at the
+ * largest size, down to the floor, at which they take at most `lines`; and only then cut (`cut`: the slot's ellipsis or
+ * line clamp shows), at the floor. Pure: the estimate of `textFit.ts` in the slot's face, never a measurement, so a
+ * frame is a function of its props alone (the SVG capture's determinism).
+ */
+export function fitText(text: string, o: FitOptions): Fitted {
+  const lines = Math.max(1, o.lines ?? 1);
+  const lo = Math.ceil(o.size * (o.floor ?? FIT_FLOOR) * 10 - 1e-6) / 10;
+  const w = textWidth(text, o.size, o.weight, o.face);
+  if (fits(w, o.room)) return { size: o.size, lines: 1, cut: false };
+  // the largest size (in tenths) at which one line fits: the estimate scales with the size
+  const one = tenth(((o.room - 2) / (1.04 * w)) * o.size);
+  if (one >= lo && fits(textWidth(text, one, o.weight, o.face), o.room)) return { size: one, lines: 1, cut: false };
+  if (lines > 1) {
+    for (let s = o.size; s >= lo; s = Math.max(lo, tenth(s - 0.5))) {
+      const n = lineCount(wrapFit(text, o.room, s, o.weight, o.face), s, o.weight, o.room, o.face);
+      if (n <= lines) return { size: s, lines: n, cut: false };
+      if (s === lo) break;
+    }
+  }
+  return { size: lo, lines, cut: true };
+}
+
+/** `s` with German soft hyphens only in the words wider than `room` px in `face` at `size` (`wrapText` with the slot's
+ *  own face; a compound too long for any line still breaks inside, at a hyphenation point). */
+export function wrapFit(s: string, room: number, size: number, weight: number, face: Face): string {
+  const lang = copyLang();
+  return s.split(/(\s+)/).map((w) => (!w.trim() || fits(textWidth(w, size, weight, face), room) ? w : hyphenate(w, lang))).join('');
+}
+
+/**
+ * A text slot in the type scale whose words show whole (`fitText`): `room` its width in px (the caller lays the slot out,
+ * so it knows it), `lines` the lines it has room for. One line keeps the ellipsis as the last resort (text beyond the
+ * slot's budget); more lines are clamped there, hyphenated where a word needs it. The line height scales with the size.
+ */
+export function Fit({ t, children, room, lines = 1, floor, style }: {
+  t: keyof typeof T; children: string; room: number; lines?: number; floor?: number; style?: CSSProperties;
+}) {
+  const st = { ...T[t], ...style };
+  const size = Number(st.fontSize);
+  const weight = Number(st.fontWeight);
+  const face = faceOf(st.fontFamily);
+  const f = fitText(children, { size, weight, face, room, lines, ...(floor !== undefined ? { floor } : {}) });
+  const lh = Math.round(parseFloat(String(st.lineHeight)) * (f.size / size));
+  const sized = { ...st, fontSize: f.size, lineHeight: `${lh}px` };
+  if (f.lines === 1) return <div style={{ ...sized, ...ONE_LINE }}>{children}</div>;
+  return <div style={{ ...sized, ...clamp(f.lines) }}>{wrapFit(children, room, f.size, weight, face)}</div>;
+}
+
+/**
+ * A one-line text slot whose width the layout sets (a flex item, a block), fitted by CSS: the slot is a size container
+ * and its words take `size` × the slot's width / their estimated width (`textFit.ts`, with `fits`' slack), clamped
+ * between the floor (`FIT_FLOOR` × `size`) and `size`; so a word a little wider than the slot shrinks to fit it, and only
+ * a word beyond the floor (text beyond the slot's budget) meets the ellipsis. Pure CSS from the props: no measurement.
+ * `box` styles the slot (its flex share), `style` the words.
+ */
+export function FitLine({ t, children, box, style, floor = FIT_FLOOR }: {
+  t: keyof typeof T; children: string; box?: CSSProperties; style?: CSSProperties; floor?: number;
+}) {
+  const st = { ...T[t], ...style };
+  const size = Number(st.fontSize);
+  const w = textWidth(children, size, Number(st.fontWeight), faceOf(st.fontFamily)) * FIT_SLACK + FIT_PAD;
+  const lo = Math.ceil(size * floor * 10 - 1e-6) / 10;
+  const fontSize = w <= 0 ? size : `clamp(${lo}px, ${Math.floor((100 * size * 1000) / w) / 1000}cqw, ${size}px)`;
+  return (
+    <div style={{ flex: '1 1 0', minWidth: 0, containerType: 'inline-size', ...box }}>
+      <div style={{ ...st, fontSize, ...ONE_LINE }}>{children}</div>
+    </div>
+  );
 }
 
 /** The glyph names a layout accepts (UDS `system` filled glyphs). An unknown name draws `document`. */

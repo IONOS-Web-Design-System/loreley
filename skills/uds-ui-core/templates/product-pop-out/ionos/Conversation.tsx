@@ -78,7 +78,7 @@ export function Conversation({ product, width, height, title, subtitle, glyph, s
   const land = beat(0.6, 0.7);
   return (
     <AppWindow productName={product} width={width} height={height}>
-      <div style={{
+      <div data-window-body="" style={{
         width: '100%', height: bodyH, boxSizing: 'border-box', padding: pad, display: 'flex', flexDirection: 'column',
         gap: 14, backgroundColor: C.base,
       }}>

@@ -40,7 +40,7 @@ export function Calendar({ product, width, height, title, days, today, hours, ev
   const show = beat(0.36, 0.44);
   return (
     <AppWindow productName={product} width={width} height={height}>
-      <div style={{
+      <div data-window-body="" style={{
         width: '100%', height: bodyH, boxSizing: 'border-box', padding: pad, display: 'flex', flexDirection: 'column',
         gap: 12, backgroundColor: C.base,
       }}>

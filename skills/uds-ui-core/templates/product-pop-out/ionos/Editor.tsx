@@ -234,7 +234,7 @@ export function Editor({ product, width, height, frame = 'app', sections, select
   }
   return (
     <AppWindow productName={product} width={width} height={height}>
-      <div style={{ width: '100%', height: bodyH, display: 'flex', flexDirection: 'column', backgroundColor: C.subtle }}>
+      <div data-window-body="" style={{ width: '100%', height: bodyH, display: 'flex', flexDirection: 'column', backgroundColor: C.subtle }}>
         {toolbar}
         <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', gap: 12, padding: 12 }}>
           {showPanel ? (

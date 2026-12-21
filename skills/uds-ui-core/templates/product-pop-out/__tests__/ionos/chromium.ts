@@ -50,13 +50,13 @@ export function layoutInChromium<T>(markup: string, measure: string): T {
     // back as before (the Overpass-only tests never name them).
     const extra = EXTRA_FACES.filter(([, , f]) => existsSync(join(FONTS!, f))).map(([family, w, f]) => face(w, f, family)).join('');
     const script = `document.fonts.ready.then(()=>{const out=(()=>{${measure}})();document.body.setAttribute('data-out',JSON.stringify(out));});`;
-    const html = `<!doctype html><html><head><style>${face(400, 'Overpass-Regular.woff2')}${face(600, 'Overpass-SemiBold.woff2')}${extra}body{margin:0}</style></head>`
+    const html = `<!doctype html><html><head><meta charset="utf-8"><style>${face(400, 'Overpass-Regular.woff2')}${face(600, 'Overpass-SemiBold.woff2')}${extra}body{margin:0}</style></head>`
       + `<body>${markup}<script>${script}</script></body></html>`;
     const file = join(dir, 'page.html');
     writeFileSync(file, html);
     // --no-sandbox: GitHub's ubuntu-24.04 runners restrict unprivileged user namespaces (AppArmor), so Chrome's sandbox
     // aborts at launch with SIGTRAP. The page is one this helper just wrote from the test's own markup.
-    const dom = execFileSync(CHROME!, ['--headless', '--no-sandbox', '--disable-gpu', '--allow-file-access-from-files', '--virtual-time-budget=5000', '--dump-dom', pathToFileURL(file).href], { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'ignore'] });
+    const dom = execFileSync(CHROME!, ['--headless', '--no-sandbox', '--disable-gpu', '--allow-file-access-from-files', '--virtual-time-budget=5000', '--dump-dom', pathToFileURL(file).href], { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 });
     const m = /data-out="([^"]*)"/.exec(dom);
     if (!m) throw new Error('no layout record from Chromium');
     return JSON.parse(m[1]!.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')) as T;

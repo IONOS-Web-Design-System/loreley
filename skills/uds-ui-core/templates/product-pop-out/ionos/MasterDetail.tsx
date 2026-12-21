@@ -40,7 +40,7 @@ export function MasterDetail({ product, width, height, rows, selected = 0, detai
   };
   return (
     <AppWindow productName={product} width={width} height={height}>
-      <div style={{
+      <div data-window-body="" style={{
         width: '100%', height: bodyH, boxSizing: 'border-box', padding: 12, display: 'flex', gap: 12,
         backgroundColor: C.subtle,
       }}>

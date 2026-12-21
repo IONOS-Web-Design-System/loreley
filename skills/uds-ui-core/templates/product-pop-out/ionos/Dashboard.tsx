@@ -41,7 +41,7 @@ export function Dashboard({ product, width, height, frame = 'app', title, period
   // the list's whole rows (the card's bottom padding may take the last row's lower part: it clips at its padding box)
   const nRows = list ? Math.min(4, fitCount(chartH - 12 - 20 - 10 - 4, LIST_ROW, 10)) : 0;
   const content = (
-    <div style={{
+    <div {...(shell ? {} : { 'data-window-body': '' })} style={{
       width: '100%', height: shell ? 'auto' : Math.max(0, height - BAR), boxSizing: 'border-box', padding: 16,
       display: 'flex', flexDirection: 'column', gap: 12, backgroundColor: C.subtle,
     }}>
