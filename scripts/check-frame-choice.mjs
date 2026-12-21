@@ -153,6 +153,9 @@ export const HYBRID_NO_BARS = 'never a skeleton bar';
 /** Rule 8 (Task 6h fix round 1): the hybrid's PromptWindow is what agent-svc's IONOS STYLE MUST line makes it, a root child
  *  placed by its own `left` / `bottom` that animates only its bottom and a promptText slice, never in a placing `div`. */
 export const HYBRID_PROMPT_ROOT = 'the shipped `PromptWindow`, a root child placed by its own `left` and `bottom`';
+/** Rule 8 (Task 6j; 6i: hyb-devlocal hand-built its AI result as a KitCard with tabs, a field and buttons, as
+ *  embed-image-backdrop-full.md's primary card): an AI result is the `AiSuggestion` as the embed rule's card or panel. */
+export const HYBRID_AI_RESULT = "as the embed rule's card or panel, never a panel of kit parts (`KitCard`, tabs, toggles, fields)";
 /** Rule 10 (Task 6h fix round 1, ruling R47): large-brand.md's canvas sentence on the photo hybrids: the photo is the canvas
  *  on `background-full` only; the other styles keep the photo in a slot or card, on the TRANSPARENT-READY line's colour. */
 export const LARGE_BRAND_CANVAS = 'on a `background-full` hybrid the photo is the canvas; otherwise the TRANSPARENT-READY line\'s colour';
@@ -412,6 +415,7 @@ export function checkLargeHybrid(text, known) {
   if (!body.includes(HYBRID_NO_BARS)) problems.push(`it does not say "${HYBRID_NO_BARS}" (Task 6h: 4 of 4 hybrids drew grey bars in 6e)`);
   if (!body.includes(AI_BADGE_CLAUSE)) problems.push(`it does not state the AI cards' badge (R37: "${AI_BADGE_CLAUSE}")`);
   if (!body.includes(HYBRID_PROMPT_ROOT)) problems.push(`it does not say "${HYBRID_PROMPT_ROOT}" (agent-svc's IONOS STYLE line: a root child; fix round 1)`);
+  if (!body.includes(HYBRID_AI_RESULT)) problems.push(`it does not say the AI result is the \`AiSuggestion\` "${HYBRID_AI_RESULT}" (Task 6j: hyb-devlocal built a KitCard)`);
   return problems;
 }
 
@@ -670,7 +674,7 @@ const HBODY = [
   '',
   "The photo: `<Img src={staticFile('<slug>.png')} />`, never a name built from `imageSlug`, `objectFit: 'cover'`; on",
   'a full-bleed hybrid it fills the whole canvas. A floating AI prompt is the shipped `PromptWindow`; a chip is `KitPill`.',
-  `Panels: \`AiSuggestion\`, \`StatusCard\`, \`ChatBubble\`s, the brief's words, ${HYBRID_NO_BARS}. ${AI_BADGE_CLAUSE}. A prompt: ${HYBRID_PROMPT_ROOT}.`,
+  `Panels: \`AiSuggestion\` ${HYBRID_AI_RESULT}, \`StatusCard\`, \`ChatBubble\`s, the brief's words, ${HYBRID_NO_BARS}. ${AI_BADGE_CLAUSE}. A prompt: ${HYBRID_PROMPT_ROOT}.`,
   '',
 ].join('\n');
 const HGOOD = HFM() + HBODY;
@@ -689,6 +693,7 @@ const HYBRID_SELF_TEST = [
   ['rule 8: no frontmatter at all', HBODY, 5],
   ['rule 8: no literal staticFile name', HGOOD.replace("staticFile('<slug>.png')", 'staticFile(name)'), 1],
   ['rule 8: no cover-fit', HGOOD.replace("`objectFit: 'cover'`", 'contain'), 1],
+  ['rule 8: the AI result not the embed rule\'s card (Task 6j)', HGOOD.replace(` ${HYBRID_AI_RESULT}`, ''), 1],
   ['rule 8: not the whole canvas', HGOOD.replace('whole canvas', 'canvas'), 1],
   ['rule 8: the imageSlug-built name not ruled out', HGOOD.replace('never a name built from `imageSlug`', 'or `imageSlug`'), 1],
   ['rule 8: an unknown template', HGOOD.replace('a chip is `KitPill`', 'a chip is `PromptCard`'), 1],
