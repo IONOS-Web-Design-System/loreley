@@ -38,7 +38,8 @@ folder or "set up" means `new`, "check" or "audit" means `audit`, a styling prob
    specific brand, never wildcards.
 4. **Root attributes** `data-brand`, `data-platform`, `data-color-scheme`: `index.html` (Vite) or
    `app/layout.tsx` (Next.js).
-5. **ThemeProvider** around the tree in the entry component.
+5. **ThemeProvider** around the tree in the entry component, and one `OverlayProvider` inside it
+   when the app uses overlays or `toast()` / `banner()` (section 2).
 6. **Fonts** from `rules/setup-fonts.md` (section 4).
 7. **Verify** with the checklist in section 5, then report what was configured and what is left.
 
@@ -87,10 +88,14 @@ registry, not the public npm registry. Before installing:
 npm install @ionos-web-design-system/react @ionos-web-design-system/core
 ```
 
-Optional packages:
+Peer dependencies: `@ionos-web-design-system/icon` and the `@radix-ui/*`
+primitives are peer dependencies of the react package, not optional. npm 7+
+installs them; with other package managers (or `--legacy-peer-deps`) add them
+yourself. The list is in `overview-setup.md` in the react package's guidelines
+(`@radix-ui/react-menu` is needed by MenuDropdown).
 
 ```bash
-npm install @ionos-web-design-system/icon      # Icons
+npm install @ionos-web-design-system/icon      # if your package manager skips peers
 ```
 
 ### CSS Entry File (`index.css`)
@@ -148,6 +153,31 @@ export default function App() {
 > **Important:** The `text-base` class on the root wrapper sets the UDS base
 > text color (`--text-base`). Without it, all text inherits the browser default
 > `#000` black because the `Text` component does not set a color by default.
+
+### OverlayProvider
+
+If the app opens modals, popovers or menus with the overlay hooks (`useModal`,
+`usePopover`, `useMenu`, `useContextMenu`) or shows notifications with
+`toast()` / `banner()`, mount **one** `OverlayProvider` near the root, inside
+`ThemeProvider` and the app's own providers (router, i18n, state):
+
+```tsx
+import ThemeProvider from '@ionos-web-design-system/react/theme-provider';
+import { OverlayProvider } from '@ionos-web-design-system/react/overlay';
+
+function Root() {
+  return (
+    <ThemeProvider>
+      <OverlayProvider>
+        <App />
+      </OverlayProvider>
+    </ThemeProvider>
+  );
+}
+```
+
+A second provider shows every toast twice. Props, hooks and the notification
+functions: `components/overlay.md` in the react package's guidelines.
 
 ### Minimal Working Example
 
@@ -243,6 +273,8 @@ Before building, confirm Tailwind v4 is wired up correctly:
 - [ ] `@import '@ionos-web-design-system/react/style.css'` is present
 - [ ] `data-brand`, `data-platform`, `data-color-scheme` set on `<html>`
 - [ ] `<ThemeProvider>` wraps all UDS component usage in React
+- [ ] One `OverlayProvider` (inside `ThemeProvider`) when the app uses the
+      overlay hooks, `toast()` or `banner()`
 - [ ] Root element has `text-base` class for base text color fallback
 - [ ] Brand font is loaded (via Google Fonts link or local import)
 

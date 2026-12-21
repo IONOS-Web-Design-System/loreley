@@ -10,7 +10,11 @@ through each section to identify and fix configuration issues.
 - [ ] `@ionos-web-design-system/core` is installed
 - [ ] `@ionos-web-design-system/react` is installed
 - [ ] Versions are compatible (same major version)
-- [ ] Optional: `@ionos-web-design-system/icon` if icons are used
+- [ ] Peer dependencies of the react package are installed:
+      `@ionos-web-design-system/icon` and the `@radix-ui/*` primitives (npm 7+
+      installs them; other package managers need them added — list in
+      `overview-setup.md` in the react package's guidelines;
+      `@radix-ui/react-menu` is needed by MenuDropdown)
 
 **Check:** `npm ls @ionos-web-design-system/core @ionos-web-design-system/react`
 

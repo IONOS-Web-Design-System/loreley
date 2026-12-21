@@ -211,7 +211,7 @@ import ionosLightSrc from '@ionos-web-design-system/icon/brandmark/ionosLight?ur
 When a Figma component instance has no matching UDS React component:
 
 1. Analyse which UDS atom components make up the design (e.g., a "product card"
-   may use: `Surface`, `Text`, `Badge`, `Button`, `Price`, `Icon`)
+   may use: `Box`, `Text`, `Badge`, `Button`, `Price`, `Icon`)
 2. Build the custom component composing only UDS atoms + UDS design tokens
 3. Use `rounded-(--protected-container-rounded)` for container corner radius
 4. Use spacing tokens (`p-4`, `gap-4`) — never hardcoded pixel values
@@ -221,10 +221,7 @@ When a Figma component instance has no matching UDS React component:
 // Example: custom product card from UDS atoms
 function ProductCard({ title, price, badge }) {
   return (
-    <Surface
-      variant="base"
-      className="flex flex-col gap-3 rounded-(--protected-container-rounded) p-4"
-    >
+    <div className="flex flex-col gap-3 rounded-(--protected-container-rounded) bg-surface-base p-4">
       {badge && <Badge variant="promo">{badge}</Badge>}
       <Text variant="headingLg" weight="bold" asChild>
         <h3>{title}</h3>
@@ -233,7 +230,7 @@ function ProductCard({ title, price, badge }) {
       <Button variant="primary" size="medium">
         Order now
       </Button>
-    </Surface>
+    </div>
   );
 }
 ```

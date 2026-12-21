@@ -5,7 +5,7 @@
       "id": 0,
       "name": "hero-feature-grid",
       "prompt": "Build me a wireframe for an IONOS hosting product landing page with a hero section (dark background, headline, subline, CTA button) and a 3-column feature card row below it (web hosting, VPS, domains). Output a .tsx file.",
-      "expected_output": "A .tsx file exporting a React component that wraps content in a prop-less ThemeProvider with brand applied via data-brand=ionos on a wrapper element, uses Surface/ThemeInverter for the dark hero, includes a headline + CTA button, and renders 3 Card components in a grid with hosting-relevant placeholder content.",
+      "expected_output": "A .tsx file exporting a React component that wraps content in a prop-less ThemeProvider with brand applied via data-brand=ionos on a wrapper element, uses ThemeInverter for the dark hero, includes a headline + CTA button, and renders 3 Card components in a grid with hosting-relevant placeholder content.",
       "files": []
     },
     {

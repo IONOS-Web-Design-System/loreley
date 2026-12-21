@@ -59,6 +59,12 @@ adapt automatically when theme attributes change.
   `'@ionos-web-design-system/react/style.css'` in the **CSS entry file** (e.g.,
   `index.css`), never in `App.tsx` or any JS/TS file.
 - Wrap all output in `<ThemeProvider>`.
+- When the UI opens modals, popovers or menus, or shows toasts or banners, mount
+  **one** `OverlayProvider` (`'@ionos-web-design-system/react/overlay'`) at the
+  app root, inside `ThemeProvider` and the app's own providers (router, i18n,
+  state). Open overlays with `useModal` / `usePopover` / `useMenu` /
+  `useContextMenu`, and notify with `toast()` / `banner()` from `./overlay`.
+  See `components/overlay.md` in the react package's guidelines.
 - Use UDS token classes for all colors, spacing, and borders.
 - Use the `Text` component with `asChild` for all styled text (headings, body,
   inline).
@@ -71,7 +77,9 @@ adapt automatically when theme attributes change.
   `icon={plus}`.
 - For **dynamic/data-driven icon names** (CMS content, API responses,
   configurable dashboards), use `useDynamicIcon` instead of static imports.
-  Define the barrel loader at module scope and pass the kebab-case name string.
+  Use the per-icon group loader
+  (`@ionos-web-design-system/icon/{group}/loader`), defined at module scope, and
+  pass the kebab-case name string.
   See `rules/use-dynamic-icon.md` and `rules/quick-ref-icons.md` for the
   decision tree.
 - **Distinguish `ButtonIcon` from `Button` icon-only mode.** They look similar
@@ -149,6 +157,9 @@ Icon-only button detected in Figma -->
 - Build price displays manually — always use the `Price` component.
 - Use `Dropdown` / `DropdownItem` in new code — they are deprecated. Use
   `Selectbox` / `SelectboxItem` from `'.../react/selectbox'` instead.
+- Use `Selectbox` / `Dropdown` for a menu of **actions** (edit, delete) — use
+  `MenuDropdown` (`'.../react/menu-dropdown'`), opened with `useMenu` or
+  `useContextMenu`. Selectbox picks a value.
 - Use the deprecated `Card` component — it is archived. Use `CardMedia`,
   `CardTariff`, `TileDomain`, or compose `Box` + primitives instead.
 - Use raw `<img>` tags for **raster** assets from Figma (photos, screenshots,
