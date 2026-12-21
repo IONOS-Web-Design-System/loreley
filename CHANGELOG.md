@@ -1,5 +1,40 @@
 # Changelog
 
+## [4.2.0](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.1.2...v4.2.0) (2026-12-21)
+
+
+### Features
+
+* **templates:** each app frame fills its window; the Console's S window and the cards' boxes are CompactFrame's; the customer's site keeps clear of its mobile view (Task 6g) ([58194b2](https://github.com/IONOS-Web-Design-System/loreley/commit/58194b28d7245b4d4a904ab38ec03835cd5eb2cc))
+* **templates:** every app-frame text slot has a measured budget and shows its words whole at it (Task 6g) ([78c33ae](https://github.com/IONOS-Web-Design-System/loreley/commit/78c33aeeb78daecb9b0a991684897f242508d1f1))
+* **templates:** the IONOS large app-frame layouts, highlight cards and compact window (Task 6c) ([cbd166c](https://github.com/IONOS-Web-Design-System/loreley/commit/cbd166c0b79f3ea6868430daf194f8c2db58d532))
+* **wireframe:** adopt prompt diet set B, the IONOS large brand digest large-brand.md; the small window is the Console's (Task 6f) ([4fa1ff6](https://github.com/IONOS-Web-Design-System/loreley/commit/4fa1ff68f674452e4ce9395db858e1dd8723867d))
+* **wireframe:** IONOS large app-frame layouts rule; frame-choice.md places every frame with CompactFrame (Task 6d) ([917921e](https://github.com/IONOS-Web-Design-System/loreley/commit/917921e8188ba4b06291790bc065771d2cc15222))
+* **wireframe:** prompt diet set A: frame-choice.md replaces the pre-12-07 frame rules; large-hybrid.md for photo hybrids ([6dc7d30](https://github.com/IONOS-Web-Design-System/loreley/commit/6dc7d3010652f09e7654f360574dfea183cfb535))
+
+
+### Bug Fixes
+
+* **guards:** check-frame-choice rule 6 keeps the cuts in the files the reset's rules replace (R28) ([04c2345](https://github.com/IONOS-Web-Design-System/loreley/commit/04c23455aba0195e0ae34afbc4012286d92aa81a))
+* **templates,wireframe:** Task 6d fix round 1: the Editor in the shell, CompactFrame for named layouts, the corner prop ([a09dcec](https://github.com/IONOS-Web-Design-System/loreley/commit/a09dceceafbd3c43a6464e509378410bf5e3c754))
+* **templates:** a Console frame no longer depends on render history; the fit primitives for whole words (Task 6g) ([bcf1a79](https://github.com/IONOS-Web-Design-System/loreley/commit/bcf1a7906f3905dd4bd2c5d32b3a331d91502a72))
+* **templates:** app frames fit every contract-legal count; the site page takes the brief's words (Task 6c fix round 1) ([63d7e05](https://github.com/IONOS-Web-Design-System/loreley/commit/63d7e056be1efb45716bbf74106d9dc386de6f73))
+* **templates:** filled layouts keep their words out from under the highlight; MasterDetail's activity time moves under its text (Task 6g) ([f959846](https://github.com/IONOS-Web-Design-System/loreley/commit/f959846cc021f26700972eb2c1726b65130efc65))
+* **templates:** Task 6g fix round 1: the pill clears the mobile CTA; fill measured as shipped; site budgets in the composition; CI loads the UI faces ([fe35d1c](https://github.com/IONOS-Web-Design-System/loreley/commit/fe35d1c7fff4d3517947523edf9594962bdc06dd))
+* **templates:** Task 6j fix round 1: the composer gives way only to a result or when nothing fits; budget chats at M (R48) ([3ed89d9](https://github.com/IONOS-Web-Design-System/loreley/commit/3ed89d93d531b76c60884da2647609d58bba6d32))
+* **templates:** the Conversation shows its messages: sized by their lines, the result in the composer's place when needed (Task 6j) ([bee1f3a](https://github.com/IONOS-Web-Design-System/loreley/commit/bee1f3a81b1620e116752e959a7b4fee05737d43))
+* **wireframe:** a photo hybrid's AI result is the shipped AiSuggestion, never a panel of kit parts (Task 6j) ([6ee6e19](https://github.com/IONOS-Web-Design-System/loreley/commit/6ee6e1931ee9967bafd0dc07aa5820e1a02ac196))
+* **wireframe:** each AI highlight card states how its KI badge is passed (Task 6d, R37) ([9bd50a0](https://github.com/IONOS-Web-Design-System/loreley/commit/9bd50a04768f630c3cde978522ad8b99f4678578))
+* **wireframe:** frame-choice.md scopes plain renders only; a photo hybrid keeps floating cards over its photo ([dcb9719](https://github.com/IONOS-Web-Design-System/loreley/commit/dcb97199a5497ed383bb5085ab19c4d4c147b64e))
+* **wireframe:** large-hybrid.md states each embed-style family's frame in its own paragraph (R31) ([05bb5c3](https://github.com/IONOS-Web-Design-System/loreley/commit/05bb5c38b2c8c0e9c9dd69f9430f605679762bec))
+* **wireframe:** Task 6h fix round 1: the photo is the canvas on background-full only; the hybrid's PromptWindow is a root child ([7ad797c](https://github.com/IONOS-Web-Design-System/loreley/commit/7ad797c7a7a9e704b9694a98065f43c197c0176e))
+* **wireframe:** the IONOS large rules carry what the Task 6e run asked for (Task 6h) ([b5fc137](https://github.com/IONOS-Web-Design-System/loreley/commit/b5fc13764ac5b2fd634ff98fe88168ddbc69ca44))
+
+
+### Documentation
+
+* **templates:** the app-frame layouts' props contracts in the IONOS README (Task 6c) ([0f23f5d](https://github.com/IONOS-Web-Design-System/loreley/commit/0f23f5d20c13f67f12114a19985c6cbbb003710b))
+
 ## [4.1.2](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.1.1...v4.1.2) (2026-12-18)
 
 
