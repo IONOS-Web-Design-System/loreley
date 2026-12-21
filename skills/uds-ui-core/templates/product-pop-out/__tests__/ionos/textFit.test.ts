@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { FIT_PAD, FIT_SLACK, fits, textWidth } from '../../ionos/textFit';
-import { chromiumAvailable, layoutInChromium } from './chromium';
+import { appFrameFontsAvailable, layoutInChromium } from './chromium';
 
 // Task 14 (spec Addendum B 2026-12-14): the templates decide a text layout before Chromium lays it out (the head row's
 // pill on its own line, a context title on two lines), from Overpass's own advances. Each width below is Chromium's
@@ -72,7 +72,7 @@ const CHROMIUM_OPEN_SANS: [text: string, size: number, weight: 400 | 600, face: 
   ['# Prompt: Microservice & Endpunkte deployen', 13, 400, 'mono'],
 ];
 
-describe.skipIf(!chromiumAvailable())('textWidth: Open Sans and Overpass Mono against Chromium (Task 6g)', () => {
+describe.skipIf(!appFrameFontsAvailable())('textWidth: Open Sans and Overpass Mono against Chromium (Task 6g)', () => {
   it('each estimate is within [Chromium, Chromium × 1.03]', () => {
     const spans = CHROMIUM_OPEN_SANS.map(([text, size, weight, face], i) =>
       `<span data-i="${i}" style="white-space:pre;font-family:${face === 'mono' ? "'Overpass Mono'" : "'Open Sans'"};font-size:${size}px;font-weight:${weight}">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span><br>`).join('');

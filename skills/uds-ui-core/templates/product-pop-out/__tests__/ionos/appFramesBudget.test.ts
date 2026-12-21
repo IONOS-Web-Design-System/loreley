@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 // shrunk to no less than 85 % and wrapped where the slot has room, never cut. The README's contracts block states every
 // budget. Long compounds ("Rechenzentrumsstandort", "Datenschutzgrundverordnung") are samples wherever the budget holds
 // them.
-const clock = vi.hoisted(() => ({ frame: 119, durationInFrames: 120 }));
+const clock = vi.hoisted(() => ({ frame: 119, durationInFrames: 120, width: 1280, height: 720 }));
 vi.mock('remotion', async (importOriginal) => {
   const { createElement } = await import('react');
   return {
@@ -17,7 +17,7 @@ vi.mock('remotion', async (importOriginal) => {
     Img: (p: Record<string, unknown>) => createElement('img', p),
     useCurrentFrame: () => clock.frame,
     useVideoConfig: () => ({
-      width: 1280, height: 720, fps: 30, durationInFrames: clock.durationInFrames, id: 'test',
+      width: clock.width, height: clock.height, fps: 30, durationInFrames: clock.durationInFrames, id: 'test',
       defaultProps: {}, props: {}, defaultCodec: null, defaultOutName: null, defaultVideoImageFormat: null,
       defaultPixelFormat: null, defaultProResProfile: null,
     }),
@@ -26,7 +26,7 @@ vi.mock('remotion', async (importOriginal) => {
 
 import { BUDGETS, SLOTS, samples } from './appFrameSlots';
 import { compactFrame } from '../../ionos/compactFrame';
-import { chromiumAvailable, layoutInChromium } from './chromium';
+import { appFrameFontsAvailable, layoutInChromium } from './chromium';
 import { WHOLE } from './appFrameMeasure';
 
 const COMPOUNDS = ['Rechenzentrumsstandort', 'Datenschutzgrundverordnung'];
@@ -53,11 +53,12 @@ describe('every text slot has a budget, and the README states it (Task 6g)', () 
   });
 });
 
-describe.skipIf(!chromiumAvailable())('a text at its slot\'s budget shows whole (Task 6g)', () => {
+describe.skipIf(!appFrameFontsAvailable())('a text at its slot\'s budget shows whole (Task 6g)', () => {
   const sizes = [['S 1280×549', compactFrame(1280, 549, 'S').frame], ['M 1280×720', compactFrame(1280, 720, 'M').frame]] as const;
   for (const [label, f] of sizes) {
     it(`${label}: every slot, three German samples at its budget and the long compounds it holds`, () => {
       clock.frame = 119;
+      clock.height = f.h < 360 ? 549 : 720;
       const texts: Record<string, string> = {};
       const scenes: string[] = [];
       for (const sl of SLOTS) {
@@ -86,6 +87,7 @@ describe.skipIf(!chromiumAvailable())('a text at its slot\'s budget shows whole 
   const NOT_AT_S = new Set(NOT_AT_S_SLOTS);
   it('every slot\'s text is drawn at both sizes (but the parts the S window leaves out, listed)', () => {
     const drawn = (f: { w: number; h: number }) => {
+      clock.height = f.h < 360 ? 549 : 720;
       const scenes = SLOTS.map((sl) => renderToStaticMarkup(h('div', { 'data-scene': sl.id }, sl.scene(samples(sl.pool, Math.min(12, BUDGETS[sl.id]!))[0]!, f.w, f.h))));
       return layoutInChromium<Record<string, string>>(scenes.join(''), `const o = {}; for (const sc of document.querySelectorAll('[data-scene]')) o[sc.getAttribute('data-scene')] = sc.textContent.replaceAll('\\u00AD', ''); return o;`);
     };
@@ -104,6 +106,7 @@ describe.skipIf(!chromiumAvailable())('a text at its slot\'s budget shows whole 
     const sl = SLOTS.find((s) => s.id === 'MasterDetail.rows[].title')!;
     const f = compactFrame(1280, 549, 'S').frame;
     const t = samples('name', 2 * BUDGETS[sl.id]!)[0]!;
+    clock.height = 549;
     const got = layoutInChromium<{ problems: { text: string }[] }>(renderToStaticMarkup(h('div', { 'data-scene': 'x' }, sl.scene(t, f.w, f.h))), WHOLE);
     expect(got.problems.map((p) => p.text)).toContain(t);
   }, 60_000);

@@ -16,6 +16,7 @@ import { Dashboard } from '../../ionos/Dashboard';
 import { DomainSearch } from '../../ionos/DomainSearch';
 import { MobilePage, MobileSite } from '../../ionos/MobileSite';
 import { ContainerShell, ShellPage } from '../../ionos/ContainerShell';
+import { CompactFrame } from '../../ionos/compactFrame';
 import { AiSuggestion, ControlCard, DomainCard, IncomingCall, StatusCard } from '../../ionos/highlightCards';
 import {
   CAL_851E0F5F, CONSOLE, CONV_3CFEE1FE, DASH, DOMAIN, DOMAIN_AI, EDITOR_4E85927E, EDITOR_CODE, MD_5A815001, MOBILE, SETUP_A1E15E07,
@@ -27,6 +28,20 @@ export type Pool = 'name' | 'phrase' | 'word' | 'short' | 'value' | 'domain' | '
 export type Slot = { id: string; pool: Pool; scene: (text: string, w: number, h: number) => ReactElement };
 
 const set = <T,>(a: T[], i: number, v: T) => a.map((x, k) => (k === i ? v : x));
+
+/** The customer's site as it ships: ShellPage in the shell, MobilePage (with its pill) as the highlight at the frame's
+ *  bottom-right corner, its width the layouts rule's (178 under 600 px high, else 200). `w` is the window's width: the S
+ *  window (486) on 1280×549, the M window (602) on 1280×720. */
+function site(w: number, page: Partial<typeof SITE> & { text?: string }, mobile: Partial<typeof MOBILE> = {}): ReactElement {
+  const small = w < 540;
+  const width = small ? 178 : 200;
+  return (
+    <CompactFrame size={small ? 'S' : 'M'} corner="bottom-right" highlight={{ width: 0, height: 0, inside: small ? 0.7 : 0.62, node: (
+      <MobilePage width={width} pill="Automatisch mobiloptimiert"><MobileSite {...MOBILE} {...mobile} /></MobilePage>) }}>
+      {(ww, hh) => <ContainerShell width={ww} height={hh} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[<ShellPage {...SITE} {...page} />]} />}
+    </CompactFrame>
+  );
+}
 
 export const SLOTS: Slot[] = [
   // Conversation
@@ -101,17 +116,18 @@ export const SLOTS: Slot[] = [
   { id: 'DomainSearch.tags[]', pool: 'word', scene: (t, w, h) => <DomainSearch {...DOMAIN} width={w} height={h} tags={[t, t]} /> },
   { id: 'DomainSearch.ai.query', pool: 'phrase', scene: (t, w, h) => <DomainSearch {...DOMAIN_AI} width={w} height={h} query={t} /> },
   { id: 'DomainSearch.ai.label', pool: 'phrase', scene: (t, w, h) => <DomainSearch {...DOMAIN_AI} width={w} height={h} ai={{ ...DOMAIN_AI.ai!, label: t }} /> },
-  // the customer's site
-  { id: 'ShellPage.name', pool: 'name', scene: (t, w, h) => <ContainerShell width={w} height={h} areas={[<ShellPage {...SITE} name={t} />]} /> },
-  { id: 'ShellPage.headline', pool: 'phrase', scene: (t, w, h) => <ContainerShell width={w} height={h} areas={[<ShellPage {...SITE} headline={t} />]} /> },
-  { id: 'ShellPage.text', pool: 'phrase', scene: (t, w, h) => <ContainerShell width={w} height={h} areas={[<ShellPage {...SITE} text={t} />]} /> },
-  { id: 'ShellPage.cta', pool: 'phrase', scene: (t, w, h) => <ContainerShell width={w} height={h} areas={[<ShellPage {...SITE} cta={t} />]} /> },
-  { id: 'ShellPage.services[]', pool: 'word', scene: (t, w, h) => <ContainerShell width={w} height={h} areas={[<ShellPage {...SITE} services={set(SITE.services, 1, t)} />]} /> },
-  { id: 'MobileSite.name', pool: 'name', scene: (t) => <MobilePage width={178}><MobileSite {...MOBILE} name={t} /></MobilePage> },
-  { id: 'MobileSite.headline', pool: 'phrase', scene: (t) => <MobilePage width={178}><MobileSite {...MOBILE} headline={t} /></MobilePage> },
-  { id: 'MobileSite.text', pool: 'phrase', scene: (t) => <MobilePage width={178}><MobileSite {...MOBILE} text={t} /></MobilePage> },
-  { id: 'MobileSite.cta', pool: 'phrase', scene: (t) => <MobilePage width={178}><MobileSite {...MOBILE} cta={t} /></MobilePage> },
-  { id: 'MobileSite.section.items[]', pool: 'word', scene: (t) => <MobilePage width={200}><MobileSite {...MOBILE} headline="Handwerk" section={{ title: 'Leistungen', items: [t, 'Möbelbau'] }} /></MobilePage> },
+  // the customer's site, as it ships (fix round 1): the desktop page in CompactFrame with the mobile page and its pill at
+  // the bottom-right corner (the canvas the test sets: 1280×549 for the S window, 1280×720 for M)
+  { id: 'ShellPage.name', pool: 'name', scene: (t, w) => site(w, { name: t }) },
+  { id: 'ShellPage.headline', pool: 'phrase', scene: (t, w) => site(w, { headline: t }) },
+  { id: 'ShellPage.text', pool: 'phrase', scene: (t, w) => site(w, { text: t }) },
+  { id: 'ShellPage.cta', pool: 'phrase', scene: (t, w) => site(w, { cta: t }) },
+  { id: 'ShellPage.services[]', pool: 'word', scene: (t, w) => site(w, { services: set(SITE.services, 1, t) }) },
+  { id: 'MobileSite.name', pool: 'name', scene: (t, w) => site(w, {}, { name: t }) },
+  { id: 'MobileSite.headline', pool: 'phrase', scene: (t, w) => site(w, {}, { headline: t }) },
+  { id: 'MobileSite.text', pool: 'phrase', scene: (t, w) => site(w, {}, { text: t }) },
+  { id: 'MobileSite.cta', pool: 'phrase', scene: (t, w) => site(w, {}, { cta: t }) },
+  { id: 'MobileSite.section.items[]', pool: 'word', scene: (t, w) => site(w, {}, { headline: 'Handwerk', section: { title: 'Leistungen', items: [t, 'Möbelbau'] } }) },
   // the cards (their default widths)
   { id: 'AiSuggestion.label', pool: 'phrase', scene: (t) => <AiSuggestion label={t} title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" /> },
   { id: 'AiSuggestion.title', pool: 'phrase', scene: (t) => <AiSuggestion label="KI-Vorschlag" title={t} text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" /> },
@@ -142,7 +158,7 @@ export const SLOTS: Slot[] = [
 
 /** The words the samples are built from: real German UI copy, long compounds among them. */
 const POOLS: Record<Pool, string[]> = {
-  name: ['Hannah', 'Schmitt', 'Maximilian', 'Weber', 'Ömer', 'Kaya', 'Katharina', 'Hoffmann', 'Wolfgang', 'Müller', 'Friederike', 'Wagner', 'Lena', 'Braun', 'Mehmet', 'Aydın', 'Jürgen', 'Schäfer', 'Dr.', 'Holzwerk', 'Maier', 'GmbH'],
+  name: ['Hannah', 'Schmitt', 'Maximilian', 'Weber', 'Ömer', 'Kaya', 'Katharina', 'Hoffmann', 'Wolfgang', 'Müller', 'Friederike', 'Wagner', 'Lena', 'Braun', 'Mehmet', 'Özdemir', 'Jürgen', 'Schäfer', 'Dr.', 'Holzwerk', 'Maier', 'GmbH'],
   phrase: ['Angebot', 'Beratung', 'Rückruf', 'Termin', 'Erstgespräch', 'zu', 'Projektumfang', 'Website-Relaunch', 'Rechnung', 'bezahlt', 'Wartungsvertrag',
     'online', 'gebucht', 'für', 'Ihren', 'Server', 'in', 'Frankfurt', 'Verfügbarkeit', 'Rechenzentrumsstandort', 'Datenschutzgrundverordnung', 'geprüft',
     'Kundenzufriedenheit', 'Lieferadresse', 'geändert', 'bestätigt', 'am', 'Montag', 'und', 'mit', 'Anfrage', 'Kontaktformular', 'Öffnungszeiten', 'Ihre', 'Website'],
@@ -182,7 +198,8 @@ export function samples(pool: Pool, n: number, count = 3): string[] {
 /**
  * Each slot's budget in characters, measured 2026-12-21 (chrome-headless-shell 149, the render workspace's fonts) with
  * `samples()`: the longest length at which every sample shows whole at S on 1280×549 and at M on 1280×720 (a card at its
- * default width), lengths tried 4–24 one by one, then 26–68 in steps of 2; 60 where nothing failed up to 68. Two hugging
+ * default width; the customer's site in its shipped composition, the mobile page and its pill beside it; re-measured in
+ * fix round 1), lengths tried 4–24 one by one, then 26–68 in steps of 2; 60 where nothing failed up to 68. Two hugging
  * one-line slots (a status tag, a status pill: they do not shrink) are set to 24, under "Datenschutzgrundverordnung"
  * (26), which they cannot hold. The README's contracts block states them, `appFramesBudget.test.ts` holds both.
  */
@@ -192,7 +209,7 @@ export const BUDGETS: Record<string, number> = {
   'Conversation.status': 20,
   'Conversation.messages[].text': 60,
   'Conversation.input': 60,
-  'MasterDetail.rows[].title': 21,
+  'MasterDetail.rows[].title': 18,
   'MasterDetail.rows[].line': 22,
   'MasterDetail.rows[].meta': 22,
   'MasterDetail.detail.title': 21,
@@ -216,7 +233,7 @@ export const BUDGETS: Record<string, number> = {
   'Editor.site.headline': 44,
   'Editor.site.text': 60,
   'Editor.site.cta': 34,
-  'Editor.services[].label': 20,
+  'Editor.services[].label': 24,
   'Editor.code[]': 36,
   'Calendar.title': 38,
   'Calendar.days[]': 15,
@@ -252,20 +269,20 @@ export const BUDGETS: Record<string, number> = {
   'DomainSearch.ai.query': 50,
   'DomainSearch.ai.label': 58,
   'ShellPage.name': 28,
-  'ShellPage.headline': 60,
+  'ShellPage.headline': 58,
   'ShellPage.text': 60,
-  'ShellPage.cta': 60,
-  'ShellPage.services[]': 19,
+  'ShellPage.cta': 46,
+  'ShellPage.services[]': 26,
   'MobileSite.name': 18,
   'MobileSite.headline': 32,
   'MobileSite.text': 48,
   'MobileSite.cta': 16,
-  'MobileSite.section.items[]': 15,
+  'MobileSite.section.items[]': 11,
   'AiSuggestion.label': 50,
   'AiSuggestion.title': 54,
   'AiSuggestion.text': 60,
   'AiSuggestion.action': 34,
-  'IncomingCall.who': 50,
+  'IncomingCall.who': 48,
   'IncomingCall.number': 32,
   'IncomingCall.take': 34,
   'IncomingCall.result': 34,

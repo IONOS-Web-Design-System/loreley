@@ -13,11 +13,12 @@
  * `siteLayouts`; no word is hardcoded.
  * Task 6g (6e: a grey placeholder block with an image glyph in 3 of 3 mobile pages): without a `photo` there is no image
  * block: the hero is text first, in the site's own colour (`siteColour`, the desktop page's), with the headline, the line
- * and the call to action in it, and it takes the page's height when no section row fits under it. Every word shows
+ * and the call to action in it, at its own height (fix round 1: never a slab of empty colour); with a `pill` the page
+ * keeps a row under the hero where the pill lands (over the photo when there is one), so it covers no word. Every word shows
  * whole (`Fit`; the headline and the line wrap, hyphenated only where a word is wider than the page). `MobilePage.box`
  * and `MobilePage.reach` (its pill) tell `CompactFrame` where it lies.
  */
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, isValidElement, useContext, type ReactNode } from 'react';
 import { Easing, Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { StatusPill } from './StatusPill';
 import { lineCount } from './textFit';
@@ -35,7 +36,7 @@ export type MobileSiteProps = {
 /** The phone proportion of the page (a 390 × 844 viewport). */
 export const MOBILE_ASPECT = 844 / 390;
 /** The page's height and the press on its call to action, 0..1 (MobilePage provides them; elsewhere no limit, no press). */
-const MobilePageState = createContext<{ press: number; width: number; height: number }>({ press: 0, width: 390, height: Infinity });
+const MobilePageState = createContext<{ press: number; width: number; height: number; pill: boolean }>({ press: 0, width: 390, height: Infinity, pill: false });
 const HOLD = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
 export function MobilePage({ width, pill, children }: MobilePageProps) {
@@ -47,17 +48,22 @@ export function MobilePage({ width, pill, children }: MobilePageProps) {
   const pressAt = 0.5 * Math.max(0, d - 1);
   const press = interpolate(frame, [pressAt, pressAt + 3, pressAt + 10], [0, 1, 0], HOLD);
   const land = at(0.62, 0.72, Easing.bezier(0.34, 1.56, 0.64, 1));
+  // fix round 1: the pill lands where it covers no word of the page: over the photo, or (no photo) in the row the page
+  // keeps for it under its hero
+  const height = Math.round(width * MOBILE_ASPECT);
+  const pillTop = isValidElement(children) && children.type === MobileSite
+    ? mobilePillTop(children.props as MobileSiteProps, width, height) : 118;
   return (
     <div style={{ position: 'relative', width, transform: `scale(${0.92 + 0.08 * pop})`, transformOrigin: '50% 80%' }}>
       <div data-mobile-page="" style={{
         width, height: Math.round(width * MOBILE_ASPECT), borderRadius: 20, overflow: 'hidden', backgroundColor: C.base,
         boxShadow: AREA_SHADOW,
       }}>
-        <MobilePageState.Provider value={{ press, width, height: Math.round(width * MOBILE_ASPECT) }}>{children}</MobilePageState.Provider>
+        <MobilePageState.Provider value={{ press, width, height, pill: !!pill }}>{children}</MobilePageState.Provider>
       </div>
       {pill ? (
-        <div style={{
-          position: 'absolute', left: -72, top: 118, opacity: Math.min(1, land * 1.5), transform: `scale(${0.85 + 0.15 * land})`,
+        <div data-mobile-pill="" style={{
+          position: 'absolute', left: -72, top: pillTop, opacity: Math.min(1, land * 1.5), transform: `scale(${0.85 + 0.15 * land})`,
           transformOrigin: 'left center', borderRadius: 999, boxShadow: '0 8px 20px rgba(0,0,0,0.25)', display: 'flex',
         }}><StatusPill tone="success" size="l" label={pill} /></div>
       ) : null}
@@ -76,26 +82,36 @@ MobilePage.reach = (p: Omit<MobilePageProps, 'children'>) => ({ left: p.pill ? 8
  * (fix round 1, R33). The headline's and the line's lines come from the Overpass estimate of `textFit.ts`, the line's
  * Open Sans taken 12 % wider. Outside a `MobilePage` there is no limit.
  */
-function pageFit(width: number, height: number, headline: string, text: string | undefined, rows: number, photo: boolean): { text: boolean; rows: number; hl: number; tl: number } {
+/** Fix round 1: the row a page without a photo keeps under its hero for the pill (the pill 32 px in it). */
+const PILL_ROW = 46;
+
+function pageFit(width: number, height: number, headline: string, text: string | undefined, rows: number, photo: boolean, pill = false):
+  { text: boolean; rows: number; hl: number; tl: number; heroBottom: number } {
   // the words' width: the page's 16 px padding (a photo page), or the hero's 12 px margin and 14 px padding
   const inner = photo ? width - 32 : width - 52;
   const hlFit = fitText(headline, { size: 21, weight: 600, face: 'overpass', room: inner, lines: 3 });
   const tlFit = text ? fitText(text, { size: 13, weight: 400, face: 'open-sans', room: inner, lines: 3 }) : undefined;
   const hl = hlFit.lines * Math.round(25 * hlFit.size / 21);
   const tl = tlFit ? tlFit.lines * Math.round(18 * tlFit.size / 13) : 0;
-  if (!Number.isFinite(height)) return { text: !!text, rows, hl, tl };
   // the call to action's foot: under the photo (132) on white, or inside the coloured hero (padded 16)
   const ctaBottom = (line: boolean) => 44 + (photo ? 132 + 14 : 16) + hl + (line && tl ? 6 + tl : 0) + 12 + 40 + (photo ? 0 : 16);
+  if (!Number.isFinite(height)) return { text: !!text, rows, hl, tl, heroBottom: ctaBottom(!!text) };
   const line = tl > 0 && ctaBottom(true) <= height;
-  const top = ctaBottom(line) + 18 + 21;
+  const top = ctaBottom(line) + (pill && !photo ? PILL_ROW : 0) + 18 + 21;
   let n = 0;
   while (n < rows && top + 8 + (n + 1) * 46 + n * 8 <= height) n += 1;
-  return { text: line, rows: n, hl, tl };
+  return { text: line, rows: n, hl, tl, heroBottom: ctaBottom(line) };
+}
+
+/** Where the pill lands on a page: over the photo (118), or in the row under the text-first hero. */
+export function mobilePillTop(p: MobileSiteProps, width: number, height: number): number {
+  if (p.photo) return 118;
+  return pageFit(width, height, p.headline, p.text, p.section?.items.length ?? 0, false, true).heroBottom + (PILL_ROW - 32) / 2;
 }
 
 export function MobileSite({ name, headline, text, cta, section, photo }: MobileSiteProps) {
-  const { press, width, height } = useContext(MobilePageState);
-  const fit = pageFit(width, height, headline, text, section?.items.length ?? 0, !!photo);
+  const { press, width, height, pill } = useContext(MobilePageState);
+  const fit = pageFit(width, height, headline, text, section?.items.length ?? 0, !!photo, pill);
   const colour = siteColour(name);
   const inner = photo ? width - 32 : width - 52;
   const words = (onColour: boolean) => (
@@ -128,13 +144,16 @@ export function MobileSite({ name, headline, text, cta, section, photo }: Mobile
           <div style={{ padding: '12px 16px 0', flexShrink: 0, minWidth: 0 }}>{button(C.blue, C.base)}</div>
         </>
       ) : (
-        <div data-site-hero="" style={{
-          margin: '0 12px', borderRadius: 12, backgroundColor: colour, padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 6,
-          flex: section && fit.rows > 0 ? '0 0 auto' : '1 1 auto', minWidth: 0,
-        }}>
-          <div data-site-headline="" style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>{words(true)}</div>
-          <div style={{ marginTop: 6 }}>{button(C.base, colour)}</div>
-        </div>
+        <>
+          <div data-site-hero="" style={{
+            margin: '0 12px', borderRadius: 12, backgroundColor: colour, padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 6,
+            flex: '0 0 auto', minWidth: 0,
+          }}>
+            <div data-site-headline="" style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>{words(true)}</div>
+            <div style={{ marginTop: 6 }}>{button(C.base, colour)}</div>
+          </div>
+          {pill ? <div style={{ height: PILL_ROW, flexShrink: 0 }} /> : null}
+        </>
       )}
       {section && fit.rows > 0 ? (
         <div style={{ padding: '18px 16px 16px', display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0, minWidth: 0 }}>

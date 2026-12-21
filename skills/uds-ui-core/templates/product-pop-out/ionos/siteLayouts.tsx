@@ -111,6 +111,9 @@ export function SiteHero(props: SiteHeroProps) {
 
 /** The estimated width of a word in board px (Overpass, `textFit.ts`), with its slack. */
 const boardW = (s: string, size: number, weight = 400) => textWidth(s, size, weight) * FIT_SLACK + 1;
+/** Fix round 1: a one-line board slot's size: `size`, else shrunk to fit `room`, to 85 % at least (then its ellipsis). */
+const boardFit = (s: string, size: number, room: number, weight = 600) =>
+  Math.max(Math.round(size * 0.85 * 100) / 100, Math.min(size, Math.floor((room / boardW(s, size, weight)) * size * 100) / 100));
 
 /**
  * Task 6g: the customer's page on a `ShellPage`, text first. The nav (the name, the links that fit whole left of the
@@ -138,22 +141,25 @@ function SitePage({ name: siteName, headline, cta, photo, links, text, services,
     ? <div data-site-text="" style={{ ...label(6), color: tone, marginTop: 4, maxWidth: heroText, whiteSpace: 'normal', hyphens: 'manual', overflowWrap: 'anywhere', ...clampLines(2) }}>{wrapBoard(text, heroText, 6)}</div>
     : null);
   const ctaButton = (fill: string, ink: string) => (cta && !navCta ? (
-    <div data-site-cta="" style={{ marginTop: 7, alignSelf: 'flex-start', maxWidth: heroText, ...label(5.5), fontWeight: 600, backgroundColor: fill, color: ink, borderRadius: RADIUS_BUTTON / 2, padding: '3px 7px', whiteSpace: 'nowrap', boxSizing: 'border-box' }}>{cta}</div>
+    <div data-site-cta="" style={{ marginTop: 7, alignSelf: 'flex-start', maxWidth: heroText, ...label(5.5), fontSize: boardFit(cta, 5.5, heroText - 14, 600), fontWeight: 600, backgroundColor: fill, color: ink, borderRadius: RADIUS_BUTTON / 2, padding: '3px 7px', boxSizing: 'border-box', ...ELLIPSIS }}>{cta}</div>
   ) : null);
-  return (
-    <div style={ROOT_OPEN}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingBottom: 4, flexShrink: 0 }}>
-        <span style={{ ...name(7), ...ELLIPSIS, maxWidth: nameW }}>{siteName}</span>
-        <div style={{ flex: 1 }} />
-        {shownLinks.map((w, i) => <span key={i} style={{ ...label(5), color: INK, flexShrink: 0, whiteSpace: 'nowrap' }}>{w}</span>)}
-        {/* the nav's right end stops where the highlight begins */}
-        {navCta ? <span data-site-cta="" style={{ ...label(5), backgroundColor: BUTTON_BLUE, color: SURFACE_BASE, borderRadius: RADIUS_BUTTON, padding: '2px 6px', fontWeight: 600, whiteSpace: 'nowrap' }}>{cta}</span> : null}
-        <div style={{ width: Math.max(0, W - navRoom), flexShrink: 0 }} />
-      </div>
-      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-        <Bleed top={false}>
-          <div style={{ height: '100%' }}>
-            {photo ? (
+  const nav = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingBottom: 4, flexShrink: 0 }}>
+      <span style={{ ...name(7), ...ELLIPSIS, maxWidth: nameW }}>{siteName}</span>
+      <div style={{ flex: 1 }} />
+      {shownLinks.map((w, i) => <span key={i} style={{ ...label(5), color: INK, flexShrink: 0, whiteSpace: 'nowrap' }}>{w}</span>)}
+      {/* the nav's right end stops where the highlight begins */}
+      {navCta ? <span data-site-cta="" style={{ ...label(5), backgroundColor: BUTTON_BLUE, color: SURFACE_BASE, borderRadius: RADIUS_BUTTON, padding: '2px 6px', fontWeight: 600, whiteSpace: 'nowrap' }}>{cta}</span> : null}
+      <div style={{ width: Math.max(0, W - navRoom), flexShrink: 0 }} />
+    </div>
+  );
+  if (photo) {
+    return (
+      <div style={ROOT_OPEN}>
+        {nav}
+        <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+          <Bleed top={false}>
+            <div style={{ height: '100%' }}>
               <Photo src={photo} dark scrim>
                 <div style={{ position: 'absolute', left: 12, bottom: 8, width: heroText, color: SURFACE_BASE }}>
                   <div data-site-headline="" style={{ ...name(9), whiteSpace: 'normal', hyphens: 'manual', overflowWrap: 'anywhere', textShadow: '0 1px 2px rgba(0,0,0,0.4)', ...clampLines(3) }}>{wrapBoard(headline, heroText, 9, 600)}</div>
@@ -161,23 +167,47 @@ function SitePage({ name: siteName, headline, cta, photo, links, text, services,
                   {ctaButton(SURFACE_BASE, INK)}
                 </div>
               </Photo>
-            ) : (
-              <div data-site-hero="" style={{ height: '100%', boxSizing: 'border-box', backgroundColor: colour, padding: '14px 12px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                <div data-site-headline="" style={{ ...name(11), color: SURFACE_BASE, width: heroText, whiteSpace: 'normal', hyphens: 'manual', overflowWrap: 'anywhere', ...clampLines(3) }}>{wrapBoard(headline, heroText, 11, 600)}</div>
-                {sub('rgba(255,255,255,0.88)')}
-                {ctaButton(SURFACE_BASE, colour)}
-              </div>
-            )}
+            </div>
+          </Bleed>
+        </div>
+        <div style={{ display: 'flex', gap: 6, paddingTop: 6, flexShrink: 0 }}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
+              {services?.[i] ? <><div data-site-service="" style={{ display: 'flex', flexShrink: 0 }}><FlatIcon svg={serviceGlyph} size={9} colour={BUTTON_BLUE} /></div><span style={{ ...label(6), color: INK, fontWeight: 600, ...ELLIPSIS }}>{services[i]}</span></> : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  // fix round 1 (review: "a mostly empty colour slab"): text first, the hero at its own height, then the services as the
+  // page's next section, one card each, sharing the page's height (up to 44 board px each) left of the highlight
+  const list = (services ?? []).slice(0, 3);
+  const listW = Math.min(W, leftOf(260) + 4);
+  return (
+    <div style={ROOT_OPEN}>
+      {nav}
+      <div style={{ flexShrink: 0, display: 'flex' }}>
+        <Bleed top={false}>
+          <div data-site-hero="" style={{ boxSizing: 'border-box', backgroundColor: colour, padding: '14px 12px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+            <div data-site-headline="" style={{ ...name(11), color: SURFACE_BASE, width: heroText, whiteSpace: 'normal', hyphens: 'manual', overflowWrap: 'anywhere', ...clampLines(3) }}>{wrapBoard(headline, heroText, 11, 600)}</div>
+            {sub('rgba(255,255,255,0.88)')}
+            {ctaButton(SURFACE_BASE, colour)}
           </div>
         </Bleed>
       </div>
-      <div style={{ display: 'flex', gap: 6, paddingTop: 6, flexShrink: 0 }}>
-        {[0, 1, 2].map((i) => (
-          <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
-            {services?.[i] ? <><div data-site-service="" style={{ display: 'flex', flexShrink: 0 }}><FlatIcon svg={serviceGlyph} size={9} colour={BUTTON_BLUE} /></div><span style={{ ...label(6), color: INK, fontWeight: 600, ...ELLIPSIS }}>{services[i]}</span></> : null}
-          </div>
-        ))}
-      </div>
+      {list.length ? (
+        <div data-site-services="" style={{ flex: 1, minHeight: 0, width: listW, display: 'flex', flexDirection: 'column', gap: 5, padding: '7px 0 2px' }}>
+          {list.map((w, i) => (
+            <div key={i} style={{ flex: '1 1 0', maxHeight: 44, minHeight: 0, display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, padding: '0 8px', borderRadius: 5, backgroundColor: SURFACE_SUBTLE }}>
+              <div data-site-service="" style={{ width: 20, height: 20, borderRadius: 999, backgroundColor: colour, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <FlatIcon svg={serviceGlyph} size={12} colour={SURFACE_BASE} />
+              </div>
+              <span style={{ ...label(8.5), color: INK, fontWeight: 600, minWidth: 0, ...ELLIPSIS, fontSize: boardFit(w, 8.5, listW - 40) }}>{w}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

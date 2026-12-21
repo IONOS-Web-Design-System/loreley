@@ -13,8 +13,9 @@
  * Template clock: the selection ring draws 28 → 38 %, the page recolours `theme[0]` → `theme[1]` at 45 → 60 % (a
  * highlight's swatch pick at 42 % lands just before); code: the lines type 10 → 45 %, the deploy bar fills 45 → 65 %.
  * Task 6g (6e: code lines clipped at the right; 6e's "grey gallery tiles"; the shell's sections area blank below its
- * list): the page's hero takes the canvas's height (a full hero in the site's colour), the next section peeks in as its
- * title only (no placeholder tiles); in the shell the sections share their area's height and a design card (the theme's
+ * list): the page's hero is its own height, the service row takes the room it is given (up to 120 px) and the page's
+ * further sections follow by title, spread down the canvas (no placeholder tiles, no slab of colour); a short code file
+ * takes a taller line; in the shell the sections share their area's height and a design card (the theme's
  * colours and a type sample) closes it; the code is set at one size that fits its longest line shown (down to 85 %, then
  * the line's ellipsis); every word shows whole (`Fit`, `FitLine`; nav links that do not fit whole are left out).
  */
@@ -89,15 +90,22 @@ export function Editor({ product, width, height, frame = 'app', sections, select
     + (row && services.length ? 72 : 0);
   const showText = tl > 0 && pageH(true, true) <= cardH;
   const showServices = services.length > 0 && pageH(showText, true) <= cardH;
-  const showNext = !!sections[2] && pageH(showText, showServices) + 4 + 20 <= cardH;
+  // fix round 1: the sections after the hero (and after the service row's section when it shows), by title, as many as
+  // fit whole under the page, at least 12 px apart
+  const restH = cardH - pageH(showText, showServices) - 12;
+  // the service tiles stand their glyph over the label when the canvas gives them the height
+  const tallTiles = cardH - pageH(showText, showServices) >= 60;
+  const further = sections.slice(showServices ? 2 : 1).slice(0, Math.max(0, Math.floor((restH + 12) / (20 + 12))));
   // fix round 1: the panel's sections and the pane's code lines that fit whole (a panel or pane clips at its padding box,
   // so the last one may take part of the bottom padding)
   const nSections = fitCount((shell ? shell.contentH - 6 : cardH) - 8 - 2, 40, 2);
   const nLines = code ? fitCount(cardH - 10 - 52 - 14 - 2, 20, 4) : 0;
+  // fix round 1: few lines take more line height (20–28 px), so the pane is not a dark slab under four lines
+  const codeLH = code ? Math.max(20, Math.min(28, Math.floor((cardH - 10 - 52 - 28 + 4) / Math.max(1, Math.min(nLines, code.length) + 1)) - 4)) : 20;
   // Task 6g: the shell's sections share their area's height (40–64 px each); a design card closes the area when it has room
   const sideRows = Math.min(sections.length, nSections);
   const DESIGN_H = 100;
-  const sideRowH = shell ? Math.max(40, Math.min(64, Math.floor((shell.contentH - 16 - (shell.contentH - 16 - sideRows * 42 >= DESIGN_H + 24 ? DESIGN_H + 12 : 0) + 2) / Math.max(1, sideRows)) - 2)) : 40;
+  const sideRowH = shell ? Math.max(40, Math.min(76, Math.floor((shell.contentH - 16 - (shell.contentH - 16 - sideRows * 42 >= DESIGN_H + 24 ? DESIGN_H + 12 : 0) + 2) / Math.max(1, sideRows)) - 2)) : 40;
   const showDesign = !!shell && !code && shell.contentH - 16 - sideRows * (sideRowH + 2) >= DESIGN_H + 12;
   // Task 6g: the service tiles that keep at least 64 px for their label (a 10-character word at 85 %), at most 3
   const nServices = Math.max(1, Math.min(3, Math.floor((colW - 24 + 8) / (56 + 64 + 8))));
@@ -163,7 +171,7 @@ export function Editor({ product, width, height, frame = 'app', sections, select
         {code.slice(0, nLines).map((l, i, shown) => {
           const t = beat(0.1 + (0.35 * i) / shown.length, 0.1 + (0.35 * (i + 1)) / shown.length);
           return (
-            <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 14, fontFamily: MONO, fontSize: codeSize, lineHeight: '20px', whiteSpace: 'pre', opacity: t, flexShrink: 0, minWidth: 0 }}>
+            <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 14, fontFamily: MONO, fontSize: codeSize, lineHeight: `${codeLH}px`, whiteSpace: 'pre', opacity: t, flexShrink: 0, minWidth: 0 }}>
               <span style={{ color: '#5B6B80', width: 16, textAlign: 'right', flexShrink: 0 }}>{i + 1}</span>
               <span style={{ ...ONE_LINE, whiteSpace: 'pre' }}>{tint(l)}</span>
             </div>
@@ -190,10 +198,10 @@ export function Editor({ product, width, height, frame = 'app', sections, select
           <Txt key={i} t="meta" style={{ fontSize: 12, color: C.sub, flexShrink: 0 }}>{s}</Txt>
         ))}
       </div>
-      <div style={{ padding: '0 12px', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '0 12px', flex: '0 0 auto', display: 'flex', flexDirection: 'column' }}>
         <div style={{
-          position: 'relative', flex: '1 1 auto', borderRadius: 10, backgroundColor: colour, padding: '22px 20px', display: 'flex',
-          flexDirection: 'column', justifyContent: 'center', gap: 8, alignItems: 'flex-start', ...ringStyle(selected === 0),
+          position: 'relative', borderRadius: 10, backgroundColor: colour, padding: '22px 20px', display: 'flex',
+          flexDirection: 'column', gap: 8, alignItems: 'flex-start', ...ringStyle(selected === 0),
         }}>
           {selected === 0 ? tag(sections[0] ?? '') : null}
           <Fit t="headline" room={heroW} lines={2} style={{ fontSize: 22, lineHeight: '27px', color: C.base, maxWidth: '100%', width: 360 }}>{site.headline}</Fit>
@@ -206,24 +214,29 @@ export function Editor({ product, width, height, frame = 'app', sections, select
         </div>
       </div>
       {showServices ? (
-        <div style={{ position: 'relative', display: 'flex', gap: 8, padding: 12, flexShrink: 0, ...ringStyle(selected === 1) }}>
+        <div style={{ position: 'relative', display: 'flex', gap: 8, padding: 12, flex: '1 1 auto', maxHeight: 120, minHeight: 0, ...ringStyle(selected === 1) }}>
           {services.slice(0, nServices).map((s, i) => (
             <div key={i} style={{
               flex: '1 1 0', minWidth: 0, borderRadius: 8, backgroundColor: C.subtle, padding: '10px 10px',
-              display: 'flex', alignItems: 'center', gap: 8,
+              display: 'flex', flexDirection: tallTiles ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
             }}>
               <div style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: C.base, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Glyph name={s.glyph ?? 'star'} size={14} colour={colour} />
               </div>
-              <FitLine t="strong" style={{ fontSize: 13 }}>{s.label}</FitLine>
+              <FitLine t="strong" {...(tallTiles ? { box: { flex: 'none', alignSelf: 'stretch' } } : {})} style={{ fontSize: 13, ...(tallTiles ? { textAlign: 'center' } : {}) }}>{s.label}</FitLine>
             </div>
           ))}
         </div>
       ) : null}
-      {/* the next section's title, peeking in at the canvas's foot: the page goes on */}
-      {showNext ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px 12px', flexShrink: 0 }}>
-          <FitLine t="title" box={{ flex: 'none' }} style={{ fontSize: 15, lineHeight: '20px' }}>{sections[2]!}</FitLine>
+      {/* fix round 1: the page's further sections, by their titles, spread down the canvas (the page goes on; no colour
+          slab, no placeholder tiles) */}
+      {further.length ? (
+        <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly', gap: 12, padding: '4px 12px 8px' }}>
+          {further.map((t, i) => (
+            <div key={i} style={{ display: 'flex', minWidth: 0, flexShrink: 0 }}>
+              <FitLine t="title" style={{ fontSize: 15, lineHeight: '20px' }}>{t}</FitLine>
+            </div>
+          ))}
         </div>
       ) : null}
     </div>

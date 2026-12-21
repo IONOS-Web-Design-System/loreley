@@ -80,6 +80,9 @@ export function MasterDetail({ product, width, height, rows, selected = 0, detai
   for (let used = 0; nAct < Math.min(4, activity.length) && used + actRowH(activity[nAct]!) + (nAct ? 10 : 0) <= actRoom; nAct += 1) used += actRowH(activity[nAct]!) + (nAct ? 10 : 0);
   const actH = activity.slice(0, nAct).reduce((a, x, i) => a + actRowH(x) + (i ? 10 : 0), 0);
   const showActions = actRoom - actH - 16 >= 36;
+  // fix round 1: the activity rows spread into the room left above the quick actions (10–22 px apart)
+  const shownAct = Math.min(nAct, activity.length);
+  const actGap = shownAct > 1 ? Math.max(10, Math.min(22, 10 + Math.floor((actRoom - actH - (showActions ? 52 : 0)) / (shownAct - 1)))) : 10;
   const pick = beat(0.3, 0.36);
   const rise = (i: number) => {
     const t = beat(0.34 + i * 0.05, 0.5 + i * 0.05);
@@ -152,7 +155,7 @@ export function MasterDetail({ product, width, height, rows, selected = 0, detai
             </div>
           ) : null}
           {activity.length && nAct > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0, ...rise(2) }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: actGap, flexShrink: 0, ...rise(2) }}>
               {activity.slice(0, nAct).map((a, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, height: actRowH(a) }}>
                   <div style={{

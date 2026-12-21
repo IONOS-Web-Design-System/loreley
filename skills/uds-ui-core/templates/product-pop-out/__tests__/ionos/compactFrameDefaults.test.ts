@@ -28,7 +28,7 @@ import { CompactFrame, compactFrame, type FrameSize } from '../../ionos/compactF
 import { Console } from '../../ionos/Console';
 import { Setup } from '../../ionos/Setup';
 import { CONSOLE, SETUP_B92D2301, appFrameScenes } from './appFrameCases';
-import { chromiumAvailable, layoutInChromium } from './chromium';
+import { appFrameFontsAvailable, layoutInChromium } from './chromium';
 import { AiSuggestion, ControlCard, DomainCard, IncomingCall, StatusCard } from '../../ionos/highlightCards';
 import { MobilePage, MobileSite } from '../../ionos/MobileSite';
 
@@ -122,7 +122,7 @@ describe('CompactFrame: a shipped card is placed by its own box', () => {
   });
 });
 
-describe.skipIf(!chromiumAvailable())('the cards\' own boxes are their drawn boxes (Chromium)', () => {
+describe.skipIf(!appFrameFontsAvailable())('the cards\' own boxes are their drawn boxes (Chromium)', () => {
   it('every card variant measures its `box` height, within 1 px', () => {
     clock.frame = 119;
     const L = 'Rechenzentrumsstandort Frankfurt am Main';

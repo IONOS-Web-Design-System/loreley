@@ -375,36 +375,49 @@ export function appFrameScenes(photo?: string, badgeSrc?: string): AppFrameScene
  * out unless the contract requires them), with short, real words. The blank-area check renders these at M and S on
  * 1280×720 and 1280×549: a layout fills its window body with this much.
  */
-export const MINIMUM: { id: string; layout: string; frame: (w: number, h: number) => ReactElement }[] = [
-  { id: 'Conversation', layout: 'Conversation', frame: (w, h) => <Conversation width={w} height={h} product="KI-Telefonassistent" title="Lukas Hoffmann"
+export type MinimumScene = {
+  id: string; layout: string; frame: (w: number, h: number) => ReactElement;
+  /** fix round 1: the layout's own card at its corner, as the composition ships it */
+  corner: Corner; card: ReactElement; inside?: number;
+};
+const CALL = <IncomingCall who="Nina Hartmann" number="Eingehender Anruf · 10:18" take="KI nimmt an" result="Termin erfasst" subtitle="Notiert für Jonas Keller" />;
+const SUGGEST = <AiSuggestion label="KI-Vorschlag" title="Nachfassen empfohlen" text="Follow-up-Notiz für Rückfrage zum Angebot erstellt." action="Notiz übernehmen" width={330} />;
+const CHECK = <StatusCard ai check glyph="sparkles" title="KI-Einrichtung" rows={[{ text: 'Branche wählen' }, { text: 'Kontakte importieren' }]} pill="Fertig" width={330} />;
+const SWATCH = <ControlCard label="Header" title="Farbschema" options={[{ label: 'Hell', colour: '#FFFFFF' }, { label: 'Wald', colour: '#0B6E4F' }, { label: 'Nacht', colour: '#001B41' }]} selected={1} width={330} />;
+const LIVE = <StatusCard glyph="globe" title="atelier-nord.de" line="Deployment erfolgreich" pill="Live" width={300} />;
+const BOOKED = <StatusCard title="Tobias Richter" line="Online gebucht" rows={[{ glyph: 'calendar', text: 'Di., 15. Dez. · 10:00' }]} pill="Bestätigt" width={320} />;
+const RAM = <ControlCard title="Arbeitsspeicher" steps={['4 GB', '8 GB', '16 GB']} from={0} to={1} note="Ohne Neustart" action="Übernehmen" width={310} />;
+const CART = <StatusCard glyph="cart" title="Warenkorb" rows={[{ text: 'atelier-nord.de', value: '1 €' }]} pill="Heute fällig: 1 €" width={300} />;
+export const MINIMUM: MinimumScene[] = [
+  { id: 'Conversation', layout: 'Conversation', corner: 'bottom-left', card: CALL, frame: (w, h) => <Conversation width={w} height={h} product="KI-Telefonassistent" title="Lukas Hoffmann"
     messages={[{ from: 'them', text: 'Haben Sie Donnerstag einen Termin frei?' }, { from: 'ai', text: 'Ja, um 14:30 Uhr.' }, { from: 'them', text: 'Danke, passt.' }]} /> },
-  { id: 'MasterDetail', layout: 'MasterDetail', frame: (w, h) => <MasterDetail width={w} height={h} product="CRM"
+  { id: 'MasterDetail', layout: 'MasterDetail', corner: 'bottom-left', card: SUGGEST, frame: (w, h) => <MasterDetail width={w} height={h} product="CRM"
     rows={[{ title: 'Lena Braun', line: 'Angebot offen' }, { title: 'Jan Köhler', line: 'Rückruf' }, { title: 'Sophie Neumann', line: 'Termin' }]}
     detail={{ title: 'Lena Braun' }} facts={[['Wert', '3.600 €'], ['Kontakt', 'vor 7 Tagen']]}
-    activity={[{ glyph: 'mail', text: 'Angebot gesendet' }, { glyph: 'phone', text: 'Erstgespräch' }]} /> },
-  { id: 'Setup options', layout: 'Setup', frame: (w, h) => <Setup width={w} height={h} product="CRM" steps={['Branche', 'Fertig']} title="Branche wählen"
+    activity={[{ glyph: 'mail', text: 'Angebot gesendet' }, { glyph: 'phone', text: 'Erstgespräch' }, { glyph: 'note', text: 'Rückruf notiert' }]} /> },
+  { id: 'Setup options', layout: 'Setup', corner: 'bottom-left', card: CHECK, frame: (w, h) => <Setup width={w} height={h} product="CRM" steps={['Branche', 'Fertig']} title="Branche wählen"
     options={[{ label: 'Handwerk' }, { label: 'Handel' }]} /> },
-  { id: 'Setup fields', layout: 'Setup', frame: (w, h) => <Setup width={w} height={h} product="CRM" steps={['Profil', 'Fertig']} title="Ihr Profil"
+  { id: 'Setup fields', layout: 'Setup', corner: 'bottom-left', card: CHECK, frame: (w, h) => <Setup width={w} height={h} product="CRM" steps={['Profil', 'Fertig']} title="Ihr Profil"
     fields={[['Firma', 'Café Aroma'], ['Branche', 'Gastronomie']]} /> },
-  { id: 'Editor', layout: 'Editor', frame: (w, h) => <Editor width={w} height={h} product="Website-Baukasten" sections={['Header', 'Leistungen', 'Kontakt']}
-    site={{ name: 'Atelier Nord', headline: 'Räume, die passen' }} /> },
-  { id: 'Editor shell', layout: 'Editor', frame: (w, h) => <Editor width={w} height={h} frame="shell" product="Website-Baukasten" sections={['Header', 'Leistungen', 'Kontakt']}
-    site={{ name: 'Atelier Nord', headline: 'Räume, die passen' }} /> },
-  { id: 'Editor code', layout: 'Editor', frame: (w, h) => <Editor width={w} height={h} product="Deploy Now" sections={['index.html', 'app.js']}
-    site={{ name: 'atelier-nord.de', headline: '' }} code={['export default {', "  project: 'atelier-nord',", "  branch: 'main',", '};']} /> },
-  { id: 'Calendar', layout: 'Calendar', frame: (w, h) => <Calendar width={w} height={h} product="Kalender" title="Dezember 2026" days={['Mo 14', 'Di 15', 'Mi 16']}
+  { id: 'Editor', layout: 'Editor', corner: 'bottom-left', card: SWATCH, frame: (w, h) => <Editor width={w} height={h} product="Website-Baukasten" sections={['Header', 'Leistungen', 'Kontakt']}
+    site={{ name: 'Atelier Nord', headline: 'Räume, die passen' }} services={[{ label: 'Wohnen' }, { label: 'Gewerbe' }]} /> },
+  { id: 'Editor shell', layout: 'Editor', corner: 'bottom-left', card: SWATCH, frame: (w, h) => <Editor width={w} height={h} frame="shell" product="Website-Baukasten" sections={['Header', 'Leistungen', 'Kontakt']}
+    site={{ name: 'Atelier Nord', headline: 'Räume, die passen' }} services={[{ label: 'Wohnen' }, { label: 'Gewerbe' }]} /> },
+  { id: 'Editor code', layout: 'Editor', corner: 'bottom-right', card: LIVE, frame: (w, h) => <Editor width={w} height={h} product="Deploy Now" sections={['index.html', 'app.js']}
+    site={{ name: 'atelier-nord.de', headline: '' }} code={['export default {', "  project: 'atelier-nord',", "  branch: 'main',", "  build: 'npm run build',", "  output: './dist',", '};']} /> },
+  { id: 'Calendar', layout: 'Calendar', corner: 'bottom-left', card: BOOKED, frame: (w, h) => <Calendar width={w} height={h} product="Kalender" title="Dezember 2026" days={['Mo 14', 'Di 15', 'Mi 16']}
     hours={[9, 13]} events={[{ day: 0, from: 9, to: 10, title: 'Anna Weiß' }, { day: 1, from: 10, to: 11, title: 'Tobias Richter' }, { day: 2, from: 11, to: 12, title: 'Lena Vogt' }]} booked={1} /> },
-  { id: 'Console', layout: 'Console', frame: (w, h) => <Console width={w} height={h} title="Cloud Server M" metrics={[['vCPU', '4 Kerne'], ['RAM', '8 GB']]}
+  { id: 'Console', layout: 'Console', corner: 'bottom-right', card: RAM, frame: (w, h) => <Console width={w} height={h} title="Cloud Server M" metrics={[['vCPU', '4 Kerne'], ['RAM', '8 GB']]}
     chart={{ label: 'CPU-Last · 24 h', values: [22, 30, 28, 46, 38, 52] }} /> },
-  { id: 'Dashboard', layout: 'Dashboard', frame: (w, h) => <Dashboard width={w} height={h} product="CRM" title="Übersicht"
+  { id: 'Dashboard', layout: 'Dashboard', corner: 'bottom-right', card: SUGGEST, inside: 0.42, frame: (w, h) => <Dashboard width={w} height={h} product="CRM" title="Übersicht"
     kpis={[{ label: 'Anfragen', value: '128' }, { label: 'Umsatz', value: '24.380 €' }]} chart={{ label: 'Anfragen pro Woche', values: [18, 22, 19, 27, 24, 31] }} /> },
-  { id: 'Dashboard shell', layout: 'Dashboard', frame: (w, h) => <Dashboard width={w} height={h} frame="shell" product="Webhosting" title="atelier-nord.de"
+  { id: 'Dashboard shell', layout: 'Dashboard', corner: 'bottom-right', card: SUGGEST, inside: 0.42, frame: (w, h) => <Dashboard width={w} height={h} frame="shell" product="Webhosting" title="atelier-nord.de"
     kpis={[{ label: 'Besucher', value: '3.412' }, { label: 'Uptime', value: '99,99 %' }]} chart={{ label: 'Besucher pro Tag', values: [380, 420, 455, 410, 520, 610] }} /> },
-  { id: 'DomainSearch', layout: 'DomainSearch', frame: (w, h) => <DomainSearch width={w} height={h} query="atelier-nord" pick="In den Warenkorb"
+  { id: 'DomainSearch', layout: 'DomainSearch', corner: 'bottom-right', card: CART, inside: 0.3, frame: (w, h) => <DomainSearch width={w} height={h} query="atelier-nord" pick="In den Warenkorb"
     results={[{ domain: 'atelier-nord.de', price: '1 €' }, { domain: 'atelier-nord.com', price: '15 €' }, { domain: 'atelier-nord.eu', taken: true }]} tags={['Verfügbar', 'Vergeben']} /> },
-  { id: 'DomainSearch ai', layout: 'DomainSearch', frame: (w, h) => <DomainSearch width={w} height={h} query="Innenarchitektur in Hamburg" pick="In den Warenkorb"
+  { id: 'DomainSearch ai', layout: 'DomainSearch', corner: 'bottom-left', card: SUGGEST, frame: (w, h) => <DomainSearch width={w} height={h} query="Innenarchitektur in Hamburg" pick="In den Warenkorb"
     results={[{ domain: 'atelier-nord.de', price: '1 €' }, { domain: 'raeume-hamburg.de', price: '1 €' }, { domain: 'nord.de', taken: true }]} tags={['Verfügbar', 'Vergeben']}
     ai={{ product: 'KI Domain-Generator', label: 'KI-Vorschläge für' }} /> },
-  { id: 'ShellPage', layout: 'ShellPage', frame: (w, h) => <ContainerShell width={w} height={h} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[
+  { id: 'ShellPage', layout: 'ShellPage', corner: 'bottom-right', card: <MobilePage width={200} pill="Automatisch mobiloptimiert"><MobileSite name="Atelier Nord" headline="Räume, die passen" cta="Termin anfragen" section={{ title: 'Leistungen', items: ['Wohnen', 'Gewerbe'] }} /></MobilePage>, inside: 0.62, frame: (w, h) => <ContainerShell width={w} height={h} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[
     <ShellPage name="Atelier Nord" headline="Räume, die passen" links={['Leistungen', 'Kontakt']} services={['Wohnen', 'Gewerbe', 'Beratung']} />]} /> },
 ];

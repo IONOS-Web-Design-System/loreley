@@ -57,8 +57,9 @@ jobs:
 
       # The Chromium layout tests (`__tests__/ionos/chromium.ts`) are the only guard for "text never clips" and the IONOS
       # large stacked context's real layout; without a browser and the Overpass fonts they would skip. This installs both
-      # at pinned versions — a chrome-headless-shell build, and @fontsource/overpass's 400 and 600 woff2 files renamed to
-      # the names the helper loads — outside the checkout, and hands their paths to `npm test`. Under CI the helper fails
+      # at pinned versions — a chrome-headless-shell build, and @fontsource/overpass's 400 and 600 woff2 files (plus Open
+      # Sans 400/600 and Overpass Mono 400 for the app-frame checks) renamed to the names the helper loads — outside the
+      # checkout, and hands their paths to `npm test`. Under CI the helper fails
       # (it does not skip) when either is missing, so a broken install shows up as a red check.
       - name: Install the layout tests' Chromium and Overpass fonts
         id: layout
@@ -73,6 +74,17 @@ jobs:
           mkdir -p "$RUNNER_TEMP/overpass"
           cp package/files/overpass-latin-400-normal.woff2 "$RUNNER_TEMP/overpass/Overpass-Regular.woff2"
           cp package/files/overpass-latin-600-normal.woff2 "$RUNNER_TEMP/overpass/Overpass-SemiBold.woff2"
+          # Task 6g: the app-frame layouts set their UI text in Open Sans and their code in Overpass Mono; their checks
+          # (`appFrameFontsAvailable`) measure with both and fail under CI without them. @fontsource/open-sans 5.3.1's
+          # latin 400/600 have the render workspace's advances (compared glyph by glyph, 2026-12-21), and
+          # @fontsource/overpass-mono 5.3.1's latin 400 is the render workspace's file byte for byte.
+          npm pack @fontsource/open-sans@5.3.1 --silent > /dev/null
+          tar -xzf fontsource-open-sans-5.3.1.tgz package/files/open-sans-latin-400-normal.woff2 package/files/open-sans-latin-600-normal.woff2
+          cp package/files/open-sans-latin-400-normal.woff2 "$RUNNER_TEMP/overpass/OpenSans-Regular.woff2"
+          cp package/files/open-sans-latin-600-normal.woff2 "$RUNNER_TEMP/overpass/OpenSans-SemiBold.woff2"
+          npm pack @fontsource/overpass-mono@5.3.1 --silent > /dev/null
+          tar -xzf fontsource-overpass-mono-5.3.1.tgz package/files/overpass-mono-latin-400-normal.woff2
+          cp package/files/overpass-mono-latin-400-normal.woff2 "$RUNNER_TEMP/overpass/OverpassMono-Regular.woff2"
           echo "chrome=$shell" >> "$GITHUB_OUTPUT"
           echo "fonts=$RUNNER_TEMP/overpass" >> "$GITHUB_OUTPUT"
 

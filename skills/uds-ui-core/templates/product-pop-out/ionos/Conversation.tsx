@@ -75,6 +75,9 @@ export function Conversation({ product, width, height, title, subtitle, glyph, s
   const field = roomFor(true) >= newest;
   const room = roomFor(field);
   const shown = messages.slice(fitting(messages, bubbleW, room, lang));
+  // fix round 1: the messages spread into the room they leave (10–20 px apart), as a call transcript's rhythm
+  const used = shown.reduce((a, m) => a + bubbleH(m, bubbleW, lang), 0);
+  const gap = shown.length > 1 ? Math.max(GAP, Math.min(20, Math.floor((room - used - 16) / (shown.length - 1)))) : GAP;
   const lastAi = shown.map((m) => m.from).lastIndexOf('ai');
   const arrive = beat(0.18, 0.28);
   const land = beat(0.6, 0.7);
@@ -106,7 +109,7 @@ export function Conversation({ product, width, height, title, subtitle, glyph, s
         {/* the messages from the top; a chat longer than the body shows its end (whole bubbles, `fitting`) */}
         <div style={{
           flex: '1 1 0', minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column',
-          justifyContent: 'flex-end', gap: GAP,
+          justifyContent: 'flex-end', gap,
         }}>
           {shown.map((m, i) => {
             const late = m.from === 'them' && i === lastAi - 1;

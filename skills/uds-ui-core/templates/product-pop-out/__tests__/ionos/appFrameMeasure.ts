@@ -6,7 +6,9 @@
  * `[data-window-body]` in it (an AppWindow layout's body) and, in a ContainerShell, each `[data-area]` clipped to the shell
  * (the work area runs on under the shell's bottom edge, which hides it). The content is what draws: each text run's own
  * line boxes (a Range over the text, not the block's width), an `svg`, `img` or `canvas`, and a box that paints (a
- * background colour or image, or a mask) with no element inside it (a bar, a disc, a glyph). The body is laid in 8 px
+ * background colour or image, or a mask) with no element inside it (a bar, a disc, a glyph); a painted surface with
+ * content in it (a card, a tile, a hero's colour, a code pane) is void where its content is not (fix round 1: a colour
+ * slab is no content). The body is laid in 8 px
  * cells; a cell counts as filled when it lies within 24 px of content (the layouts' paddings and gaps are 10–28 px), and
  * the blank share is the rest. It returns, per scene, `{ blank, cells }`.
  *
@@ -19,15 +21,6 @@
 export const BLANK = `
 const CELL = 8, NEAR = 24;
 const out = {};
-// a painted surface that is not a light neutral (a colour block, a dark pane, a photo): content in full, children or not
-const strong = (cs) => {
-  if (cs.backgroundImage !== 'none' && !cs.backgroundImage.startsWith('url(')) return true;
-  const m = /rgba?\\(([\\d.]+), ([\\d.]+), ([\\d.]+)(?:, ([\\d.]+))?\\)/.exec(cs.backgroundColor);
-  if (!m || (m[4] !== undefined && Number(m[4]) < 0.5)) return false;
-  const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 215 && Math.max(r, g, b) - Math.min(r, g, b) < 48;
-  return !light;
-};
 const content = (root, clip) => {
   const rects = [];
   const push = (r) => { const l = Math.max(r.left, clip.l), t = Math.max(r.top, clip.t), rr = Math.min(r.right, clip.r), b = Math.min(r.bottom, clip.b); if (rr > l && b > t) rects.push([l, t, rr, b]); };
@@ -46,7 +39,6 @@ const content = (root, clip) => {
       range.selectNodeContents(n);
       for (const r of range.getClientRects()) push(r);
     }
-    if (e.hasAttribute('data-fill') || (e !== root && strong(cs))) { push(e.getBoundingClientRect()); continue; }
     if (e.firstElementChild) continue;
     const paints = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || cs.backgroundImage !== 'none' || (cs.webkitMaskImage && cs.webkitMaskImage !== 'none') || (cs.maskImage && cs.maskImage !== 'none');
     if (paints) push(e.getBoundingClientRect());
@@ -61,7 +53,7 @@ const bandsOf = (bodies) => {
     for (let y = clip.t; y + CELL <= clip.b + 0.5; y += CELL) {
       rows += 1;
       const cy = y + CELL / 2;
-      if (!rects.some(([, t, , b]) => cy >= t - NEAR && cy <= b + NEAR)) empty += 1;
+      if (!rects.some(([, t, , b]) => cy >= t - NEAR && cy <= b + NEAR)) { empty += 1; if (globalThis.__bandsDebug) globalThis.__bandsDebug.push(Math.round(y - clip.t)); }
     }
   }
   return rows ? empty / rows : 1;
@@ -84,7 +76,7 @@ for (const scene of document.querySelectorAll('[data-scene]')) {
       if (!rects.some(([l, t, r, b]) => cx >= l - NEAR && cx <= r + NEAR && cy >= t - NEAR && cy <= b + NEAR)) empty += 1;
     }
   }
-  out[id] = { blank: cells ? empty / cells : 1, bands: bandsOf(bodies), cells, bodies: bodies.length };
+  out[id] = { blank: cells ? empty / cells : 1, bands: bandsOf(bodies), per: bodies.map((b) => Math.round(bandsOf([b]) * 1000) / 10), cells, bodies: bodies.length };
 }
 return out;`;
 

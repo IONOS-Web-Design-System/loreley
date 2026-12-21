@@ -28,7 +28,7 @@ import { ContainerShell, ShellPage } from '../../ionos/ContainerShell';
 import { MobilePage, MobileSite } from '../../ionos/MobileSite';
 import { siteColour } from '../../ionos/siteLayouts';
 import { SKELETON } from '../../ionos/tokens';
-import { chromiumAvailable, layoutInChromium } from './chromium';
+import { appFrameFontsAvailable, layoutInChromium } from './chromium';
 
 const SHAPES = [[1280, 720], [1280, 549], [1080, 1080], [1280, 960], [1600, 600], [720, 1280]] as const;
 type Site = { name: string; headline: string; text?: string; cta: string; links: string[]; services: string[]; section: { title: string; items: string[] } };
@@ -70,6 +70,15 @@ for (const sc of document.querySelectorAll('[data-scene]')) {
     checked += 1;
     for (const c of covers) if (hit(r, c)) out.push({ scene: sc.getAttribute('data-scene'), why: 'covered: ' + k.textContent.replaceAll('\\u00AD', '').slice(0, 40) });
   }
+  // fix round 1: the pill (MobilePage's own absolute piece) covers neither the mobile page's own headline nor its CTA
+  const pill = [...hl.querySelectorAll('[data-mobile-pill]')].map((e) => e.getBoundingClientRect());
+  const own = [...hl.querySelectorAll('[data-site-headline], [data-site-cta]')];
+  if (own.length < 2) out.push({ scene: sc.getAttribute('data-scene'), why: 'the mobile page draws ' + own.length + ' key parts' });
+  if (!pill.length) out.push({ scene: sc.getAttribute('data-scene'), why: 'no pill' });
+  for (const k of own) for (const r of rects(k)) {
+    checked += 1;
+    for (const c of pill) if (hit(r, c)) out.push({ scene: sc.getAttribute('data-scene'), why: 'pill covers the mobile page: ' + k.textContent.replaceAll('\\u00AD', '').slice(0, 40) });
+  }
 }
 return { out, checked };`;
 
@@ -96,7 +105,7 @@ describe('the customer\'s site: the mobile page beside the desktop page (Task 6g
     }
   });
 
-  it.skipIf(!chromiumAvailable())('at the six shapes, with and without a photo, the mobile page covers neither headline nor call to action', () => {
+  it.skipIf(!appFrameFontsAvailable())('at the six shapes, with and without a photo, the mobile page covers neither headline nor call to action, and its pill covers neither of its own', () => {
     const scenes: string[] = [];
     for (const [W, H] of SHAPES) for (const s of SITES) for (const photo of [undefined, 'hero.jpg']) {
       scenes.push(`<div data-scene="${W}x${H} ${s.name}${photo ? ' photo' : ''}" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;margin:10px">${scene(W, H, s, photo)}</div>`);
@@ -110,7 +119,7 @@ describe('the customer\'s site: the mobile page beside the desktop page (Task 6g
     expect(got.out).toEqual([]);
   }, 120_000);
 
-  it.skipIf(!chromiumAvailable())('the measure can fail: a headline under the mobile page is reported', () => {
+  it.skipIf(!appFrameFontsAvailable())('the measure can fail: a headline under the mobile page is reported', () => {
     const covered = `<div data-scene="x" style="position:relative;width:600px;height:400px">
       <div data-compact-window="" style="position:absolute;left:0;top:0;width:400px;height:300px">
         <div data-site-headline="" style="position:absolute;left:250px;top:100px;font-size:20px">Ihr Lächeln</div><div data-site-cta="">Termin</div></div>

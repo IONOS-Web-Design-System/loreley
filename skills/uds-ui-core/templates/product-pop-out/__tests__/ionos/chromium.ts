@@ -35,6 +35,30 @@ export function chromiumAvailable(): boolean {
   return false;
 }
 
+/**
+ * Task 6g fix round 1: the app-frame layouts' UI faces, which the app-frame checks (budgets, fill, purity of fitted text,
+ * the cards' boxes, the Open Sans / Overpass Mono estimate) measure with: Open Sans 400 / 600 and Overpass Mono 400 under
+ * the render workspace's file names. Without them Chromium would lay the text out in a fallback face.
+ */
+export const APP_FRAME_FACES = ['OpenSans-Regular.woff2', 'OpenSans-SemiBold.woff2', 'OverpassMono-Regular.woff2'] as const;
+export const appFrameFontsMissing = (dir: string | undefined): string[] =>
+  APP_FRAME_FACES.filter((f) => !dir || !existsSync(join(dir, f)));
+/**
+ * Whether the app-frame Chromium checks can run: Chromium and Overpass (`chromiumAvailable`) and the app-frame faces in
+ * OVERPASS_DIR. Locally a missing face skips them; under CI it throws (`.github/workflows/templates-ci.yml` installs the
+ * faces, pinned), so the checks never measure a fallback face.
+ */
+export function appFrameFontsAvailable(): boolean {
+  if (!chromiumAvailable()) return false;
+  const missing = appFrameFontsMissing(FONTS);
+  if (!missing.length) return true;
+  if (process.env.CI) {
+    throw new Error(`CI: the app-frame Chromium checks need the render workspace's UI faces in OVERPASS_DIR, missing: ${missing.join(', ')} `
+      + '(install @fontsource/open-sans 400/600 and @fontsource/overpass-mono 400 under these names, see .github/workflows/templates-ci.yml).');
+  }
+  return false;
+}
+
 /** Optional faces (family, weight, file in OVERPASS_DIR). */
 const EXTRA_FACES: readonly (readonly [string, number, string])[] = [
   ['Open Sans', 400, 'OpenSans-Regular.woff2'], ['Open Sans', 600, 'OpenSans-SemiBold.woff2'],

@@ -4,10 +4,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 // Task 6g (6e: 6–7 renders per arm had a third or more of the window blank: Setup's tiles then nothing, Console's chart
 // then nothing, DomainSearch's three rows then nothing): each layout fills its window body with its contract's MINIMUM
-// content, at M and S on 1280×720 and 1280×549. The measure (`appFrameMeasure.ts` BLANK): the share of the body's height
-// in full-width bands with no content within 24 px (a ContainerShell's areas each count as a body, cut at the shell's
-// edge). The gallery's approved scenes measure 0–27 % by it; 6e's empty frames 35–60 %. The rest state (the last frame).
-const clock = vi.hoisted(() => ({ frame: 119, durationInFrames: 120 }));
+// content, at M and S on 1280×720 and 1280×549, as the composition ships it: inside CompactFrame with its own card at
+// its corner (fix round 1: the layouts keep words out from under the card, so the frame measured is the shipped one).
+// The measure (`appFrameMeasure.ts` BLANK): the share of the body's height in full-width bands with no content within
+// 24 px (a ContainerShell's areas each count as a body, cut at the shell's edge; a colour slab is no content; the card,
+// outside the window, fills nothing). The rest state (the last frame).
+const clock = vi.hoisted(() => ({ frame: 119, durationInFrames: 120, width: 1280, height: 720 }));
 vi.mock('remotion', async (importOriginal) => {
   const { createElement } = await import('react');
   return {
@@ -15,7 +17,7 @@ vi.mock('remotion', async (importOriginal) => {
     Img: (p: Record<string, unknown>) => createElement('img', p),
     useCurrentFrame: () => clock.frame,
     useVideoConfig: () => ({
-      width: 1280, height: 720, fps: 30, durationInFrames: clock.durationInFrames, id: 'test',
+      width: clock.width, height: clock.height, fps: 30, durationInFrames: clock.durationInFrames, id: 'test',
       defaultProps: {}, props: {}, defaultCodec: null, defaultOutName: null, defaultVideoImageFormat: null,
       defaultPixelFormat: null, defaultProResProfile: null,
     }),
@@ -23,27 +25,33 @@ vi.mock('remotion', async (importOriginal) => {
 });
 
 import { MINIMUM } from './appFrameCases';
-import { compactFrame } from '../../ionos/compactFrame';
-import { chromiumAvailable, layoutInChromium } from './chromium';
+import { CompactFrame, compactFrame } from '../../ionos/compactFrame';
+import { appFrameFontsAvailable, layoutInChromium } from './chromium';
 import { BLANK } from './appFrameMeasure';
 
 /** The four windows a layout is drawn at: M and S on the two board shapes. */
 export const WINDOWS = [
-  ['M 1280×720', compactFrame(1280, 720, 'M').frame], ['S 1280×720', compactFrame(1280, 720, 'S').frame],
-  ['M 1280×549', compactFrame(1280, 549, 'M').frame], ['S 1280×549', compactFrame(1280, 549, 'S').frame],
+  ['M 1280×720', 'M', 720], ['S 1280×720', 'S', 720], ['M 1280×549', 'M', 549], ['S 1280×549', 'S', 549],
 ] as const;
+void compactFrame;
 const LIMIT = 0.2;
 
-describe.skipIf(!chromiumAvailable())('each layout fills its window at its minimum content (Task 6g)', () => {
-  it('every MINIMUM scene, at every window: under 20 % of the body blank', () => {
+describe.skipIf(!appFrameFontsAvailable())('each layout fills its window at its minimum content (Task 6g)', () => {
+  it('every MINIMUM scene in CompactFrame with its card, at every window: under 20 % of the body blank', () => {
     clock.frame = 119;
-    const scenes: [string, ReactElement][] = MINIMUM.flatMap((m) => WINDOWS.map(([k, f]) => [`${m.id} · ${k}`, m.frame(f.w, f.h)] as [string, ReactElement]));
-    const markup = renderToStaticMarkup(h('div', null, ...scenes.map(([id, el], i) =>
-      h('div', { key: i, 'data-scene': id, style: { position: 'relative', margin: 20, width: 'fit-content' } }, el))));
-    const got = layoutInChromium<Record<string, { bands: number; bodies: number }>>(markup, BLANK);
-    const over = scenes.map(([id]) => [id, got[id]!] as const).filter(([, g]) => g.bands >= LIMIT)
-      .map(([id, g]) => `${id}: ${(g.bands * 100).toFixed(1)} %`);
-    for (const [id] of scenes) expect(got[id]!.bodies, `${id} has a window body`).toBeGreaterThan(0);
+    const ids: string[] = [];
+    const pages = MINIMUM.flatMap((m) => WINDOWS.map(([k, size, H]) => {
+      clock.width = 1280; clock.height = H;
+      const id = `${m.id} · ${k}`;
+      ids.push(id);
+      const el = h(CompactFrame, { size, corner: m.corner, highlight: { node: m.card, width: 0, height: 0, ...(m.inside !== undefined ? { inside: m.inside } : {}) },
+        children: (w: number, hh: number) => m.frame(w, hh) });
+      return `<div data-scene="${id}" style="position:relative;width:1280px;height:${H}px;margin:10px">${renderToStaticMarkup(el)}</div>`;
+    }));
+    const got = layoutInChromium<Record<string, { bands: number; bodies: number }>>(pages.join(''), BLANK);
+    for (const id of ids) expect(got[id]!.bodies, `${id} has a window body`).toBeGreaterThan(0);
+    const over = ids.filter((id) => got[id]!.bands >= LIMIT).map((id) => `${id}: ${(got[id]!.bands * 100).toFixed(1)} %`);
+    if (process.env.FILL_REPORT) console.log(ids.map((id) => `${id}: ${(got[id]!.bands * 100).toFixed(1)} %`).join('\n'));
     expect(over).toEqual([]);
   }, 120_000);
 
