@@ -46,14 +46,20 @@
  *      `LARGE_HYBRID_REPLACES`); at most `LARGE_HYBRID_MAX_CHARS`; every template it names exists (rule 3); it never
  *      names `MomentLayout`; and, because it replaces `image-backdrop.md`, it states the backdrop contract the
  *      generated-asset gate checks: the photo by its literal file name, `staticFile('<…>.png')`, cover-fit
- *      (`objectFit: 'cover'`), the whole canvas on a full-bleed hybrid, and never a name built from `imageSlug`.
+ *      (`objectFit: 'cover'`), the whole canvas on a full-bleed hybrid, and never a name built from `imageSlug`. Task 6h
+ *      (2026-12-21): it also replaces floating-card.md and placeholder-bars.md, and names the shipped pieces its floating
+ *      panels are (`HYBRID_PIECES`: AiSuggestion, StatusCard, PromptWindow, ChatBubble), says they are "never a skeleton
+ *      bar" and states the AI cards' badge clause (R37); its card contracts are the README's (the templates' test).
  *   9. `layouts.md` (Task 6d, 2026-12-18: the app-frame layouts' contracts): its frontmatter is exactly
  *      `LAYOUTS_FRONTMATTER` (frame-choice.md's scope, no `replaces`: it rides on frame-choice.md's renders and agent-svc
  *      leaves it out with frame-choice.md); at most `LAYOUTS_MAX_CHARS`; its `### ` sections are exactly `LAYOUTS_SECTIONS`
  *      in that order, each heading as agent-svc's slicer reads it (`### No layout named`, the index a render without a
  *      layout keeps; `### \`<Layout>\``; `### \`<Card>\` (highlight)`), no `#`/`##` heading after the first section (a
  *      slice keeps the text before the first section only); each card states its height (`CompactFrame` needs it); every
- *      template it names exists (rule 3); never `MomentLayout`; never a file frame-choice.md replaces (rule 7).
+ *      template it names exists (rule 3); never `MomentLayout`; never a file frame-choice.md replaces (rule 7). Task 6h:
+ *      each layout's and card's section carries its budgets line (`// budgets <Name>: …`, the README's contract quoted as
+ *      Task 6g left it; the templates' layoutsRuleContracts test holds the quote verbatim), and a card states no height
+ *      (Task 6g: `CompactFrame` places a shipped card by its own box).
  *  10. `large-brand.md` (prompt diet set B, Task 6f, 2026-12-21: the IONOS large brand digest the user adopted after the
  *      Task 6e comparison): its frontmatter is exactly `LARGE_BRAND_FRONTMATTER` (`small: false`, `styles: [plain,
  *      opaque-embed]`, `stage: false`, `requires: [templates]`, and `replaces:` the eight rules of `LARGE_BRAND_REPLACES`:
@@ -64,6 +70,14 @@
  *  11. The small window is the Console's alone (Task 6f): a `<CompactFrame>` in frame-choice.md's examples sets no `size`
  *      (M is the default; Task 6e: codegen copied the Console example's `size={height < 600 ? 'S' : 'M'}` onto other
  *      layouts), and in layouts.md only the `Console` section names size S, as "size S on a canvas under 600 px high".
+ *      Task 6h (the 6f review): an example's `<CompactFrame …>` is read whole (`tagAttributes`: a `size=` after
+ *      `highlight={{ … }}` counts), and the index and the card sections are read too.
+ *  12. The layouts path's agreements (Task 6h, after the Task 6e run): codegen's word rule (`BUDGET_CLAUSE`: within each
+ *      prop's budget, the brief's words shortened to fit) is stated once, in layouts.md's head (a slice keeps it), never in
+ *      frame-choice.md; frame-choice.md's order says an AI product's screen is never the `Console` and layouts.md's index
+ *      lists the Console as a non-AI product's (the two cannot disagree); frame-choice.md says the highlight, a
+ *      `PromptWindow` too, is `CompactFrame`'s; neither names a catalog site (the customer's site is `ShellPage`, from the
+ *      brief); frame-choice.md names no 600 px threshold (the Console's section alone does).
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine (no rule or no template folder: "read nothing" is never "clean").
  *
@@ -121,10 +135,19 @@ export const LARGE_HYBRID_REPLACES = [
   'uds-wireframe/rules/shared/demonstration-frame.md',
   'uds-wireframe/rules/ionos/feature-pop-out.md',
   'uds-ui-core/rules/ionos/image-backdrop.md',
+  // Task 6h (2026-12-21; 6e: all 4 hybrid renders drew grey bars, 3 of 4 hand-built the floating prompt at attempt 0): the
+  // floating panels are the shipped cards with the brief's words, so the hand-built chrome and the skeleton bars go.
+  'uds-wireframe/rules/shared/floating-card.md',
+  'uds-wireframe/rules/shared/placeholder-bars.md',
 ];
 export const LARGE_HYBRID_FRONTMATTER = ['small: false', 'styles: [opaque-embed]', 'stage: false', 'requires: [templates]', `replaces: [${LARGE_HYBRID_REPLACES.join(', ')}]`];
-/** Rule 8: the draft's 1,229 characters plus the generated-asset backdrop contract, with headroom. */
-export const LARGE_HYBRID_MAX_CHARS = 2000;
+/** Rule 8: the draft's 1,229 characters plus the generated-asset backdrop contract, with headroom. Task 6h: plus the
+ *  shipped cards' contracts and budgets, the prompt, chat and panel sentences that replace floating-card.md (8.4k) and
+ *  placeholder-bars.md (3.6k). */
+export const LARGE_HYBRID_MAX_CHARS = 3400;
+/** Rule 8 (Task 6h): the shipped pieces a photo hybrid's floating panels are, each named, and the bars they never are. */
+export const HYBRID_PIECES = ['AiSuggestion', 'StatusCard', 'PromptWindow', 'ChatBubble'];
+export const HYBRID_NO_BARS = 'never a skeleton bar';
 /** Rule 10 (prompt diet set B, Task 6f): what large-brand.md replaces on the reset's renders, plain and hybrid: the five
  *  uds-style-guide IONOS rules (its Colour, Type, AI and Icons sections, B1) and the IONOS composition, asset-integration
  *  and shared surface-theme rules (its Assets and Setup sections, B2). None is in frame-choice.md's or large-hybrid.md's
@@ -149,6 +172,18 @@ const BRAND_REPLACED = [...new Set([...REPLACES, ...LARGE_HYBRID_REPLACES, ...LA
 /** Rule 11 (Task 6f): the one layout whose section names the small window, and how. */
 export const SMALL_WINDOW_LAYOUT = 'Console';
 export const SMALL_WINDOW_CLAUSE = 'size S on a canvas under 600 px high';
+/** Rule 12 (Task 6h): the layouts path's agreements. `BUDGET_CLAUSE`: codegen's word rule, once, in the layouts rule's head
+ *  (every render keeps it; a slice keeps no other section's). `FC_AI_CONSOLE` / `CONSOLE_INDEX`: the Console is a non-AI
+ *  product's, in frame-choice.md's order and in the layout list alike (6e: an AI product's hosting and compliance claims got
+ *  the Console, the list beating the order). `FC_PROMPT_HIGHLIGHT`: with a named layout the highlight, a PromptWindow too,
+ *  is CompactFrame's (6e: one sat outside it). `CATALOG`: the customer's site is ShellPage, from the brief, never a catalog
+ *  screenshot (6e: all 4 customer-site runs). `THRESHOLD`: no canvas-size cue outside the Console's section (the 6f review). */
+export const BUDGET_CLAUSE = "within its prop's budget";
+export const FC_AI_CONSOLE = "an AI product's screen is never the `Console`";
+export const CONSOLE_INDEX = '- `Console`: a non-AI';
+export const FC_PROMPT_HIGHLIGHT = "the highlight, a `PromptWindow` included, is always `CompactFrame`'s `highlight`";
+const CATALOG = /catalog site|catalog screenshot/i;
+const THRESHOLD = /\b600\b/;
 export const PHRASES = ["customer's website", 'AI-related', 'dashboard', 'Hosting'];
 /** Rule 9: the app-frame layouts rule's scope, frame-choice.md's without `replaces` (Task 6d). */
 export const LAYOUTS_FRONTMATTER = ['small: false', 'styles: [plain]', 'stage: false', 'requires: [templates]'];
@@ -159,9 +194,12 @@ export const LAYOUTS_INDEX = 'No layout named';
 export const LAYOUT_NAMES = ['Conversation', 'MasterDetail', 'Setup', 'Editor', 'Calendar', 'Console', 'Dashboard', 'DomainSearch', 'ShellPage'];
 export const HIGHLIGHT_NAMES = ['AiSuggestion', 'IncomingCall', 'StatusCard', 'ControlCard', 'DomainCard', 'MobileSite'];
 export const LAYOUTS_SECTIONS = [`### ${LAYOUTS_INDEX}`, ...LAYOUT_NAMES.map((n) => `### \`${n}\``), ...HIGHLIGHT_NAMES.map((n) => `### \`${n}\` (highlight)`)];
-/** Rule 9: the rule (9,303 characters at Task 6d with R37's badge clauses) with headroom; a render carries its head and two sections. */
-export const LAYOUTS_MAX_CHARS = 10000;
-/** Rule 9: how a card states the height `CompactFrame` needs (`highlight.height`). */
+/** Rule 9: the rule (9,303 characters at Task 6d with R37's badge clauses) with headroom; a render carries its head and two sections.
+ *  Task 6h: 12,368 with the README's contracts as Task 6g left them (each section's budgets line and counts) and codegen's
+ *  word rule in the head. */
+export const LAYOUTS_MAX_CHARS = 13000;
+/** Rule 9: Task 6d's card heights. Task 6g: `CompactFrame` places a shipped card (and the mobile page) by its own box, so a
+ *  section states none (6d's table was wrong for two cards). */
 const CARD_HEIGHT = /Height ≈ \d+|round\(width × 844 \/ 390\)/;
 /** Rule 9, ruling R37 (Task 6d): the AI cards (their contract takes `badgeSrc`) each state how the KI badge the moderator
  *  ships for them is placed, in their own section: a render inlines one card's section only. */
@@ -201,8 +239,9 @@ export const RESET_CUTS = [
   { file: 'uds-wireframe/rules/ionos/large-hybrid.md', why: 'R31: the framed frame, cut on the backdrop styles',
     text: 'On `interface-asset` and `inline-asset` the one frame is the interface their embed rule describes, the photo in its slot.\n\n' },
   // Task 6d fix round 1 (ruling R40): frame-choice.md replaces placeholder-bars.md, so a render that inlines it cuts the
-  // typing pattern's "placeholder bars" alternative (agent-svc: only where frame-choice.md is inlined).
-  { file: 'uds-wireframe/rules/shared/motion-choreography.md', why: 'R40: placeholder bars as a typing pattern, cut where frame-choice.md replaces placeholder-bars.md',
+  // typing pattern's "placeholder bars" alternative (agent-svc: only where frame-choice.md is inlined). Task 6h: and where
+  // large-hybrid.md is (it replaces placeholder-bars.md too; agent-svc's flag is now `bars`). Text and order unchanged.
+  { file: 'uds-wireframe/rules/shared/motion-choreography.md', why: 'R40: placeholder bars as a typing pattern, cut where frame-choice.md or (Task 6h) large-hybrid.md replaces placeholder-bars.md',
     text: ', or placeholder bars whose `width` grows one after another on the entrance\ncurve' },
 ];
 
@@ -274,6 +313,34 @@ function checkReplacedNamed(body, replaced) {
   return problems;
 }
 
+/** Rule 11 (Task 6h, the 6f review): the attribute names of every `<name …>` opening tag in `code`, each tag read whole (a
+ *  quoted value and a `{…}` expression skipped at any depth, so a `size=` after `highlight={{ … }}` counts, while a `size`
+ *  of a piece inside the card does not; a regex up to the first `>` stopped at the card's own `/>`). Comments aside. */
+export function tagAttributes(code, name) {
+  const bare = code.split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, '$1')).join('\n');
+  const out = [];
+  for (const m of bare.matchAll(new RegExp(`<${name}\\b`, 'g'))) {
+    const attrs = [];
+    let depth = 0;
+    let quote = '';
+    let word = '';
+    const flush = () => { if (word) attrs.push(word); word = ''; };
+    for (let j = m.index + m[0].length; j < bare.length; j += 1) {
+      const c = bare[j];
+      if (quote) { if (c === quote) quote = ''; continue; }
+      if (c === '"' || c === "'" || c === '`') { if (depth === 0) flush(); quote = c; continue; }
+      if (c === '{') { if (depth === 0) flush(); depth += 1; continue; }
+      if (c === '}') { depth -= 1; continue; }
+      if (depth > 0) continue;
+      if (c === '>') { flush(); break; }
+      if (/[\w?]/.test(c)) word += c;
+      else flush();
+    }
+    out.push(attrs.filter((a) => /^[a-zA-Z]\w*\??$/.test(a)));
+  }
+  return out;
+}
+
 /** Every violation in the rule's `text`; `known` the template folders' file and export names. */
 export function checkRule(text, known) {
   // 1. the scope, exactly: one line per key, as given, and no other key
@@ -295,13 +362,19 @@ export function checkRule(text, known) {
   }
   // 7. no file the reset replaces on its renders (Task 6f: large-brand.md's too)
   problems.push(...checkReplacedNamed(body, PLAIN_REPLACED));
-  // 11. the small window is the Console's alone: no example sizes CompactFrame
+  // 11. the small window is the Console's alone: no example sizes CompactFrame (Task 6h: the whole element is read)
   for (const [, code] of body.matchAll(FENCE)) {
-    for (const m of code.matchAll(/<CompactFrame\b[^>]*?\bsize=/g)) {
-      problems.push(`an example sets \`${m[0].replace(/\s+/g, ' ')}…\`: CompactFrame's size is M by default, and only the ` +
-        `${SMALL_WINDOW_LAYOUT} section of layouts.md names S (Task 6e: codegen copied the example's size onto other layouts)`);
+    for (const attrs of tagAttributes(code, 'CompactFrame')) {
+      if (attrs.includes('size')) problems.push('an example sets `<CompactFrame size=…>`: CompactFrame takes the layout\'s default ' +
+        `size, and only the ${SMALL_WINDOW_LAYOUT} section of layouts.md names S (Task 6e: codegen copied the example's size onto other layouts)`);
     }
   }
+  // 12. the layouts path's agreements (Task 6h)
+  if (!body.includes(FC_AI_CONSOLE)) problems.push(`the frame order does not say "${FC_AI_CONSOLE}" (the layout list must not beat it: an AI product's hosting or compliance claim got the Console in 6e)`);
+  if (!body.includes(FC_PROMPT_HIGHLIGHT)) problems.push(`it does not say "${FC_PROMPT_HIGHLIGHT}" (6e: a PromptWindow sat outside CompactFrame)`);
+  if (CATALOG.test(body)) problems.push('it names a catalog site: the customer\'s site is the `ShellPage` with the brief\'s words (6e: one catalog screenshot for two businesses)');
+  if (THRESHOLD.test(body)) problems.push('it names a 600 px canvas threshold: CompactFrame gives the Console its small window itself, and only the Console\'s section of layouts.md names it (the 6f review)');
+  if (body.includes(BUDGET_CLAUSE)) problems.push(`it states codegen's word rule ("${BUDGET_CLAUSE}"), which layouts.md's head states once`);
   return problems;
 }
 
@@ -325,6 +398,11 @@ export function checkLargeHybrid(text, known) {
     if (!re.test(body)) problems.push(`the backdrop contract the generated-asset gate checks lacks ${what}`);
   }
   problems.push(...checkReplacedNamed(body, HYBRID_REPLACED));
+  // Task 6h: the floating panels are the shipped pieces with the brief's words (it replaces floating-card.md and
+  // placeholder-bars.md), and the AI cards take the M badge only when it is listed (R37)
+  for (const p of HYBRID_PIECES) if (!body.includes(`\`${p}\``) && !new RegExp(`<${p}\\b`).test(body)) problems.push(`it does not name the shipped \`${p}\` (Task 6h: the floating panels are the shipped pieces)`);
+  if (!body.includes(HYBRID_NO_BARS)) problems.push(`it does not say "${HYBRID_NO_BARS}" (Task 6h: 4 of 4 hybrids drew grey bars in 6e)`);
+  if (!body.includes(AI_BADGE_CLAUSE)) problems.push(`it does not state the AI cards' badge (R37: "${AI_BADGE_CLAUSE}")`);
   return problems;
 }
 
@@ -362,25 +440,38 @@ export function checkLayouts(text, known) {
   }
   const firstAt = outside.find(([l]) => /^### /.test(l))?.[1] ?? lines.length;
   for (const [l, i] of outside) if (i > firstAt && /^#{1,2} /.test(l)) problems.push(`line ${i + 1}: a \`${l.split(' ')[0]}\` heading after the first section (a slice keeps only the text before it)`);
-  // each card's section states the height CompactFrame needs
-  for (const name of HIGHLIGHT_NAMES) {
-    const at = body.indexOf(`### \`${name}\` (highlight)`);
-    if (at < 0) continue;
-    const next = body.indexOf('\n### ', at + 1);
-    const section = body.slice(at, next < 0 ? undefined : next);
-    if (!CARD_HEIGHT.test(section)) problems.push(`the \`${name}\` card states no height ("Height ≈ <n>"): CompactFrame needs it`);
-    if (AI_BADGE_CARDS.includes(name) && !section.includes(AI_BADGE_CLAUSE)) problems.push(`the AI card \`${name}\` does not state its badge (R37: "${AI_BADGE_CLAUSE}")`);
+  // a section: its heading line up to the next heading outside a code fence
+  const starts = outside.filter(([l]) => /^### /.test(l)).map(([l, i]) => [l.trimEnd(), i]);
+  const sectionOf = (heading) => {
+    const k = starts.findIndex(([h]) => h === heading);
+    if (k < 0) return undefined;
+    return lines.slice(starts[k][1], k + 1 < starts.length ? starts[k + 1][1] : undefined).join('\n');
+  };
+  // each section states its contract's budgets (Task 6h: the README's `// budgets` line, quoted with the contract); a card
+  // states no height of its own (Task 6g: CompactFrame places a shipped card by its own box); an AI card its badge (R37)
+  for (const name of [...LAYOUT_NAMES, ...HIGHLIGHT_NAMES]) {
+    const card = HIGHLIGHT_NAMES.includes(name);
+    const section = sectionOf(card ? `### \`${name}\` (highlight)` : `### \`${name}\``);
+    if (section === undefined) continue;
+    if (!section.includes(`// budgets ${name}: `)) problems.push(`the \`${name}\` section states no budgets line ("// budgets ${name}: …", the README's): codegen keeps every word within it`);
+    if (card && CARD_HEIGHT.test(section)) problems.push(`the \`${name}\` card states a height: CompactFrame places a shipped card by its own box (Task 6g)`);
+    if (card && AI_BADGE_CARDS.includes(name) && !section.includes(AI_BADGE_CLAUSE)) problems.push(`the AI card \`${name}\` does not state its badge (R37: "${AI_BADGE_CLAUSE}")`);
   }
-  // 11. the small window is the Console's alone: its section says when, no other section names size S
-  for (const name of LAYOUT_NAMES) {
-    const at = body.indexOf(`### \`${name}\`\n`);
-    if (at < 0) continue;
-    const next = body.indexOf('\n### ', at + 1);
-    const section = body.slice(at, next < 0 ? undefined : next);
-    if (name === SMALL_WINDOW_LAYOUT) {
-      if (!section.includes(SMALL_WINDOW_CLAUSE)) problems.push(`the \`${name}\` section does not keep "${SMALL_WINDOW_CLAUSE}" (rule 11: the small window is its alone)`);
+  // 12. codegen's word rule once, in the head every render keeps; the Console a non-AI product's; no catalog site
+  const head = body.slice(0, body.indexOf('\n### ') < 0 ? undefined : body.indexOf('\n### '));
+  const n = body.split(BUDGET_CLAUSE).length - 1;
+  if (n !== 1 || !head.includes(BUDGET_CLAUSE)) problems.push(`"${BUDGET_CLAUSE}" occurs ${n} times${n === 1 ? ', outside the head' : ''}: codegen's word rule is stated once, in the head every slice keeps (Task 6h)`);
+  if (!(sectionOf(`### ${LAYOUTS_INDEX}`) ?? '').includes(CONSOLE_INDEX)) problems.push(`the index does not list "${CONSOLE_INDEX}…" (Task 6h: an AI product's screen is never the Console)`);
+  if (CATALOG.test(body)) problems.push('it names a catalog site: the customer\'s site is the `ShellPage` with the brief\'s words (Task 6h)');
+  // 11. the small window is the Console's alone: its section says when, no other section (the index and the cards too,
+  // Task 6h) names size S
+  for (const heading of LAYOUTS_SECTIONS) {
+    const section = sectionOf(heading);
+    if (section === undefined) continue;
+    if (heading === `### \`${SMALL_WINDOW_LAYOUT}\``) {
+      if (!section.includes(SMALL_WINDOW_CLAUSE)) problems.push(`the \`${SMALL_WINDOW_LAYOUT}\` section does not keep "${SMALL_WINDOW_CLAUSE}" (rule 11: the small window is its alone)`);
     } else if (/\bsize S\b|size=["{']?S\b|\? 'S'/.test(section)) {
-      problems.push(`the \`${name}\` section names size S: the small window is the ${SMALL_WINDOW_LAYOUT}'s alone (rule 11)`);
+      problems.push(`the section "${heading.slice(4)}" names size S: the small window is the ${SMALL_WINDOW_LAYOUT}'s alone (rule 11)`);
     }
   }
   return problems;
@@ -398,7 +489,7 @@ export function templateNames(dir) {
   return known;
 }
 
-const KNOWN = new Set(['ContainerShell', 'AppWindow', 'DeviceApp', 'SiteHero', 'MomentLayout', 'siteLayouts', 'PromptWindow', ...LAYOUT_NAMES, ...HIGHLIGHT_NAMES, 'CompactFrame']);
+const KNOWN = new Set(['ContainerShell', 'AppWindow', 'DeviceApp', 'SiteHero', 'MomentLayout', 'siteLayouts', 'PromptWindow', ...LAYOUT_NAMES, ...HIGHLIGHT_NAMES, 'CompactFrame', 'ChatBubble', 'highlightCards']);
 const FM = (lines = FRONTMATTER) => `---\n${lines.join('\n')}\n---\n`;
 const BODY = [
   '# Frame choice',
@@ -407,6 +498,7 @@ const BODY = [
   "2. The frame shows a customer's website → `ContainerShell`, the site from `./uds/ionos/siteLayouts`.",
   '3. An AI-related product, or a dashboard view → `AppWindow`.',
   '4. Hosting or any other non-AI product → `ContainerShell`. Content: `KitText`.',
+  `A layout keeps this order: ${FC_AI_CONSOLE}. With a layout ${FC_PROMPT_HIGHLIGHT}.`,
   '',
   '```tsx',
   "// ContainerShell: './uds/ionos/ContainerShell'",
@@ -460,21 +552,31 @@ const SELF_TEST = [
   ['rule 7: names surface-theme.md (Task 6f: large-brand.md replaces it on the same renders)', GOOD.replace('Content: `KitText`.', 'The light default of `surface-theme.md`.'), 1],
   ['rule 7: names a style-guide rule large-brand.md replaces', GOOD.replace('Content: `KitText`.', 'Colours: `ionos-color-palette.md`.'), 1],
   ['rule 7: visual-language.md (kept with large-brand.md) is fine', GOOD.replace('Content: `KitText`.', 'Chrome overrides `visual-language.md`.'), 0],
-  ['rule 11: an example sizes CompactFrame (the Console\'s S copied onto other layouts)', GOOD.replace('<AbsoluteFill>\n', "<AbsoluteFill>\n<CompactFrame size={height < 600 ? 'S' : 'M'} corner=\"bottom-right\">{(w, h) => null}</CompactFrame>\n"), 1],
+  // Task 6h: and rule 12's 600 px cue, so two problems
+  ['rule 11: an example sizes CompactFrame (the Console\'s S copied onto other layouts)', GOOD.replace('<AbsoluteFill>\n', "<AbsoluteFill>\n<CompactFrame size={height < 600 ? 'S' : 'M'} corner=\"bottom-right\">{(w, h) => null}</CompactFrame>\n"), 2],
   ['rule 11: an example sizes CompactFrame with a literal', GOOD.replace('<AbsoluteFill>\n', '<AbsoluteFill>\n<CompactFrame corner="bottom-right" size="S">{(w, h) => null}</CompactFrame>\n'), 1],
   ['rule 11: an example with CompactFrame at its default size is fine', GOOD.replace('<AbsoluteFill>\n', '<AbsoluteFill>\n<CompactFrame corner="bottom-right">{(w, h) => null}</CompactFrame>\n'), 0],
   ['rule 11: the contract\'s optional `size?="M"` is no size set', GOOD.replace('```tsx\n', '```tsx\n<CompactFrame size?="M" corner?="bottom-left">{(w, h) => null}</CompactFrame>\n'), 0],
+  ['rule 11: a size after the highlight\'s braces (Task 6h: the whole element is read)', GOOD.replace('<AbsoluteFill>\n', '<AbsoluteFill>\n<CompactFrame corner="bottom-right" highlight={{ width: 320, height: 170, node: (<ControlCard title="a" />) }} size="S">{(w, h) => null}</CompactFrame>\n'), 1],
+  ['rule 11: a piece\'s size inside the card is no window size', GOOD.replace('<AbsoluteFill>\n', '<AbsoluteFill>\n<CompactFrame corner="bottom-right" highlight={{ width: 320, height: 170, node: (<ControlCard title="a" />) }}>{(w, h) => <AppWindow size="M" />}</CompactFrame>\n'), 0],
+  ['rule 12: the frame order lets an AI product take the Console', GOOD.replace(FC_AI_CONSOLE, 'the Console is for hosting'), 1],
+  ['rule 12: the PromptWindow may sit outside CompactFrame', GOOD.replace(FC_PROMPT_HIGHLIGHT, 'the highlight is the card'), 1],
+  ['rule 12: a catalog site fills the work surface', GOOD.replace('Content: `KitText`.', 'A catalog site the CLIENT SITE line names fills the work surface.'), 1],
+  ['rule 12: a 600 px canvas cue', GOOD.replace('Content: `KitText`.', 'On a canvas 600 px high or more.'), 1],
+  ['rule 12: codegen\'s word rule repeated here (layouts.md\'s head states it once)', GOOD.replace('Content: `KitText`.', `Every word stays ${BUDGET_CLAUSE}.`), 1],
 ];
 
 // Rule 9: layouts.md.
 const LFM = (lines = LAYOUTS_FRONTMATTER) => `---\n${lines.join('\n')}\n---\n`;
 const LSECTION = (h) => {
-  if (h === `### \`${SMALL_WINDOW_LAYOUT}\``) return `${h}\n\ntext; ${SMALL_WINDOW_CLAUSE}, else M.\n`;
-  if (!h.endsWith('(highlight)')) return `${h}\n\ntext\n`;
+  if (h === `### ${LAYOUTS_INDEX}`) return `${h}\n\n- \`Setup\`: a wizard\n${CONSOLE_INDEX} server status\n`;
   const name = /`(\w+)`/.exec(h)[1];
-  return `${h}\n\n\`<${name} … />\`. Height ≈ 190.${AI_BADGE_CARDS.includes(name) ? ` ${AI_BADGE_CLAUSE}.` : ''}\n`;
+  const budgets = `\n\`\`\`tsx\n<${name} a />\n// budgets ${name}: a ≤ 9\n\`\`\`\n`;
+  if (h === `### \`${SMALL_WINDOW_LAYOUT}\``) return `${h}\n\ntext; ${SMALL_WINDOW_CLAUSE}, else M.\n${budgets}`;
+  if (!h.endsWith('(highlight)')) return `${h}\n\ntext\n${budgets}`;
+  return `${h}\n\n\`<${name} … />\`.${AI_BADGE_CARDS.includes(name) ? ` ${AI_BADGE_CLAUSE}.` : ''}\n${budgets}`;
 };
-const LBODY = (sections = LAYOUTS_SECTIONS) => ['# IONOS app-frame layouts', '', 'The brief names one.', '', ...sections.map(LSECTION)].join('\n');
+const LBODY = (sections = LAYOUTS_SECTIONS) => ['# IONOS app-frame layouts', '', `The brief names one. Every word stays ${BUDGET_CLAUSE}.`, '', ...sections.map(LSECTION)].join('\n');
 const LGOOD = LFM() + LBODY();
 const lfm = (from, to) => LFM(LAYOUTS_FRONTMATTER.map((l) => (l === from ? to : l)).filter((l) => l !== null));
 const LAYOUTS_SELF_TEST = [
@@ -486,17 +588,25 @@ const LAYOUTS_SELF_TEST = [
   ['rule 9: `requires` missing (a render without the templates)', lfm('requires: [templates]', null) + LBODY(), 1],
   ['rule 9: a `replaces` key (it rides on frame-choice.md)', LFM([...LAYOUTS_FRONTMATTER, 'replaces: [uds-wireframe/rules/shared/movements.md]']) + LBODY(), 1],
   ['rule 9: a layout section missing', LFM() + LBODY(LAYOUTS_SECTIONS.filter((h) => h !== '### `Calendar`')), 1],
-  ['rule 9: the index section missing (no fallback)', LFM() + LBODY(LAYOUTS_SECTIONS.slice(1)), 1],
+  // Task 6h: and with it the index's Console line (rule 12), so two problems
+  ['rule 9: the index section missing (no fallback)', LFM() + LBODY(LAYOUTS_SECTIONS.slice(1)), 2],
   ['rule 9: an unknown section', LFM() + LBODY([...LAYOUTS_SECTIONS, '### `Kanban`']), 2],
   ['rule 9: a card without its (highlight) marker', LGOOD.replace('### `DomainCard` (highlight)', '### `DomainCard`'), 1],
   ['rule 9: sections out of order', LFM() + LBODY([LAYOUTS_SECTIONS[0], LAYOUTS_SECTIONS[2], LAYOUTS_SECTIONS[1], ...LAYOUTS_SECTIONS.slice(3)]), 1],
-  ['rule 9: an index heading spelled as a movement id (`none`)', LGOOD.replace(`### ${LAYOUTS_INDEX}`, '### `none`'), 1],
+  ['rule 9: an index heading spelled as a movement id (`none`; and no index for rule 12)', LGOOD.replace(`### ${LAYOUTS_INDEX}`, '### `none`'), 2],
   ['rule 9: a ## heading after the first section', LGOOD.replace('### `Setup`\n\ntext\n', '### `Setup`\n\ntext\n\n## More\n\nx\n'), 1],
   ['rule 9: a heading inside a code fence is no section', LGOOD.replace('### `Setup`\n\ntext\n', '### `Setup`\n\n```tsx\n### `Fake`\n```\n'), 0],
-  ['rule 9: a card states no height', LGOOD.replace('`<StatusCard … />`. Height ≈ 190.', '`<StatusCard … />`.'), 1],
-  ['rule 9: the mobile page\'s height by its formula', LGOOD.replace('`<MobileSite … />`. Height ≈ 190.', '`<MobileSite … />`: round(width × 844 / 390).'), 0],
-  ['rule 9: an AI card without its badge clause (R37)', LGOOD.replace(`\`<IncomingCall … />\`. Height ≈ 190. ${AI_BADGE_CLAUSE}.`, '`<IncomingCall … />`. Height ≈ 190.'), 1],
-  ['rule 9: a non-AI card needs no badge clause', LGOOD.replace(`\`<ControlCard … />\`. Height ≈ 190.`, '`<ControlCard … />`. Height ≈ 190.'), 0],
+  ['rule 9: a card states a height (Task 6g: CompactFrame places a shipped card by its own box)', LGOOD.replace('`<StatusCard … />`.', '`<StatusCard … />`. Height ≈ 190.'), 1],
+  ['rule 9: the mobile page\'s height by its formula (Task 6g: its own box)', LGOOD.replace('`<MobileSite … />`.', '`<MobileSite … />`: round(width × 844 / 390).'), 1],
+  ['rule 9: an AI card without its badge clause (R37)', LGOOD.replace(`\`<IncomingCall … />\`. ${AI_BADGE_CLAUSE}.`, '`<IncomingCall … />`.'), 1],
+  ['rule 9: a non-AI card needs no badge clause', LGOOD, 0],
+  ['rule 9: a layout section without its budgets line (Task 6h)', LGOOD.replace('// budgets Calendar: a ≤ 9\n', ''), 1],
+  ['rule 9: a card section without its budgets line (Task 6h)', LGOOD.replace('// budgets DomainCard: a ≤ 9\n', ''), 1],
+  ['rule 12: codegen\'s word rule missing', LGOOD.replace(` Every word stays ${BUDGET_CLAUSE}.`, ''), 1],
+  ['rule 12: codegen\'s word rule per section, not once in the head', LGOOD.replace(` Every word stays ${BUDGET_CLAUSE}.`, '').replace('### `Setup`\n\ntext\n', `### \`Setup\`\n\nEvery word stays ${BUDGET_CLAUSE}.\n`), 1],
+  ['rule 12: codegen\'s word rule twice', LGOOD.replace('### `Setup`\n\ntext\n', `### \`Setup\`\n\nEvery word stays ${BUDGET_CLAUSE}.\n`), 1],
+  ['rule 12: the index lists the Console for any hosting status (an AI product\'s too)', LGOOD.replace(CONSOLE_INDEX, '- `Console`: a'), 1],
+  ['rule 12: a catalog site', LGOOD.replace('The brief names one.', 'A catalog site fills the shell.'), 1],
   ['rule 9: an unknown template in a section\'s prose', LGOOD.replace('### `Setup`\n\ntext', '### `Setup`\n\nFrom `SetupWizard`.'), 1],
   ['rule 9: MomentLayout named', LGOOD.replace('The brief names one.', 'Never `MomentLayout`.'), 1],
   ['rule 9: names a file frame-choice.md replaces', LGOOD.replace('The brief names one.', 'Bars: `placeholder-bars.md`.'), 1],
@@ -505,6 +615,8 @@ const LAYOUTS_SELF_TEST = [
   ['rule 11: another layout names size S', LGOOD.replace('### `Setup`\n\ntext\n', '### `Setup`\n\ntext; size S on a wide canvas.\n'), 1],
   ['rule 11: another layout sizes its window S in code', LGOOD.replace('### `Setup`\n\ntext\n', "### `Setup`\n\n```tsx\n<CompactFrame size={height < 600 ? 'S' : 'M'} />\n```\n"), 1],
   ['rule 11: another layout at size M is fine', LGOOD.replace('### `Setup`\n\ntext\n', '### `Setup`\n\ntext; size M.\n'), 0],
+  ['rule 11: the index names size S (Task 6h: it is read too)', LGOOD.replace(`${CONSOLE_INDEX} server status\n`, `${CONSOLE_INDEX} server status; size S on a wide canvas\n`), 1],
+  ['rule 11: a card section names size S (Task 6h: read too)', LGOOD.replace('`<DomainCard … />`.', '`<DomainCard … />`, size S.'), 1],
 ];
 
 // Rule 10: large-brand.md.
@@ -546,6 +658,7 @@ const HBODY = [
   '',
   "The photo: `<Img src={staticFile('<slug>.png')} />`, never a name built from `imageSlug`, `objectFit: 'cover'`; on",
   'a full-bleed hybrid it fills the whole canvas. A floating AI prompt is the shipped `PromptWindow`; a chip is `KitPill`.',
+  `Panels: \`AiSuggestion\`, \`StatusCard\`, \`ChatBubble\`s, the brief's words, ${HYBRID_NO_BARS}. ${AI_BADGE_CLAUSE}.`,
   '',
 ].join('\n');
 const HGOOD = HFM() + HBODY;
@@ -566,11 +679,17 @@ const HYBRID_SELF_TEST = [
   ['rule 8: no cover-fit', HGOOD.replace("`objectFit: 'cover'`", 'contain'), 1],
   ['rule 8: not the whole canvas', HGOOD.replace('whole canvas', 'canvas'), 1],
   ['rule 8: the imageSlug-built name not ruled out', HGOOD.replace('never a name built from `imageSlug`', 'or `imageSlug`'), 1],
-  ['rule 8: an unknown template', HGOOD.replace('`PromptWindow`', '`PromptCard`'), 1],
+  ['rule 8: an unknown template', HGOOD.replace('a chip is `KitPill`', 'a chip is `PromptCard`'), 1],
   ['rule 8: MomentLayout named', HGOOD.replace('a chip is `KitPill`', 'never `MomentLayout`'), 1],
   ['rule 8: names a rule it replaces', HGOOD.replace('a chip is `KitPill`', 'see `image-backdrop.md`'), 1],
   ['rule 7: names surface-theme.md (Task 6f: large-brand.md replaces it on the hybrids too)', HGOOD.replace('a chip is `KitPill`', 'see `shared/surface-theme.md`'), 1],
-  ['rule 7: floating-card.md and placeholder-bars.md (kept on the hybrids) are fine', HGOOD.replace('a chip is `KitPill`', 'chrome per `floating-card.md`, bars per `placeholder-bars.md`'), 0],
+  ['rule 7: names floating-card.md and placeholder-bars.md (Task 6h: replaced on the hybrids now)', HGOOD.replace('a chip is `KitPill`', 'chrome per `floating-card.md`, bars per `placeholder-bars.md`'), 2],
+  ['rule 8: `replaces` without placeholder-bars.md (Task 6h: the panels carry words)', hfm(LARGE_HYBRID_FRONTMATTER[4], LARGE_HYBRID_FRONTMATTER[4].replace(', uds-wireframe/rules/shared/placeholder-bars.md', '')) + HBODY, 1],
+  ['rule 8: `replaces` without floating-card.md (Task 6h: the shipped cards)', hfm(LARGE_HYBRID_FRONTMATTER[4], LARGE_HYBRID_FRONTMATTER[4].replace(', uds-wireframe/rules/shared/floating-card.md', '')) + HBODY, 1],
+  ['rule 8: no shipped chat bubble (Task 6h)', HGOOD.replace('`ChatBubble`s', 'bubbles'), 1],
+  ['rule 8: the AI suggestion card named in code is enough', HGOOD.replace('`AiSuggestion`', '<AiSuggestion label="a" />'), 0],
+  ['rule 8: the panels may be bars (Task 6h)', HGOOD.replace(HYBRID_NO_BARS, 'bars where words are missing'), 1],
+  ['rule 8: the AI cards\' badge unstated (R37)', HGOOD.replace(` ${AI_BADGE_CLAUSE}.`, ''), 1],
 ];
 
 // Rule 6: a fixture tree holding every cut text once (the files' other prose aside), and the two ways it breaks.
@@ -651,6 +770,7 @@ console.log(`OK — ${SHOWN(RULE)}: scope and replaces, size (${[...text].length
   `order; the ${RESET_CUTS.length} texts agent-svc cuts each occur once; ${SHOWN(HYBRID_RULE)}: scope and replaces, size ` +
   `(${[...hybridText].length} ≤ ${LARGE_HYBRID_MAX_CHARS}), templates and the generated-asset backdrop contract; ` +
   `${SHOWN(LAYOUTS_RULE)}: scope, size (${[...layoutsText].length} ≤ ${LAYOUTS_MAX_CHARS}), the ${LAYOUTS_SECTIONS.length} sections ` +
-  `agent-svc slices by, the cards' heights and templates, the Console's small window alone; ${SHOWN(BRAND_RULE)}: scope and ` +
+  `agent-svc slices by, each with its budgets line, templates, the Console's small window alone; the layouts path's ` +
+  `agreements (one word rule, the Console non-AI, the PromptWindow in CompactFrame, no catalog site); ${SHOWN(BRAND_RULE)}: scope and ` +
   `replaces, size (${[...brandText].length} ≤ ${LARGE_BRAND_MAX_CHARS}); no IONOS-large-only rule names a file the reset replaces`);
 process.exit(0);

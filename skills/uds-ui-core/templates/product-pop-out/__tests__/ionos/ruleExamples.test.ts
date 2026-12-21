@@ -27,6 +27,7 @@ import { CheckRows, INTERACTION_CONTENT_W, INTERACTION_METRICS, TextField } from
 import { momentFocusBand } from '../../ionos/MomentLayout';
 import { compactFrame } from '../../ionos/compactFrame';
 import { ControlCard } from '../../ionos/highlightCards';
+import { contractTags } from './appFrameSpecs';
 import { MOMENT_ARRANGEMENTS, MOMENT_FAMILIES, momentPlacement } from '../../ionos/momentGeometry';
 import { fits, textWidth } from '../../ionos/textFit';
 import { walk, type StyledEl } from './helpers';
@@ -156,7 +157,16 @@ describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame e
     const [example, ...rest] = examples();
     expect(rest).toHaveLength(0);
     expect(example).toMatch(/<CompactFrame corner="bottom-right" highlight=\{\{ width: 320, height: 170, node: \(\s*<ControlCard /);
-    expect(example).not.toMatch(/<CompactFrame\b[^>]*\bsize=/);
+    // Task 6h (the 6f review): the whole `<CompactFrame …>` element, its attributes after `highlight={{ … }}` too (a regex
+    // up to the first `>` stopped at the card's own `/>`), and only CompactFrame's own attributes (a `size` of a kit piece
+    // inside the card is no window size)
+    const own = contractTags(example!).filter((t) => t.name === 'CompactFrame');
+    expect(own).toHaveLength(1);
+    expect(own[0]!.props.map((p) => p.replace(/\?$/, ''))).not.toContain('size');
+    const sized = example!.replace(/(<CompactFrame [\s\S]*?\) \}\})>/, '$1 size="S">');
+    expect(sized, 'the mutation applies').not.toBe(example);
+    expect(contractTags(sized).find((t) => t.name === 'CompactFrame')!.props, 'the check reads past the highlight (it can fail)').toContain('size');
+    expect(sized).not.toMatch(/<CompactFrame\b[^>]*\bsize=/); // the old check missed it
     expect(example).not.toContain('useVideoConfig');
     expect(example).toMatch(/\{\(w, h\) => <Console width=\{w\} height=\{h\} /);
     // nothing positions or sizes the frame or the card but CompactFrame
@@ -190,7 +200,7 @@ describe('Task 3 (2026-12-17), Task 6d: frame-choice.md, the IONOS large frame e
 
   // Fix round 1 (R10) checked that the highlight hangs on the FRAME's corner, never on the canvas (review 1 found it 233 px
   // below the frame on 1080×1080); Task 6d: CompactFrame owns it, at the layout's corner, inside the canvas.
-  // Task 6f: the example is a Console on a canvas 600 px high or more, at CompactFrame's default M. Task 6g: the example is
+  // Task 6f: the example is a Console at CompactFrame's default size (Task 6h: its intro names no canvas height). Task 6g: the example is
   // rendered as written on every canvas: without `size` CompactFrame gives the Console its own default (S under 600 px
   // high, `Console.compactSize`), and it places the ControlCard by the card's own box (`ControlCard.box`, 185 px drawn for
   // the example's label, slider and action; the example declares 170, the handoff 6f measured).

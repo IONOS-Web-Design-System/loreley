@@ -3,7 +3,7 @@ small: false
 styles: [opaque-embed]
 stage: false
 requires: [templates]
-replaces: [uds-ui-core/rules/ionos/product-frame-color.md, uds-ui-core/rules/shared/frame-anatomy.md, uds-ui-core/rules/shared/wide-format.md, uds-wireframe/rules/shared/constrained-viewport.md, uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rules/ionos/feature-pop-out.md, uds-ui-core/rules/ionos/image-backdrop.md]
+replaces: [uds-ui-core/rules/ionos/product-frame-color.md, uds-ui-core/rules/shared/frame-anatomy.md, uds-ui-core/rules/shared/wide-format.md, uds-wireframe/rules/shared/constrained-viewport.md, uds-wireframe/rules/shared/demonstration-frame.md, uds-wireframe/rules/ionos/feature-pop-out.md, uds-ui-core/rules/ionos/image-backdrop.md, uds-wireframe/rules/shared/floating-card.md, uds-wireframe/rules/shared/placeholder-bars.md]
 ---
 
 # IONOS large hybrid (a photo with UI)
@@ -14,4 +14,17 @@ On `interface-asset` and `inline-asset` the one frame is the interface their emb
 
 The photo is the offered file by its literal name, `<Img src={staticFile('<slug>.png')} style={{ objectFit: 'cover' }} />` with the asset list's slug, never a name built from `imageSlug` or a variable; on `background-full` it fills the whole canvas, else the card or slot its style gives it.
 
-Each hand-built fragment follows `floating-card.md`'s panel chrome, its skeleton `placeholder-bars.md`. AI icons: `filled-sparkles` (general), `filled-generative-write` (text), `filled-generative-wand` (images), `filled-chat-ai` (chat), `filled-envelope-ai` (mail), `filled-ai-phone` (calls); never `star`.
+Every panel and row carries real words, the brief's (plausible sample words in its language where it has none), each within its budget, shortened to fit and keeping its meaning: never a skeleton bar, whatever the brief or an embed rule says of placeholder bars. The floating panels are shipped pieces, each in an absolute `div` of yours that only places and enters it:
+- an AI result or suggestion: `AiSuggestion`; a confirmation, status or result: `StatusCard` (both from `./uds/ionos/highlightCards`);
+- a prompt (an embed rule's prompt bubble too): the shipped `PromptWindow`, never a drawn field with an AI button;
+- chat messages: 2–4 `ChatBubble`s (`./uds/ionos/ChatBubble`; `from="self"` the person's, `from="ai"` the AI's reply, each with its `text`) on a white panel.
+
+```tsx
+<AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? />
+// budgets AiSuggestion: label ≤ 50, title ≤ 54, text ≤ 60, action ≤ 34
+<StatusCard title="Tobias Richter" line?="Online gebucht" glyph?="calendar" ai? check?           // check: rows tick themselves
+  rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? />
+// budgets StatusCard: title ≤ 50, line ≤ 42, rows[].text ≤ 36, rows[].value ≤ 16, pill ≤ 24
+```
+
+`badgeSrc={staticFile('ai-badge-m-aus.png')}` only when the Brand elements list `ai-badge-m-aus`. A panel you build (the chat's, a mini-toolbar): an opaque white panel (`var(--surface-base, #FFFFFF)`), radius 16, no border, the neutral shadow `0 16px 48px rgba(0,0,0,0.35)`, its content directly in it, the AI glow only on its AI button. AI icons: `filled-sparkles` (general), `filled-generative-write` (text), `filled-generative-wand` (images), `filled-chat-ai` (chat), `filled-envelope-ai` (mail), `filled-ai-phone` (calls); never `star`.

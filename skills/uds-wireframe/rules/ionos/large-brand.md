@@ -12,7 +12,7 @@ replaces: [uds-style-guide/rules/ionos-ai-features.md, uds-style-guide/rules/ion
 
 - Lead with the blues: IONOS Blue `#003D8F`, Dark Blue `#0B2A63`, Dark Midnight `#001B41` (text on light), Blue Black `#02102B`, Cloud `#F4F7FA`, white. Sky `#11C7E6` is ONE focal accent (a key figure or a drawn accent), never a fill and never a hand-styled button. Amber `#FFAA00`, Green `#12CF76` and Rose `#FF6159` only for a status meaning; Purple `#D746F5` only as the AI accent. No other hues, no tinted brand blues.
 - In code: a semantic token (`--surface-*` with its matching `--text-*`, `--border-*`, `--surface-semantic-*`) with a same-scheme hex fallback, or a literal hex for a brand-scale colour. Never a Figma path (`var(--brand/ionos-blue-600)` is dropped by the parser, fallback included) and never `var(--color-ai-*)`.
-- What you draw follows `colorScheme` (light by default): never a hard-coded dark panel or gradient to look premium. The canvas outside the frame is the CANVAS line's; `surface-subtlest` is never a chrome surface. No grid, dot or line-art backgrounds, no decorative lines.
+- What you draw follows `colorScheme` (light by default): never a hard-coded dark panel or gradient to look premium. The canvas outside the frame is the CANVAS line's (on a photo hybrid, the photo is the canvas); `surface-subtlest` is never a chrome surface. No grid, dot or line-art backgrounds, no decorative lines.
 
 ## Type
 
