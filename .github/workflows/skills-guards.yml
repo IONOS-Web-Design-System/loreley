@@ -11,6 +11,9 @@
 # the generated-asset backdrop contract; the layouts rule its sections; the brand digest large-brand.md (set B, Task 6f)
 # its scope, `replaces` and size cap; only the Console's section names the small window; no IONOS-large-only rule names a
 # rule the reset replaces.
+# scripts/check-illustration-images.mjs (UDS-286 part 2, 2026-12-22): the planner's illustrationImages rule (IONOS and
+# STRATO only) keeps the field, its caps and its size; the codegen placement rule keeps exactly `images: true` (a key
+# agent-svc does not know fails OPEN), its size, the containment sentences, and names only IONOS slots that take a photo.
 # scripts/*.test.mjs (node --test): the plugins' structure (plugins.test.mjs), the uds-design-system release scripts,
 # the imagine client, and that the visual-language rule stays outside rules/, where the prompt loaders read.
 name: skills-guards
@@ -73,6 +76,15 @@ jobs:
           node-version: '22'
       - run: node scripts/check-frame-choice.mjs --self-test
       - run: node scripts/check-frame-choice.mjs --verbose
+  illustration-images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-illustration-images.mjs --self-test
+      - run: node scripts/check-illustration-images.mjs --verbose
   node-tests:
     runs-on: ubuntu-latest
     steps:
