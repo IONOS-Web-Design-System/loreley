@@ -45,8 +45,10 @@
  *  12. R58: both rules state SMALL_SENTENCE word for word: on a small canvas the one photo fills the image slot of the
  *      small moment's piece that has one (IONOS: the focused card of a key moment whose result is an image; STRATO's
  *      pieces have none), never the central object or a hybrid photo's place, and a layout without one gets none.
- *  13. R59: the planner rule says a builder brief's `[website]` pick is never an entry (WEBSITE_PLANNER), and the codegen
- *      rule that a `[website]` file is never the customer site's `photo` (WEBSITE_CODEGEN).
+ *  13. R65 (Task 8b fix round 1, 2026-12-22; it supersedes R59's builder-only sentence): the planner rule's catalog source is
+ *      an offered `[photo]` only, never `[website]` (WEBSITE_SOURCE), and a `[website]` is never an entry, it stays in
+ *      `assets` (WEBSITE_PLANNER); the codegen rule says a `[website]` file is never the customer site's `photo`
+ *      (WEBSITE_CODEGEN).
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine (a file missing: "read nothing" is never "clean").
  *
@@ -105,8 +107,10 @@ export const SMALL_SENTENCE = 'On a small canvas (both sides ≤ 512 px) the one
   + '`AiThinkingCard` of a key moment whose result is an image (its `children`: the photo, contained in the card); STRATO\'s '
   + 'highlight-moment pieces have none. Never the central object, never a hybrid photo\'s place; a layout with no such slot gets '
   + 'no image.';
-/** Rule 13 (R59). */
-export const WEBSITE_PLANNER = 'In a builder brief a `[website]` pick is never an `illustrationImages` entry: it stays the customer\'s site, as today.';
+/** Rule 13 (R65; R59 before it). */
+export const WEBSITE_PLANNER = 'A `[website]` is never an entry; it stays in `assets`.';
+/** Rule 13 (R65): a source line offering a `[website]` (the old "an offered `[photo]` or `[website]` slug"). */
+export const WEBSITE_SOURCE = /`\[photo\]`\s+or\s+`\[website\]`|`\[website\]`\s+or\s+`\[photo\]`/;
 export const WEBSITE_CODEGEN = 'A catalog `[website]` file (a site screenshot) never goes into `ShellPage`\'s or `MobileSite`\'s `photo`.';
 export const CODEGEN_FRONTMATTER = '---\nimages: true\n---\n';
 const HEX = /#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b/;
@@ -167,7 +171,8 @@ export function checkPlanner(text, slots) {
     }
   }
   if (!flat.includes(SMALL_SENTENCE)) problems.push('planner rule: the small-canvas sentence (SMALL_SENTENCE, R58) is missing or reworded');
-  if (!flat.includes(WEBSITE_PLANNER)) problems.push('planner rule: the builder brief\'s `[website]` sentence (R59) is missing');
+  if (!flat.includes(WEBSITE_PLANNER)) problems.push('planner rule: the `[website]` sentence (R65: never an entry, it stays in `assets`) is missing');
+  if (WEBSITE_SOURCE.test(flat)) problems.push('planner rule: the source offers a `[website]` (R65: an offered `[photo]` only)');
   return problems;
 }
 
@@ -193,7 +198,7 @@ export function checkCodegen(text, slots) {
     else if (!slots.withPhoto.has(n)) problems.push(`codegen rule: it places a photo on \`${n}\`, whose README contract takes no \`photo?\``);
   }
   if (!flat.includes(SMALL_SENTENCE)) problems.push('codegen rule: the small-canvas sentence (SMALL_SENTENCE, R58) is missing or reworded');
-  if (!flat.includes(WEBSITE_CODEGEN)) problems.push('codegen rule: the `[website]` sentence (R59) is missing');
+  if (!flat.includes(WEBSITE_CODEGEN)) problems.push('codegen rule: the `[website]` sentence (R59/R65) is missing');
   return problems;
 }
 
@@ -260,6 +265,7 @@ const SELF_TEST = [
   ['12 planner small sentence reworded', 'planner', OK_PLANNER.replace('never a hybrid photo', 'not a hybrid photo'), OK_SLOTS, 'small-canvas sentence'],
   ['12 codegen small sentence missing', 'codegen', OK_CODEGEN.replace(SMALL_SENTENCE, 'Small: anywhere.'), OK_SLOTS, 'small-canvas sentence'],
   ['13 planner website sentence missing', 'planner', OK_PLANNER.replace(WEBSITE_PLANNER, ''), OK_SLOTS, '`[website]` sentence'],
+  ['13 planner source offers a website', 'planner', OK_PLANNER.replace('Source: catalog first.', 'Source: catalog first, an offered `[photo]` or `[website]`.'), OK_SLOTS, 'the source offers a `[website]`'],
   ['13 codegen website sentence missing', 'codegen', OK_CODEGEN.replace(WEBSITE_CODEGEN, ''), OK_SLOTS, '`[website]` sentence'],
 ];
 const LAYOUTS_OK = '# x\n\n### `Editor`\n\n```tsx\n<Editor site={{ name }} />\n```\n\n### `AiSuggestion` (highlight)\n\n```tsx\n<AiSuggestion label badgeSrc? />\n```\n\n### `StatusCard` (highlight)\n\n```tsx\n<StatusCard title badgeSrc? />\n```\n';

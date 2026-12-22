@@ -7,7 +7,7 @@ For IONOS and STRATO only; other brands write no field. In mode `illustration` a
 **Only where the real UI shows an image:** a site's or shop's hero, product tiles, a gallery, a profile or avatar, an article thumbnail, an image the AI made or edited when that is the feature. **None** for UI that shows no image (settings, mail text, code, a dashboard of numbers), for decoration, as a background or as the canvas. Most briefs need 0 or 1.
 
 - **Caps:** at most 3; at most 1 on a small canvas.
-- **`source`:** catalog first: an offered `[photo]` or `[website]` slug that fits, as `catalog:<slug>`; else `"generate"`. In a builder brief a `[website]` pick is never an `illustrationImages` entry: it stays the customer's site, as today.
+- **`source`:** catalog first: an offered `[photo]` that fits, as `catalog:<slug>`; else `"generate"`. A `[website]` is never an entry; it stays in `assets`.
 - **`shows`:** a photographic brief of at most 300 characters (subject, setting, light). No text, logos or claims in an image; a person follows the showroom persona when the brand has one.
 - **`aspect`:** 16:9 for a hero or a card's image, 4:3 or 1:1 for a tile, 3:4 for a portrait.
 - **`place`, IONOS large with a named layout:** one `"frame-hero"` for the customer's site (`layout: ShellPage`; its `MobileSite` shows the same photo) or a website builder (`layout: Editor`), and one `"highlight"` on `highlight: AiSuggestion` (what the AI made or edited is the result) or `highlight: StatusCard` (a booked person, product or property). The other layouts show no photo: no `"frame-inline"`.
