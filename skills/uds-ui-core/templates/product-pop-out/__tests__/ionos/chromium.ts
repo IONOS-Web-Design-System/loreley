@@ -80,7 +80,11 @@ export function layoutInChromium<T>(markup: string, measure: string): T {
     writeFileSync(file, html);
     // --no-sandbox: GitHub's ubuntu-24.04 runners restrict unprivileged user namespaces (AppArmor), so Chrome's sandbox
     // aborts at launch with SIGTRAP. The page is one this helper just wrote from the test's own markup.
-    const dom = execFileSync(CHROME!, ['--headless', '--no-sandbox', '--disable-gpu', '--allow-file-access-from-files', '--virtual-time-budget=5000', '--dump-dom', pathToFileURL(file).href], { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 });
+    // --font-render-hinting=none (Task 6l): Remotion launches the render workspace's Chromium with it, so text there takes
+    // the fonts' own advances (agent-svc's Debian chromium draws macOS's widths). Without it, chrome-headless-shell on Linux
+    // rounds each glyph's advance to a whole pixel, a layout prod never draws (CI measured "Rechenzentrumsstandort" 2.7 px
+    // wider). macOS lays text out the same with or without it.
+    const dom = execFileSync(CHROME!, ['--headless', '--no-sandbox', '--disable-gpu', '--font-render-hinting=none', '--allow-file-access-from-files', '--virtual-time-budget=5000', '--dump-dom', pathToFileURL(file).href], { encoding: 'utf8', timeout: 60_000, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 });
     const m = /data-out="([^"]*)"/.exec(dom);
     if (!m) throw new Error('no layout record from Chromium');
     return JSON.parse(m[1]!.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')) as T;
