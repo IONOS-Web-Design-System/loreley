@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.1](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.2.0...v4.2.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **templates:** an app-frame text at its budget never draws "…" (Task 6l, R50) ([05db36c](https://github.com/IONOS-Web-Design-System/loreley/commit/05db36c8a157785735a269379b4dd2814be1d0f1))
+* **templates:** the layout tests' Chromium lays text out as prod's does (Task 6l) ([26dd328](https://github.com/IONOS-Web-Design-System/loreley/commit/26dd3288b09957230920359e1298b1a89d3f17bc))
+
 ## [4.2.0](https://github.com/IONOS-Web-Design-System/loreley/compare/v4.1.2...v4.2.0) (2026-12-21)
 
 
