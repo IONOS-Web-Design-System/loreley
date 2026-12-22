@@ -11,9 +11,12 @@
  * Task 6g: every word shows whole (the slots shrink to 85 %, a title wraps onto a second line, the ellipsis only beyond
  * the budget; `layoutKit.tsx` `Fit` / `FitLine`), and each card states its box as drawn (`Card.box(props)`, the same
  * arithmetic as its render), which `CompactFrame` places it by.
+ * Task 7 (UDS-286 part 2, ruling R51): `AiSuggestion` and `StatusCard` take an illustration's `photo` (a `highlight`
+ * image: what the AI made or edited; a booked person, product or property) as a media block above their words, contained
+ * and cover-fitted at the inner radius, half the inner width high. Without it they are byte for byte as before.
  */
-import type { ReactNode } from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import type { CSSProperties, ReactNode } from 'react';
+import { Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { StatusPill } from './StatusPill';
 import { BadgeSlot } from './parts';
 import { AiIcon, AI_SVG, type AiIconName } from '../promptWindow.icons';
@@ -77,11 +80,31 @@ const headH = (title: string, line: string | undefined, discSize: number, room: 
 };
 
 const rise = (t: number, px = 8) => ({ opacity: t, transform: `translateY(${(1 - t) * px}px)` });
+
+/** Task 7: the media block's height for a card `width` wide: half its inner width (2 : 1, the photo cover-cropped). */
+const mediaH = (width: number) => Math.round((width - 2 * PAD) / 2);
+/** Task 7: a card's photo, contained in its block at the inner radius (12, the card's 16 less a step), cover-fitted;
+ *  `style` its entrance (the AI card's result lands with its words). The card's 14 px gap follows it. */
+function Media({ src, width, style }: { src: string; width: number; style?: CSSProperties }) {
+  return (
+    <div data-card-photo="" style={{
+      position: 'relative', height: mediaH(width), flexShrink: 0, borderRadius: 12, overflow: 'hidden', backgroundColor: C.subtle, ...style,
+    }}>
+      <Img src={src} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+    </div>
+  );
+}
+/** Task 7: what a photo adds to a card's box: the block and the card's gap under it. */
+const mediaBox = (p: { photo?: string }, width: number) => (p.photo ? mediaH(width) + 14 : 0);
 const pop = (t: number) => ({ opacity: Math.min(1, t * 1.5), transform: `scale(${0.85 + 0.15 * t})`, transformOrigin: 'left center' });
 
 // ------------------------------------------------------------------------------------------------------- AiSuggestion
 
-export type AiSuggestionProps = { label: string; title: string; text: string; action: string; width?: number; badgeSrc?: string };
+export type AiSuggestionProps = {
+  label: string; title: string; text: string; action: string; width?: number; badgeSrc?: string;
+  /** Task 7: the image the AI made or edited (a `highlight` illustration image), drawn above the words. */
+  photo?: string;
+};
 
 const aiFit = (p: AiSuggestionProps) => {
   const inner = (p.width ?? 340) - 2 * PAD;
@@ -92,12 +115,14 @@ const aiFit = (p: AiSuggestionProps) => {
   };
 };
 
-export function AiSuggestion({ label, title, text, action, width = 340, badgeSrc }: AiSuggestionProps) {
+export function AiSuggestion({ label, title, text, action, width = 340, badgeSrc, photo }: AiSuggestionProps) {
   const beat = useBeat();
   const press = usePress(0.62);
   const { inner } = aiFit({ label, title, text, action, width });
   return (
     <HlCard ai width={width} {...(badgeSrc ? { badgeSrc } : {})}>
+      {/* Task 7: the AI's image is its result: it lands with the title and the line */}
+      {photo ? <Media src={photo} width={width} style={{ opacity: beat(0.4, 0.52), transform: `scale(${0.96 + 0.04 * beat(0.4, 0.52)})` }} /> : null}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <AiIcon svg={AI_SVG['filled-sparkles']} size={18} />
         <FitLine t="label" style={{ color: C.aiText }}>{label}</FitLine>
@@ -110,10 +135,12 @@ export function AiSuggestion({ label, title, text, action, width = 340, badgeSrc
     </HlCard>
   );
 }
-/** Its box as drawn: the label row 18, the title's and the line's lines, the AI action 38, the gaps 14 and padding. */
+/** Its box as drawn: the label row 18, the title's and the line's lines, the AI action 38, the gaps 14 and padding (Task
+ *  7: and a photo's block with its gap). */
 AiSuggestion.box = (p: AiSuggestionProps) => {
   const f = aiFit(p);
-  return { width: p.width ?? 340, height: 2 * PAD + 18 + 14 + f.title.lines * lh(26, f.title, 20) + f.text.lines * lh(20, f.text, 14) + 14 + 38 };
+  const width = p.width ?? 340;
+  return { width, height: 2 * PAD + 18 + 14 + f.title.lines * lh(26, f.title, 20) + f.text.lines * lh(20, f.text, 14) + 14 + 38 + mediaBox(p, width) };
 };
 
 // ------------------------------------------------------------------------------------------------------- IncomingCall
@@ -161,17 +188,20 @@ export type StatusCardProps = {
   check?: boolean;
   pill: string;
   width?: number; badgeSrc?: string;
+  /** Task 7: the booked person, product or property (a `highlight` illustration image), drawn above the head. */
+  photo?: string;
 };
 
 const statusDisc = (p: StatusCardProps) => (p.ai || p.glyph ? 40 : 44);
 
-export function StatusCard({ title, line, glyph, ai = false, rows = [], check = false, pill, width = 330, badgeSrc }: StatusCardProps) {
+export function StatusCard({ title, line, glyph, ai = false, rows = [], check = false, pill, width = 330, badgeSrc, photo }: StatusCardProps) {
   const beat = useBeat();
   const land = beat(0.62, 0.72, POP);
   const disc = ai ? <AiDisc glyph={glyph} /> : glyph ? <Avatar glyph={glyph} size={40} /> : <Avatar name={title} size={44} />;
   const shown = rows.slice(0, 4);
   return (
     <HlCard ai={ai} width={width} {...(badgeSrc ? { badgeSrc } : {})}>
+      {photo ? <Media src={photo} width={width} /> : null}
       <Head disc={disc} discSize={statusDisc({ title, ai, pill, ...(glyph ? { glyph } : {}) })} title={title} line={line} room={width - 2 * PAD} />
       {shown.length && check ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -208,7 +238,7 @@ StatusCard.box = (p: StatusCardProps) => {
   const width = p.width ?? 330;
   const n = Math.min(4, p.rows?.length ?? 0);
   const rows = !n ? 0 : p.check ? 24 * n + 10 * (n - 1) : 20 + 20 * n + 8 * (n - 1);
-  return { width, height: 2 * PAD + headH(p.title, p.line, statusDisc(p), width - 2 * PAD) + 14 + (n ? rows + 14 : 0) + 32 };
+  return { width, height: 2 * PAD + headH(p.title, p.line, statusDisc(p), width - 2 * PAD) + 14 + (n ? rows + 14 : 0) + 32 + mediaBox(p, width) };
 };
 
 // ------------------------------------------------------------------------------------------------------- ControlCard

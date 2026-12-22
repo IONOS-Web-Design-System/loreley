@@ -18,8 +18,12 @@
  * takes a taller line; in the shell the sections share their area's height and a design card (the theme's
  * colours and a type sample) closes it; the code is set at one size that fits its longest line shown (down to 85 %, then
  * the line's ellipsis); every word shows whole (`Fit`, `FitLine`; nav links that do not fit whole are left out).
+ * Task 7 (UDS-286 part 2, ruling R51): `site.photo`, a website builder's page hero (a `frame-hero` illustration image),
+ * fills the hero behind its words, cover-fitted at the hero's radius under a scrim (20 % black, darker behind the words
+ * on the left), the words over it as before; the hero keeps its height and the words their room. Without it the page is
+ * byte for byte as before; the code variant draws no page.
  */
-import { interpolateColors } from 'remotion';
+import { Img, interpolateColors } from 'remotion';
 import { AppWindow } from './AppWindow';
 import { ContainerShell } from './ContainerShell';
 import { lineCount, textWidth } from './textFit';
@@ -28,7 +32,7 @@ import { Button, C, Fit, FitLine, Glyph, ONE_LINE, OVERPASS, Txt, fitCount, fitT
 export type EditorProps = {
   product: string; width: number; height: number; frame?: 'app' | 'shell';
   sections: string[]; selected?: number; publish?: string;
-  site: { name: string; headline: string; text?: string; cta?: string };
+  site: { name: string; headline: string; text?: string; cta?: string; photo?: string };
   services?: { label: string; glyph?: string }[];
   theme?: [string, string];
   code?: string[];
@@ -49,6 +53,8 @@ function shellBoxes(width: number, height: number) {
 /** The code pane's face: Overpass Mono (agent-svc embeds it for IONOS), then the platform's monospace. */
 export const MONO = "'Overpass Mono', 'SFMono-Regular', Menlo, Consolas, monospace";
 const KEYWORDS = /^(import|from|export|const|await|return|async|function|default)$/;
+/** Task 7: the scrim between a page hero's photo and its white words: 20 % black, darker behind the words on the left. */
+const PHOTO_SCRIM = 'linear-gradient(90deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.2) 75%)';
 
 function tint(line: string) {
   const parts = line.split(/('[^']*'|"[^"]*"|\/\/.*$|\b(?:import|from|export|const|await|return|async|function|default)\b)/g);
@@ -162,6 +168,18 @@ export function Editor({ product, width, height, frame = 'app', sections, select
       })}
     </>
   );
+  // the hero's words: the headline, the line, the call to action (Task 7: the same over a photo)
+  const heroWords = (
+    <>
+      <Fit t="headline" room={heroW} lines={2} style={{ fontSize: 22, lineHeight: '27px', color: C.base, maxWidth: '100%', width: 360 }}>{site.headline}</Fit>
+      {site.text && showText ? <Fit t="body" room={textW} lines={2} style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: '18px', maxWidth: '100%', width: 340 }}>{site.text}</Fit> : null}
+      {site.cta ? (
+        <div style={{ marginTop: 4, height: 32, padding: '0 14px', borderRadius: 8, backgroundColor: C.base, display: 'flex', alignItems: 'center', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+          <Txt t="strong" style={{ fontSize: fitText(site.cta, { size: 13, weight: 600, face: 'open-sans', room: heroW - 28 }).size, color: colour }}>{site.cta}</Txt>
+        </div>
+      ) : null}
+    </>
+  );
   const column = code ? (
     <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{
@@ -203,14 +221,19 @@ export function Editor({ product, width, height, frame = 'app', sections, select
           position: 'relative', borderRadius: 10, backgroundColor: colour, padding: '22px 20px', display: 'flex',
           flexDirection: 'column', gap: 8, alignItems: 'flex-start', ...ringStyle(selected === 0),
         }}>
-          {selected === 0 ? tag(sections[0] ?? '') : null}
-          <Fit t="headline" room={heroW} lines={2} style={{ fontSize: 22, lineHeight: '27px', color: C.base, maxWidth: '100%', width: 360 }}>{site.headline}</Fit>
-          {site.text && showText ? <Fit t="body" room={textW} lines={2} style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: '18px', maxWidth: '100%', width: 340 }}>{site.text}</Fit> : null}
-          {site.cta ? (
-            <div style={{ marginTop: 4, height: 32, padding: '0 14px', borderRadius: 8, backgroundColor: C.base, display: 'flex', alignItems: 'center', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
-              <Txt t="strong" style={{ fontSize: fitText(site.cta, { size: 13, weight: 600, face: 'open-sans', room: heroW - 28 }).size, color: colour }}>{site.cta}</Txt>
+          {/* Task 7: the photo first (absolute), the tag and the words after it, positioned, so they paint over it */}
+          {site.photo ? (
+            <div data-site-photo="" style={{ position: 'absolute', inset: 0, borderRadius: 10, overflow: 'hidden' }}>
+              <Img src={site.photo} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+              <div style={{ position: 'absolute', inset: 0, background: PHOTO_SCRIM }} />
             </div>
           ) : null}
+          {selected === 0 ? tag(sections[0] ?? '') : null}
+          {site.photo ? (
+            <div style={{ position: 'relative', alignSelf: 'stretch', display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start', minWidth: 0 }}>
+              {heroWords}
+            </div>
+          ) : heroWords}
         </div>
       </div>
       {showServices ? (

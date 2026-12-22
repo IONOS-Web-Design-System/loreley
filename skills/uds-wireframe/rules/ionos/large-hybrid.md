@@ -19,10 +19,10 @@ Every panel and row carries real words, the brief's (plausible sample words in i
 - a prompt (an embed rule's prompt bubble too): the shipped `PromptWindow`, a root child placed by its own `left` and `bottom` (animate only its `bottom` and a `promptText` slice), never in a `div` of yours and never a drawn field with an AI button.
 
 ```tsx
-<AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? />
+<AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? photo? />
 // budgets AiSuggestion: label ≤ 50, title ≤ 54, text ≤ 60, action ≤ 34
 <StatusCard title="Tobias Richter" line?="Online gebucht" glyph?="calendar" ai? check?           // check: rows tick themselves
-  rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? />
+  rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? photo? />
 // budgets StatusCard: title ≤ 50, line ≤ 40, rows[].text ≤ 36, rows[].value ≤ 16, pill ≤ 24
 ```
 

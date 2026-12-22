@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SPECS, contractTags } from './appFrameSpecs';
+import { BUDGETS } from './appFrameSlots';
 
 // Task 6d (2026-12-18): codegen reads the app-frame components' props only from the rules — the named layout's section and
 // its card's in `uds-wireframe/rules/ionos/layouts.md`, and `CompactFrame` and `ShellPage` in `ionos/frame-choice.md` (the
@@ -135,5 +136,132 @@ describe('the rules quote the README contracts as Task 6g left them: counts, bud
     expect(tags.map((t) => t.name).sort()).toEqual(['AiSuggestion', 'StatusCard']);
     for (const t of tags) expect([...t.props].sort(), `large-hybrid.md: <${t.name}>`).toEqual(want(t.name));
     for (const n of ['AiSuggestion', 'StatusCard']) expect(text).toContain(readmeContract(n));
+  });
+});
+
+// Task 7 (carried from the 6l review): a contract's example words are what codegen copies, so each must fit its own
+// budget (6l: MasterDetail's `['Letzter Kontakt', 'vor 9 Tagen']` against `facts[][0] ≤ 12, facts[][1] ≤ 9` drew "…").
+// Every string literal of a budgeted component's tag, in the README's contracts block and in each rule that quotes it
+// (layouts.md, frame-choice.md, large-hybrid.md), is at most its slot's budget (`BUDGETS`, the README's numbers); a slot
+// written with a fixed index (`results[0].domain`) holds for that element, `[]` for every element.
+type Lit = { path: (string | number)[]; value: string };
+/** The string literals of a JS-like literal expression (objects, arrays, `a | b` unions, `key?:`, shorthand keys, `…`). */
+export function exprLiterals(src: string): Lit[] {
+  const toks = [...src.matchAll(/('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|([A-Za-z_$][\w$]*\??)|(-?\d+(?:\.\d+)?)|([{}[\],:|])|\S/g)].map((m) => m[0]);
+  let i = 0;
+  const out: Lit[] = [];
+  const value = (path: (string | number)[]): void => {
+    const t = toks[i];
+    if (t === '{') { i += 1; object(path); } else if (t === '[') { i += 1; array(path); } else if (t !== undefined && /^['"]/.test(t)) { out.push({ path, value: t.slice(1, -1) }); i += 1; } else i += 1;
+    while (toks[i] === '|') { i += 1; value(path); }
+  };
+  function object(path: (string | number)[]) {
+    while (i < toks.length && toks[i] !== '}') {
+      const key = toks[i]!.replace(/^['"]|['"]$/g, '').replace(/\?$/, '');
+      i += 1;
+      if (toks[i] === ':') { i += 1; value([...path, key]); }
+      if (toks[i] === ',') i += 1;
+    }
+    i += 1;
+  }
+  function array(path: (string | number)[]) {
+    let k = 0;
+    while (i < toks.length && toks[i] !== ']') { value([...path, k]); k += 1; if (toks[i] === ',') i += 1; }
+    i += 1;
+  }
+  while (i < toks.length) value([]);
+  return out;
+}
+/** Every attribute's string literals of each `<Name …>` tag in `code` (comments dropped), with the attribute's path. */
+export function tagLiterals(code: string): { name: string; lits: Lit[] }[] {
+  const bare = code.split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, '$1')).join('\n');
+  const out: { name: string; lits: Lit[] }[] = [];
+  for (const m of bare.matchAll(/<([A-Z]\w*)\b/g)) {
+    const lits: Lit[] = [];
+    let j = m.index! + m[0].length;
+    while (j < bare.length) {
+      while (/\s/.test(bare[j] ?? '')) j += 1;
+      if (bare[j] === '>' || bare.startsWith('/>', j)) break;
+      const a = /^([A-Za-z_]\w*)\??/.exec(bare.slice(j));
+      if (!a) { j += 1; continue; }
+      j += a[0].length;
+      if (bare[j] !== '=') continue;
+      j += 1;
+      let expr = '';
+      if (bare[j] === '"' || bare[j] === "'") {
+        // a string attribute and its `| "b"` alternatives
+        const s = /^(?:(?:"[^"]*"|'[^']*')\s*\|\s*)*(?:"[^"]*"|'[^']*')/.exec(bare.slice(j))!;
+        expr = s[0]; j += s[0].length;
+      } else if (bare[j] === '{') {
+        let depth = 0; let q = '';
+        const start = j;
+        for (; j < bare.length; j += 1) {
+          const c = bare[j]!;
+          if (q) { if (c === q) q = ''; continue; }
+          if (c === '"' || c === "'") { q = c; continue; }
+          if (c === '{') depth += 1;
+          if (c === '}') { depth -= 1; if (depth === 0) { j += 1; break; } }
+        }
+        expr = bare.slice(start + 1, j - 1);
+      }
+      for (const l of exprLiterals(expr)) lits.push({ path: [a[1]!, ...l.path], value: l.value });
+    }
+    out.push({ name: m[1]!, lits });
+  }
+  return out;
+}
+/** Whether the budget key `rows[].title` / `facts[][0]` / `results[0].domain` names the literal at `path`. */
+const keyNames = (key: string, path: (string | number)[]): boolean => {
+  const segs = [...key.matchAll(/([A-Za-z_]\w*)|\[(\d*)\]/g)].map((m) => (m[1] !== undefined ? m[1] : m[2] === '' ? '[]' : Number(m[2])));
+  return segs.length === path.length && segs.every((s, k) => (s === '[]' ? typeof path[k] === 'number' : s === path[k]));
+};
+/** Every literal of a budgeted tag in `code` that is longer than a budget naming it. */
+function overBudget(label: string, code: string): string[] {
+  const out: string[] = [];
+  for (const t of tagLiterals(code)) {
+    for (const l of t.lits) {
+      for (const [id, n] of Object.entries(BUDGETS)) {
+        const [comp, ...rest] = id.split('.');
+        if (comp !== t.name || !keyNames(rest.join('.'), l.path)) continue;
+        if ([...l.value].length > n) out.push(`${label}: <${t.name}> ${rest.join('.')} "${l.value}" is ${[...l.value].length} characters, over its budget ${n}`);
+      }
+    }
+  }
+  return out;
+}
+
+describe('every contract example\'s words fit their own budgets (Task 7, carried from the 6l review)', () => {
+  it('the parser reads a contract\'s literals with their paths', () => {
+    const tags = tagLiterals(`<MasterDetail product width height selected?={0}
+      rows={[{ title: 'Hannah', line?: 'Angebot', meta?: 'Di.', glyph? }]}  // 3–6: it's a comment
+      facts?={[['Wert', '4.800 €'], ['Kontakt', '9. Dez.']]} frame?="app" | "shell" />`);
+    expect(tags).toEqual([{ name: 'MasterDetail', lits: [
+      { path: ['rows', 0, 'title'], value: 'Hannah' }, { path: ['rows', 0, 'line'], value: 'Angebot' }, { path: ['rows', 0, 'meta'], value: 'Di.' },
+      { path: ['facts', 0, 0], value: 'Wert' }, { path: ['facts', 0, 1], value: '4.800 €' }, { path: ['facts', 1, 0], value: 'Kontakt' }, { path: ['facts', 1, 1], value: '9. Dez.' },
+      { path: ['frame'], value: 'app' }, { path: ['frame'], value: 'shell' },
+    ] }]);
+    expect(keyNames('facts[][1]', ['facts', 1, 1])).toBe(true);
+    expect(keyNames('results[0].note', ['results', 1, 'note'])).toBe(false);
+    expect(keyNames('results[0].note', ['results', 0, 'note'])).toBe(true);
+  });
+
+  it('the check can fail: the 6l example is over its budgets', () => {
+    expect(overBudget('fixture', "<MasterDetail facts?={[['Angebotswert', '4.800 €'], ['Letzter Kontakt', 'vor 9 Tagen']]} />")).toEqual([
+      'fixture: <MasterDetail> facts[][0] "Letzter Kontakt" is 15 characters, over its budget 12',
+      'fixture: <MasterDetail> facts[][1] "vor 9 Tagen" is 11 characters, over its budget 9',
+    ]);
+  });
+
+  it('the README\'s contracts block and the rules that quote it: no example word over its budget', () => {
+    const blocks = (text: string) => [...text.matchAll(/```tsx\n([\s\S]*?)```/g)].map((m) => m[1]!).join('\n');
+    const found = [
+      ...overBudget('README', BLOCK),
+      ...overBudget('layouts.md', blocks(readFileSync(LAYOUTS, 'utf8'))),
+      ...overBudget('frame-choice.md', blocks(readFileSync(FRAME_CHOICE, 'utf8'))),
+      ...overBudget('large-hybrid.md', blocks(readFileSync(HYBRID, 'utf8'))),
+    ];
+    // anti-vacuity: the block's examples are read (every layout and card states some literal)
+    expect(tagLiterals(BLOCK).filter((t) => t.lits.length).length).toBeGreaterThanOrEqual(15);
+    expect(found).toEqual([]);
   });
 });

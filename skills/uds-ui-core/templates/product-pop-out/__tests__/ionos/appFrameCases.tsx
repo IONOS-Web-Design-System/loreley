@@ -237,7 +237,11 @@ export const mobileHighlight = (width: number, photo?: string) => (
   </MobilePage>
 );
 
-/** The gallery's scenes (`scenes.tsx` LAYOUTS + EXTRA), with its highlights as the fixed cards. `photo`: the site's hero. */
+/** Task 7: the stand-in file name an illustration image has in a test (a render passes `staticFile('<slug>.<ext>')`). */
+export const SAMPLE_PHOTO = 'photo.jpg';
+
+/** The gallery's scenes (`scenes.tsx` LAYOUTS + EXTRA), with its highlights as the fixed cards. `photo`: the site's hero
+ *  (and, Task 7, the image of the scenes that always show one: the Editor's page hero, a card's media block). */
 export function appFrameScenes(photo?: string, badgeSrc?: string): AppFrameScene[] {
   const badge = badgeSrc ? { badgeSrc } : {};
   const W = 1280;
@@ -297,6 +301,14 @@ export function appFrameScenes(photo?: string, badgeSrc?: string): AppFrameScene
       highlight: { node: <ControlCard label="Header" title="Farbschema" options={[{ label: 'Hell', colour: '#FFFFFF' }, { label: 'Wald', colour: '#0B6E4F' }, { label: 'Nacht', colour: '#001B41' }, { label: 'Holz', colour: '#7A4B2A' }]} selected={1} width={330} />, width: 330, height: 170 },
       words: ['Atelier Nord', 'Räume, die zu Ihnen passen', 'Projekt anfragen', 'Header', 'Leistungen', 'Veröffentlichen'],
     })),
+    // Task 7 (R51): an illustration's photos in their slots: a website builder's page hero (the Editor's `site.photo`, a
+    // frame-hero image) with an image the AI edited as the AiSuggestion's result (a highlight image)
+    {
+      id: 'editor-shell-photo-720', layout: 'Editor', canvas: [W, 720], size: 'M', corner: 'bottom-left',
+      frame: (w, h) => <Editor width={w} height={h} frame="shell" {...EDITOR_4E85927E} site={{ ...EDITOR_4E85927E.site, photo: photo ?? SAMPLE_PHOTO }} />,
+      highlight: { node: <AiSuggestion label="KI-Bildbearbeitung" title="Titelbild aufgehellt" text="Das Atelier im Morgenlicht, der Himmel ruhiger." action="Bild übernehmen" width={330} photo={photo ?? SAMPLE_PHOTO} {...badge} />, width: 330, height: 314 },
+      words: ['Atelier Nord', 'Räume, die zu Ihnen passen', 'Projekt anfragen', 'Header', 'Leistungen'],
+    },
     {
       id: 'editor-code-549', layout: 'Editor', canvas: [W, 549], size: 'M', corner: 'bottom-right',
       frame: (w, h) => <Editor width={w} height={h} {...EDITOR_CODE} />,
@@ -313,6 +325,13 @@ export function appFrameScenes(photo?: string, badgeSrc?: string): AppFrameScene
       id: 'calendar-549', layout: 'Calendar', canvas: [W, 549], size: 'M', corner: 'bottom-left',
       frame: (w, h) => <Calendar width={w} height={h} {...CAL_851E0F5F} />,
       highlight: { node: <StatusCard title="Tobias Richter" line="Online gebucht · vor 2 Min." rows={[{ glyph: 'calendar', text: 'Di., 15. Dez. · 10:00–11:00' }, { glyph: 'chat', text: 'Beratungstermin' }]} pill="Bestätigt" width={320} />, width: 320, height: 212 },
+      words: ['Dezember 2026', 'Tobias Richter'],
+    },
+    // Task 7 (R51): a booked holiday flat's photo as the StatusCard's media block (a highlight image), on the short board
+    {
+      id: 'calendar-photo-549', layout: 'Calendar', canvas: [W, 549], size: 'M', corner: 'bottom-left',
+      frame: (w, h) => <Calendar width={w} height={h} {...CAL_851E0F5F} />,
+      highlight: { node: <StatusCard title="Ferienwohnung Seeblick" line="Online gebucht · 2 Nächte" rows={[{ glyph: 'calendar', text: 'Fr., 18. Dez. – So., 20. Dez.', value: '240 €' }]} pill="Bestätigt" width={320} photo={photo ?? SAMPLE_PHOTO} />, width: 320, height: 338 },
       words: ['Dezember 2026', 'Tobias Richter'],
     },
     {
@@ -429,6 +448,12 @@ export const MINIMUM: MinimumScene[] = [
     ai={{ product: 'KI Domain-Generator', label: 'KI-Vorschläge für' }} /> },
   { id: 'ShellPage', layout: 'ShellPage', corner: 'bottom-right', card: <MobilePage width={200} pill="Automatisch mobiloptimiert"><MobileSite name="Atelier Nord" headline="Räume, die passen" cta="Termin anfragen" section={{ title: 'Leistungen', items: ['Wohnen', 'Gewerbe'] }} /></MobilePage>, inside: 0.62, frame: (w, h) => <ContainerShell width={w} height={h} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[
     <ShellPage name="Atelier Nord" headline="Räume, die passen" links={['Leistungen', 'Kontakt']} services={['Wohnen', 'Gewerbe', 'Beratung']} />]} /> },
+  // Task 7 (R51): the frame-hero slots with a photo, and a highlight card with its media block over the window
+  { id: 'ShellPage photo', layout: 'ShellPage', corner: 'bottom-right', card: <MobilePage width={200} pill="Automatisch mobiloptimiert"><MobileSite name="Atelier Nord" headline="Räume, die passen" cta="Termin anfragen" section={{ title: 'Leistungen', items: ['Wohnen', 'Gewerbe'] }} photo={SAMPLE_PHOTO} /></MobilePage>, inside: 0.62, frame: (w, h) => <ContainerShell width={w} height={h} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[
+    <ShellPage name="Atelier Nord" headline="Räume, die passen" links={['Leistungen', 'Kontakt']} services={['Wohnen', 'Gewerbe', 'Beratung']} photo={SAMPLE_PHOTO} />]} /> },
+  { id: 'Editor shell photo', layout: 'Editor', corner: 'bottom-left', card: <AiSuggestion label="KI-Bild" title="Titelbild erstellt" text="Ein Foto passend zur Seite." action="Übernehmen" width={330} photo={SAMPLE_PHOTO} />,
+    frame: (w, h) => <Editor width={w} height={h} frame="shell" product="Website-Baukasten" sections={['Header', 'Leistungen', 'Kontakt']}
+      site={{ name: 'Atelier Nord', headline: 'Räume, die passen', photo: SAMPLE_PHOTO }} services={[{ label: 'Wohnen' }, { label: 'Gewerbe' }]} /> },
 ];
 
 /**

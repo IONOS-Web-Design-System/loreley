@@ -44,9 +44,9 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ```tsx
 <MasterDetail product width height selected?={0}
-  rows={[{ title: 'Hannah Schmitt', line?: 'Angebot Website-Relaunch', meta?: 'Di.', glyph? }]}  // 3–6
-  detail={{ title: 'Hannah Schmitt', subtitle?: 'Schmitt Gartenbau GmbH', status?: 'Angebot offen' }}
-  facts?={[['Angebotswert', '4.800 €'], ['Letzter Kontakt', 'vor 9 Tagen']]}   // 2–3: give them (the record is empty without)
+  rows={[{ title: 'Hannah Schmitt', line?: 'Website-Relaunch', meta?: 'Di.', glyph? }]}  // 3–6
+  detail={{ title: 'Hannah Schmitt', subtitle?: 'Schmitt Gartenbau', status?: 'Angebot offen' }}
+  facts?={[['Angebotswert', '4.800 €'], ['Kontakt', '9. Dez.']]}   // 2–3: give them (the record is empty without)
   activity?={[{ glyph: 'mail' | 'note' | 'phone' | 'calendar' | 'task', text, time? }]}  // 3–4: give them
 />
 // budgets MasterDetail: rows[].title ≤ 18, rows[].line ≤ 22, rows[].meta ≤ 22, detail.title ≤ 21, detail.subtitle ≤ 21, detail.status ≤ 24, facts[][0] ≤ 12, facts[][1] ≤ 9, activity[].text ≤ 24, activity[].time ≤ 15
@@ -72,7 +72,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ```tsx
 <Editor product width height frame?="app" | "shell" sections={['Header', 'Leistungen', 'Referenzen', 'Kontakt']} selected?={0} publish?="Veröffentlichen"
-  site={{ name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text?, cta?: 'Termin anfragen' }}
+  site={{ name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text?, cta?: 'Termin anfragen', photo? }}
   services?={[{ label: 'Möbelbau', glyph?: 'home' }]}          // 2–3 tiles under the hero: give them (the page's service row)
   theme?={['#003D8F', '#0B6E4F']}                              // the page's colour; [from, to] recolours it
   code?={['import { deploy } from …']}                         // code variant: a code pane + deploy row; 6–12 lines
@@ -126,7 +126,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ```tsx
 <DomainSearch width height query="holzwerk-maier" action?="Suchen" pick="In den Warenkorb"
-  results={[{ domain: 'holzwerk-maier.de', price?: '1 €', note?: 'im 1. Jahr, danach 12 €', taken?: true }]}  // 3–5, the match first
+  results={[{ domain: 'holzwerk-maier.de', price?: '1 €', note?: 'im 1. Jahr, dann 12 €', taken?: true }]}  // 3–5, the match first
   tags={['Verfügbar', 'Vergeben']}                                   // the free and the taken tag, verbatim
   ai?={{ product: 'KI Domain-Generator', label: 'KI-Vorschläge für' }}  // AI variant (AppWindow): query = the business, rows = suggestions
 />   // the picked domain lands in a cart bar after the press, where the rows leave room
@@ -151,7 +151,7 @@ The customer's finished website: the page directly on the `ContainerShell` (`./u
 `./uds/ionos/highlightCards`; an AI result or suggestion and its action. `badgeSrc={staticFile('ai-badge-m-aus.png')}` only when the Brand elements list `ai-badge-m-aus` (the card places the KI badge on its corner).
 
 ```tsx
-<AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? />
+<AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? photo? />
 // budgets AiSuggestion: label ≤ 50, title ≤ 54, text ≤ 60, action ≤ 34
 ```
 
@@ -170,7 +170,7 @@ The customer's finished website: the page directly on the `ContainerShell` (`./u
 
 ```tsx
 <StatusCard title="Tobias Richter" line?="Online gebucht" glyph?="calendar" ai? check?           // check: rows tick themselves
-  rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? />
+  rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? photo? />
 // budgets StatusCard: title ≤ 50, line ≤ 40, rows[].text ≤ 36, rows[].value ≤ 16, pill ≤ 24
 ```
 

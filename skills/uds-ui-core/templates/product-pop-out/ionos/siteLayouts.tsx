@@ -154,6 +154,10 @@ function SitePage({ name: siteName, headline, cta, photo, links, text, services,
     </div>
   );
   if (photo) {
+    // Task 7 (UDS-286 part 2: a frame-hero image is this page's photo): the services under the photo keep left of the
+    // highlight, as the list does without a photo, and wrap whole (a long word hyphenated) instead of an ellipsis
+    const rowW = Math.min(W, leftOf(260) + 4);
+    const tileText = (rowW - 2 * 6) / 3 - 9 - 3;
     return (
       <div style={ROOT_OPEN}>
         {nav}
@@ -170,10 +174,10 @@ function SitePage({ name: siteName, headline, cta, photo, links, text, services,
             </div>
           </Bleed>
         </div>
-        <div style={{ display: 'flex', gap: 6, paddingTop: 6, flexShrink: 0 }}>
+        <div data-site-services="" style={{ display: 'flex', gap: 6, paddingTop: 6, flexShrink: 0, width: rowW }}>
           {[0, 1, 2].map((i) => (
             <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
-              {services?.[i] ? <><div data-site-service="" style={{ display: 'flex', flexShrink: 0 }}><FlatIcon svg={serviceGlyph} size={9} colour={BUTTON_BLUE} /></div><span style={{ ...label(6), color: INK, fontWeight: 600, ...ELLIPSIS }}>{services[i]}</span></> : null}
+              {services?.[i] ? <><div data-site-service="" style={{ display: 'flex', flexShrink: 0 }}><FlatIcon svg={serviceGlyph} size={9} colour={BUTTON_BLUE} /></div><span style={{ ...label(6), color: INK, fontWeight: 600, minWidth: 0, whiteSpace: 'normal', hyphens: 'manual', overflowWrap: 'anywhere', ...clampLines(3) }}>{wrapBoard(services[i], tileText, 6, 600)}</span></> : null}
             </div>
           ))}
         </div>

@@ -75,6 +75,7 @@ export const SPECS: Record<string, Record<string, 'optional' | 'required'>> = {
   }),
   AiSuggestion: spec<AiSuggestionProps>({
     label: 'required', title: 'required', text: 'required', action: 'required', width: 'optional', badgeSrc: 'optional',
+    photo: 'optional',
   }),
   IncomingCall: spec<IncomingCallProps>({
     who: 'required', number: 'required', take: 'required', result: 'required', subtitle: 'required', width: 'optional',
@@ -82,7 +83,7 @@ export const SPECS: Record<string, Record<string, 'optional' | 'required'>> = {
   }),
   StatusCard: spec<StatusCardProps>({
     title: 'required', line: 'optional', glyph: 'optional', ai: 'optional', rows: 'optional', check: 'optional',
-    pill: 'required', width: 'optional', badgeSrc: 'optional',
+    pill: 'required', width: 'optional', badgeSrc: 'optional', photo: 'optional',
   }),
   ControlCard: spec<ControlCardProps>({
     title: 'required', label: 'optional', steps: 'optional', from: 'optional', to: 'optional', options: 'optional',

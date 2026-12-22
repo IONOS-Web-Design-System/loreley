@@ -353,9 +353,9 @@ every other layout; an explicit `size` wins. A shipped card (and `MobilePage`) i
 
 | Card | Height (px) |
 |---|---|
-| `AiSuggestion` | 124 + the title's lines × 26 + the text's lines × 20 (a one-line title over two lines of text: 190) |
+| `AiSuggestion` | 124 + the title's lines × 26 + the text's lines × 20 (a one-line title over two lines of text: 190); Task 7: a `photo` adds its media block, half the inner width high, + 14 (+ 164 at width 340) |
 | `IncomingCall` | 152 (a name on two lines: 168) |
-| `StatusCard` | 130 (a glyph or AI disc: 126; a line under the title is beside the disc), + rows: in a box 20 + 28 per row − 8 + 14; checked 34 per row − 10 + 14 (two box rows: 212) |
+| `StatusCard` | 130 (a glyph or AI disc: 126; a line under the title is beside the disc), + rows: in a box 20 + 28 per row − 8 + 14; checked 34 per row − 10 + 14 (two box rows: 212); Task 7: a `photo` adds its media block, half the inner width high, + 14 |
 | `ControlCard` | 163 for a title over a slider with its labels and an action (the frame-choice example, with a `label`: 185); + 22 with a `label`; − 8 for a note without an action; choices instead of the slider + 22 |
 | `DomainCard` | 127 |
 | `MobilePage` | round(width × 844 / 390): 433 at width 200, 385 at 178 |
@@ -365,14 +365,14 @@ every other layout; an explicit `size` wins. A shipped card (and `MobilePage`) i
 | `Conversation` | AppWindow | bottom-left | the last AI reply thinks and streams 15–60 %, the message before it arrives 18–28 %, a result lands 60–70 % |
 | `MasterDetail` | AppWindow | bottom-left | rows stagger in 5–25 %, the selected row is picked 30–36 %, the detail rises 34–52 % |
 | `Setup` | AppWindow | bottom-left | the tile is picked 30–40 %, the step fills 45–62 %, the action is pressed at 64 % |
-| `Editor` | AppWindow (`frame="shell"`: ContainerShell, a website builder or section editor, Task 6d) | bottom-left (code: bottom-right) | the ring draws 28–38 %, `theme` recolours 45–60 %; code: lines type 10–45 %, deploy 45–65 % |
+| `Editor` | AppWindow (`frame="shell"`: ContainerShell, a website builder or section editor, Task 6d) | bottom-left (code: bottom-right) | the ring draws 28–38 %, `theme` recolours 45–60 %; code: lines type 10–45 %, deploy 45–65 %; Task 7: `site.photo` fills the page hero behind its words (still) |
 | `Calendar` | AppWindow | bottom-left | the booked event pops in 36–50 % |
 | `Console` | ContainerShell | bottom-right | the chart draws 15–50 %, the status tags land 40–60 % |
 | `Dashboard` | AppWindow (`frame="shell"`: ContainerShell) | bottom-right | figures count up, bars grow 12–45 % |
 | `DomainSearch` | ContainerShell (`ai`: AppWindow, the shipped `PromptWindow` as its highlight) | bottom-right (`ai`: bottom-left) | the name types 6–28 %, rows land 32–48 % (`ai`: 48–62 %), the action is pressed at 62 % |
 | customer website: `ShellPage` (nav, a text-first hero in the site's own colour or the photo, the services) | ContainerShell, no light area | bottom-right (`MobilePage`) | none (the page is still) |
 | `MobilePage` + `MobileSite` | none: the floating highlight | – | pops in 18–32 %, its CTA is pressed at 50 %, `pill` lands at 62 % |
-| `AiSuggestion`, `IncomingCall`, `StatusCard`, `ControlCard`, `DomainCard` (`highlightCards.tsx`) | the highlight card | – | AI action at 62 %; call taken at 40 %, result 50–62 %; rows 42 %+, pill 62 %; slider 38–56 % or choice at 42 %, note 56 %, action 68 %; tag 38 %, action 62 % |
+| `AiSuggestion`, `IncomingCall`, `StatusCard`, `ControlCard`, `DomainCard` (`highlightCards.tsx`) | the highlight card | – | AI action at 62 % (Task 7: an `AiSuggestion`'s `photo` lands with its words, 40–52 %); call taken at 40 %, result 50–62 %; rows 42 %+, pill 62 %; slider 38–56 % or choice at 42 %, note 56 %, action 68 %; tag 38 %, action 62 % |
 
 A mobile view of a customer's site is never a swap in the frame: the frame keeps the desktop page and the mobile page
 floats at its bottom-right corner. Task 6g: without a `photo` neither page draws an image block or a grey placeholder:
@@ -382,7 +382,19 @@ headline, call to action and nav words left of the mobile page and its pill (`Co
 highlight's zone), and the mobile page keeps a row under its hero where its pill lands (over the photo when there is
 one), so the pill covers none of its words (`sitePageMobile.test.ts` at the six compactFrame shapes). The page's call to
 action shrinks to fit (85 %) before its ellipsis. The AI cards carry the KI badge when `badgeSrc` is given (the catalog's
-`ai-badge-m-aus`). The code variant sets its code in Overpass Mono (agent-svc embeds it for IONOS).
+`ai-badge-m-aus`).
+
+**An illustration's photos (Task 7, UDS-286 part 2, ruling R51).** A plain illustration may carry up to 3 photos (the
+planner's `illustrationImages`; codegen places each by `uds-ui-core/rules/shared/illustration-images.md`). On IONOS large
+they go only where these templates take one: a `frame-hero` photo is the customer page's hero (`ShellPage` `photo`, and
+the same file on its `MobileSite`) or a website builder's page hero (the `Editor`'s `site.photo`: cover-fitted behind
+the hero's words at its radius, under a scrim, 20 % black and darker behind the words; the hero keeps its height); a
+`highlight` photo is the media block of an `AiSuggestion` (what the AI made or edited: it lands with the words) or a
+`StatusCard` (a booked person, product or property): contained above the words, radius 12, half the inner width high,
+cover-fitted, counted in `Card.box`. The app layouts take none. With a photo, the customer page's services row keeps
+left of the mobile page and its words wrap whole (a long word hyphenated) instead of an ellipsis. Without a photo every
+one of them draws exactly as before (`appFramePhoto.test.ts` pins the markup); with one, every slot's words keep their
+budgets (the same check, Task 6l's strict one, with a photo). The code variant sets its code in Overpass Mono (agent-svc embeds it for IONOS).
 
 Codegen reads these contracts from the rules, never from this file (Task 6d): `uds-wireframe/rules/ionos/layouts.md`
 quotes each layout's and card's contract in its own section (agent-svc inlines only the section of the layout the brief
@@ -405,9 +417,9 @@ together.
 />
 // budgets Conversation: title ≤ 32, subtitle ≤ 38, status ≤ 19, messages[].text ≤ 60, input ≤ 60
 <MasterDetail product width height selected?={0}
-  rows={[{ title: 'Hannah Schmitt', line?: 'Angebot Website-Relaunch', meta?: 'Di.', glyph? }]}  // 3–6
-  detail={{ title: 'Hannah Schmitt', subtitle?: 'Schmitt Gartenbau GmbH', status?: 'Angebot offen' }}
-  facts?={[['Angebotswert', '4.800 €'], ['Letzter Kontakt', 'vor 9 Tagen']]}   // 2–3: give them (the record is empty without)
+  rows={[{ title: 'Hannah Schmitt', line?: 'Website-Relaunch', meta?: 'Di.', glyph? }]}  // 3–6
+  detail={{ title: 'Hannah Schmitt', subtitle?: 'Schmitt Gartenbau', status?: 'Angebot offen' }}
+  facts?={[['Angebotswert', '4.800 €'], ['Kontakt', '9. Dez.']]}   // 2–3: give them (the record is empty without)
   activity?={[{ glyph: 'mail' | 'note' | 'phone' | 'calendar' | 'task', text, time? }]}  // 3–4: give them
 />
 // budgets MasterDetail: rows[].title ≤ 18, rows[].line ≤ 22, rows[].meta ≤ 22, detail.title ≤ 21, detail.subtitle ≤ 21, detail.status ≤ 24, facts[][0] ≤ 12, facts[][1] ≤ 9, activity[].text ≤ 24, activity[].time ≤ 15
@@ -419,7 +431,7 @@ together.
 />
 // budgets Setup: steps[] ≤ 24, title ≤ 60, text ≤ 60, options[].label ≤ 22, options[].meta ≤ 34, fields[][0] ≤ 60, fields[][1] ≤ 60, action ≤ 38
 <Editor product width height frame?="app" | "shell" sections={['Header', 'Leistungen', 'Referenzen', 'Kontakt']} selected?={0} publish?="Veröffentlichen"
-  site={{ name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text?, cta?: 'Termin anfragen' }}
+  site={{ name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text?, cta?: 'Termin anfragen', photo? }}
   services?={[{ label: 'Möbelbau', glyph?: 'home' }]}          // 2–3 tiles under the hero: give them (the page's service row)
   theme?={['#003D8F', '#0B6E4F']}                              // the page's colour; [from, to] recolours it
   code?={['import { deploy } from …']}                         // code variant: a code pane + deploy row; 6–12 lines
@@ -445,7 +457,7 @@ together.
 />
 // budgets Dashboard: title ≤ 38, period ≤ 24, kpis[].label ≤ 21, kpis[].value ≤ 9, kpis[].delta ≤ 18, chart.label ≤ 54, chart.labels[] ≤ 5, list.rows[][0] ≤ 21, list.rows[][1] ≤ 23
 <DomainSearch width height query="holzwerk-maier" action?="Suchen" pick="In den Warenkorb"
-  results={[{ domain: 'holzwerk-maier.de', price?: '1 €', note?: 'im 1. Jahr, danach 12 €', taken?: true }]}  // 3–5, the match first
+  results={[{ domain: 'holzwerk-maier.de', price?: '1 €', note?: 'im 1. Jahr, dann 12 €', taken?: true }]}  // 3–5, the match first
   tags={['Verfügbar', 'Vergeben']}                                   // the free and the taken tag, verbatim
   ai?={{ product: 'KI Domain-Generator', label: 'KI-Vorschläge für' }}  // AI variant (AppWindow): query = the business, rows = suggestions
 />   // the picked domain lands in a cart bar after the press, where the rows leave room
@@ -466,12 +478,12 @@ together.
 // budgets MobileSite: name ≤ 17, headline ≤ 32, text ≤ 48, cta ≤ 15, section.items[] ≤ 10
 
 // the highlight cards
-<AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? />
+<AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? photo? />
 // budgets AiSuggestion: label ≤ 50, title ≤ 54, text ≤ 60, action ≤ 34
 <IncomingCall who="Laura Fischer" number="Eingehender Anruf · 11:05" take="KI nimmt an" result="Terminanfrage Rezept" subtitle="Notiert für Dr. Weber" width?={330} badgeSrc? />
 // budgets IncomingCall: who ≤ 48, number ≤ 32, take ≤ 34, result ≤ 34, subtitle ≤ 40
 <StatusCard title="Tobias Richter" line?="Online gebucht" glyph?="calendar" ai? check?           // check: rows tick themselves
-  rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? />
+  rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? photo? />
 // budgets StatusCard: title ≤ 50, line ≤ 40, rows[].text ≤ 36, rows[].value ≤ 16, pill ≤ 24
 <ControlCard title="Arbeitsspeicher" label?="Cloud Server M" note?="Ohne Neustart" action?="Übernehmen" width?={320}
   steps?={['4 GB', '8 GB', '16 GB', '32 GB']} from?={1} to?={2}                // a slider dragged from → to, or:

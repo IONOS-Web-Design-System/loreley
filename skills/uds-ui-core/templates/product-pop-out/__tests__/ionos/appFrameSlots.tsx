@@ -25,20 +25,21 @@ import {
 
 export type Pool = 'name' | 'phrase' | 'word' | 'short' | 'value' | 'domain' | 'code';
 /** A slot: a layout (drawn in a window `w` × `h`) or a card (`w`, `h` ignored) with `text` in the slot. */
-export type Slot = { id: string; pool: Pool; scene: (text: string, w: number, h: number) => ReactElement };
+/** Task 7: the customer site's slots also take the hero `photo` (both pages), for the photo variant's check. */
+export type Slot = { id: string; pool: Pool; scene: (text: string, w: number, h: number, photo?: string) => ReactElement };
 
 const set = <T,>(a: T[], i: number, v: T) => a.map((x, k) => (k === i ? v : x));
 
 /** The customer's site as it ships: ShellPage in the shell, MobilePage (with its pill) as the highlight at the frame's
  *  bottom-right corner, its width the layouts rule's (178 under 600 px high, else 200). `w` is the window's width: the S
  *  window (486) on 1280×549, the M window (602) on 1280×720. */
-function site(w: number, page: Partial<typeof SITE> & { text?: string }, mobile: Partial<typeof MOBILE> = {}): ReactElement {
+function site(w: number, page: Partial<typeof SITE> & { text?: string }, mobile: Partial<typeof MOBILE> = {}, photo?: string): ReactElement {
   const small = w < 540;
   const width = small ? 178 : 200;
   return (
     <CompactFrame size={small ? 'S' : 'M'} corner="bottom-right" highlight={{ width: 0, height: 0, inside: small ? 0.7 : 0.62, node: (
-      <MobilePage width={width} pill="Automatisch mobiloptimiert"><MobileSite {...MOBILE} {...mobile} /></MobilePage>) }}>
-      {(ww, hh) => <ContainerShell width={ww} height={hh} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[<ShellPage {...SITE} {...page} />]} />}
+      <MobilePage width={width} pill="Automatisch mobiloptimiert"><MobileSite {...MOBILE} {...mobile} {...(photo ? { photo } : {})} /></MobilePage>) }}>
+      {(ww, hh) => <ContainerShell width={ww} height={hh} railIcons={['layout', 'pen', 'image', 'color-palette']} areas={[<ShellPage {...SITE} {...page} {...(photo ? { photo } : {})} />]} />}
     </CompactFrame>
   );
 }
@@ -118,16 +119,16 @@ export const SLOTS: Slot[] = [
   { id: 'DomainSearch.ai.label', pool: 'phrase', scene: (t, w, h) => <DomainSearch {...DOMAIN_AI} width={w} height={h} ai={{ ...DOMAIN_AI.ai!, label: t }} /> },
   // the customer's site, as it ships (fix round 1): the desktop page in CompactFrame with the mobile page and its pill at
   // the bottom-right corner (the canvas the test sets: 1280×549 for the S window, 1280×720 for M)
-  { id: 'ShellPage.name', pool: 'name', scene: (t, w) => site(w, { name: t }) },
-  { id: 'ShellPage.headline', pool: 'phrase', scene: (t, w) => site(w, { headline: t }) },
-  { id: 'ShellPage.text', pool: 'phrase', scene: (t, w) => site(w, { text: t }) },
-  { id: 'ShellPage.cta', pool: 'phrase', scene: (t, w) => site(w, { cta: t }) },
-  { id: 'ShellPage.services[]', pool: 'word', scene: (t, w) => site(w, { services: set(SITE.services, 1, t) }) },
-  { id: 'MobileSite.name', pool: 'name', scene: (t, w) => site(w, {}, { name: t }) },
-  { id: 'MobileSite.headline', pool: 'phrase', scene: (t, w) => site(w, {}, { headline: t }) },
-  { id: 'MobileSite.text', pool: 'phrase', scene: (t, w) => site(w, {}, { text: t }) },
-  { id: 'MobileSite.cta', pool: 'phrase', scene: (t, w) => site(w, {}, { cta: t }) },
-  { id: 'MobileSite.section.items[]', pool: 'word', scene: (t, w) => site(w, {}, { headline: 'Handwerk', section: { title: 'Leistungen', items: [t, 'Möbelbau'] } }) },
+  { id: 'ShellPage.name', pool: 'name', scene: (t, w, _h, photo) => site(w, { name: t }, {}, photo) },
+  { id: 'ShellPage.headline', pool: 'phrase', scene: (t, w, _h, photo) => site(w, { headline: t }, {}, photo) },
+  { id: 'ShellPage.text', pool: 'phrase', scene: (t, w, _h, photo) => site(w, { text: t }, {}, photo) },
+  { id: 'ShellPage.cta', pool: 'phrase', scene: (t, w, _h, photo) => site(w, { cta: t }, {}, photo) },
+  { id: 'ShellPage.services[]', pool: 'word', scene: (t, w, _h, photo) => site(w, { services: set(SITE.services, 1, t) }, {}, photo) },
+  { id: 'MobileSite.name', pool: 'name', scene: (t, w, _h, photo) => site(w, {}, { name: t }, photo) },
+  { id: 'MobileSite.headline', pool: 'phrase', scene: (t, w, _h, photo) => site(w, {}, { headline: t }, photo) },
+  { id: 'MobileSite.text', pool: 'phrase', scene: (t, w, _h, photo) => site(w, {}, { text: t }, photo) },
+  { id: 'MobileSite.cta', pool: 'phrase', scene: (t, w, _h, photo) => site(w, {}, { cta: t }, photo) },
+  { id: 'MobileSite.section.items[]', pool: 'word', scene: (t, w, _h, photo) => site(w, {}, { headline: 'Handwerk', section: { title: 'Leistungen', items: [t, 'Möbelbau'] } }, photo) },
   // the cards (their default widths)
   { id: 'AiSuggestion.label', pool: 'phrase', scene: (t) => <AiSuggestion label={t} title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" /> },
   { id: 'AiSuggestion.title', pool: 'phrase', scene: (t) => <AiSuggestion label="KI-Vorschlag" title={t} text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" /> },
