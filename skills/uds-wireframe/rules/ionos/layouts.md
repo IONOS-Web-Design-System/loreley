@@ -35,7 +35,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
   input?="Nachricht an die KI"                          // the composer's placeholder (the composer is drawn unless a `result` needs its room)
   result?={{ title: 'Website erstellt', subtitle? }}    // a ✓ result under the last reply (prompt → result)
 />
-// budgets Conversation: title ≤ 32, subtitle ≤ 38, status ≤ 20, messages[].text ≤ 60, input ≤ 60
+// budgets Conversation: title ≤ 32, subtitle ≤ 38, status ≤ 19, messages[].text ≤ 60, input ≤ 60
 ```
 
 ### `MasterDetail`
@@ -49,7 +49,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
   facts?={[['Angebotswert', '4.800 €'], ['Letzter Kontakt', 'vor 9 Tagen']]}   // 2–3: give them (the record is empty without)
   activity?={[{ glyph: 'mail' | 'note' | 'phone' | 'calendar' | 'task', text, time? }]}  // 3–4: give them
 />
-// budgets MasterDetail: rows[].title ≤ 18, rows[].line ≤ 22, rows[].meta ≤ 22, detail.title ≤ 21, detail.subtitle ≤ 21, detail.status ≤ 24, facts[][0] ≤ 13, facts[][1] ≤ 9, activity[].text ≤ 24, activity[].time ≤ 15
+// budgets MasterDetail: rows[].title ≤ 18, rows[].line ≤ 22, rows[].meta ≤ 22, detail.title ≤ 21, detail.subtitle ≤ 21, detail.status ≤ 24, facts[][0] ≤ 12, facts[][1] ≤ 9, activity[].text ≤ 24, activity[].time ≤ 15
 ```
 
 ### `Setup`
@@ -77,7 +77,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
   theme?={['#003D8F', '#0B6E4F']}                              // the page's colour; [from, to] recolours it
   code?={['import { deploy } from …']}                         // code variant: a code pane + deploy row; 6–12 lines
 />
-// budgets Editor: sections[] ≤ 14, publish ≤ 32, site.name ≤ 24, site.headline ≤ 44, site.text ≤ 60, site.cta ≤ 34, services[].label ≤ 24, code[] ≤ 36
+// budgets Editor: sections[] ≤ 13, publish ≤ 32, site.name ≤ 24, site.headline ≤ 44, site.text ≤ 60, site.cta ≤ 34, services[].label ≤ 24, code[] ≤ 36
 ```
 
 ### `Calendar`
@@ -90,7 +90,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
   events={[{ day: 1, from: 10, to: 11, title: 'Tobias Richter', meta?: 'Beratung' }]}    // 3–7
   booked?={0}                                                                       // the event that books itself in
 />
-// budgets Calendar: title ≤ 38, days[] ≤ 15, events[].title ≤ 18, events[].meta ≤ 16
+// budgets Calendar: title ≤ 36, days[] ≤ 15, events[].title ≤ 18, events[].meta ≤ 16
 ```
 
 ### `Console`
@@ -104,7 +104,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
   nodes?={[{ name: 'web-01', meta?: '10.0.0.4', status: 'Läuft', tone?: 'success' | 'caution' | 'neutral' }]}
   rail?={['server', 'database', 'globe', 'shield']}                                    // ContainerShell's rail icons
 />   // the chart takes the room the instances leave
-// budgets Console: title ≤ 30, line ≤ 36, status ≤ 15, metrics[][0] ≤ 15, metrics[][1] ≤ 9, chart.label ≤ 44, chart.note ≤ 20, nodes[].name ≤ 24, nodes[].meta ≤ 42, nodes[].status ≤ 20
+// budgets Console: title ≤ 30, line ≤ 36, status ≤ 14, metrics[][0] ≤ 15, metrics[][1] ≤ 9, chart.label ≤ 42, chart.note ≤ 20, nodes[].name ≤ 24, nodes[].meta ≤ 42, nodes[].status ≤ 20
 ```
 
 ### `Dashboard`
@@ -117,7 +117,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
   chart={{ label: 'Anfragen pro Woche', values: [18, 22, …], labels?: ['KW 45', …] }}  // 6–10 bars
   list?={{ title: 'Neue Leads', rows: [['Lena Vogt', 'Website-Anfrage']] }}      // 3–4 rows, wide bodies only
 />
-// budgets Dashboard: title ≤ 38, period ≤ 24, kpis[].label ≤ 21, kpis[].value ≤ 9, kpis[].delta ≤ 18, chart.label ≤ 54, chart.labels[] ≤ 5, list.rows[][0] ≤ 21, list.rows[][1] ≤ 24
+// budgets Dashboard: title ≤ 38, period ≤ 24, kpis[].label ≤ 21, kpis[].value ≤ 9, kpis[].delta ≤ 18, chart.label ≤ 54, chart.labels[] ≤ 5, list.rows[][0] ≤ 21, list.rows[][1] ≤ 23
 ```
 
 ### `DomainSearch`
@@ -130,7 +130,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
   tags={['Verfügbar', 'Vergeben']}                                   // the free and the taken tag, verbatim
   ai?={{ product: 'KI Domain-Generator', label: 'KI-Vorschläge für' }}  // AI variant (AppWindow): query = the business, rows = suggestions
 />   // the picked domain lands in a cart bar after the press, where the rows leave room
-// budgets DomainSearch: query ≤ 18, pick ≤ 20, results[].domain ≤ 30, results[0].domain ≤ 24, results[].price ≤ 10, results[].note ≤ 23, results[0].note ≤ 21, tags[] ≤ 16, ai.query ≤ 50, ai.label ≤ 58
+// budgets DomainSearch: query ≤ 18, pick ≤ 19, results[].domain ≤ 30, results[0].domain ≤ 24, results[].price ≤ 10, results[].note ≤ 23, results[0].note ≤ 21, tags[] ≤ 16, ai.query ≤ 50, ai.label ≤ 58
 // (results[0]: the match's row; ai.query: the business in the AI variant)
 ```
 
@@ -143,7 +143,7 @@ The customer's finished website: the page directly on the `ContainerShell` (`./u
   <ShellPage name="Holzwerk Maier" headline="Handwerk mit Leidenschaft" cta?="Termin anfragen" photo? text?
     links={['Leistungen', 'Über uns', 'Kontakt']} services={['Küchen', 'Möbel nach Maß', 'Innenausbau']} />,
 ]} />   // links and services are the brief's words (required, no defaults); no photo: a text-first hero in the site's colour
-// budgets ShellPage: name ≤ 28, headline ≤ 58, text ≤ 60, cta ≤ 46, services[] ≤ 26
+// budgets ShellPage: name ≤ 28, headline ≤ 58, text ≤ 60, cta ≤ 46, services[] ≤ 24
 ```
 
 ### `AiSuggestion` (highlight)
@@ -171,7 +171,7 @@ The customer's finished website: the page directly on the `ContainerShell` (`./u
 ```tsx
 <StatusCard title="Tobias Richter" line?="Online gebucht" glyph?="calendar" ai? check?           // check: rows tick themselves
   rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? />
-// budgets StatusCard: title ≤ 50, line ≤ 42, rows[].text ≤ 36, rows[].value ≤ 16, pill ≤ 24
+// budgets StatusCard: title ≤ 50, line ≤ 40, rows[].text ≤ 36, rows[].value ≤ 16, pill ≤ 24
 ```
 
 ### `ControlCard` (highlight)
@@ -182,7 +182,7 @@ The customer's finished website: the page directly on the `ContainerShell` (`./u
 <ControlCard title="Arbeitsspeicher" label?="Cloud Server M" note?="Ohne Neustart" action?="Übernehmen" width?={320}
   steps?={['4 GB', '8 GB', '16 GB', '32 GB']} from?={1} to?={2}                // a slider dragged from → to, or:
   options?={[{ label: 'Wald', colour?: '#0B6E4F' }]} selected?={1} />          // 2–4 choices, one picked
-// budgets ControlCard: title ≤ 34, label ≤ 46, steps[] ≤ 11, options[].label ≤ 7, note ≤ 19, action ≤ 17
+// budgets ControlCard: title ≤ 34, label ≤ 46, steps[] ≤ 11, options[].label ≤ 7, note ≤ 19, action ≤ 16
 ```
 
 ### `DomainCard` (highlight)
@@ -191,7 +191,7 @@ The customer's finished website: the page directly on the `ContainerShell` (`./u
 
 ```tsx
 <DomainCard domain="holzwerk-maier.de" tag="Verfügbar" price="Inklusive" note?="im Paket Plus" action="In den Warenkorb" width?={320} />
-// budgets DomainCard: domain ≤ 30, price ≤ 15, note ≤ 32, tag ≤ 10, action ≤ 20
+// budgets DomainCard: domain ≤ 30, price ≤ 15, note ≤ 32, tag ≤ 9, action ≤ 19
 ```
 
 ### `MobileSite` (highlight)
@@ -203,5 +203,5 @@ The customer's finished website: the page directly on the `ContainerShell` (`./u
   <MobileSite name="Holzwerk Maier" headline="Handwerk mit Leidenschaft" text?="Möbel nach Maß aus Freiburg." cta="Termin anfragen"
     section?={{ title: 'Leistungen', items: ['Küchen', 'Möbelbau'] }} photo? />
 </MobilePage>   // no photo: no image block, the hero in the site's colour; the pill lands under it, clear of its words
-// budgets MobileSite: name ≤ 18, headline ≤ 32, text ≤ 48, cta ≤ 16, section.items[] ≤ 11
+// budgets MobileSite: name ≤ 17, headline ≤ 32, text ≤ 48, cta ≤ 15, section.items[] ≤ 10
 ```

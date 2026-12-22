@@ -85,7 +85,9 @@ export function Console({ width, height, title, line, status, metrics, chart, no
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}><Glyph name="server" size={20} colour={C.accent} /></div>
         <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 }}>
-          <FitLine t="title" box={{ flex: 'none' }}>{title}</FitLine>
+          {/* Task 6l (R50): floor 80 %, not 85 %: a 30-character title (the planner's "titles ≤ 30") reaches the 85 % floor
+              in the S window's head and still drew "…" */}
+          <FitLine t="title" box={{ flex: 'none' }} floor={0.8}>{title}</FitLine>
           {line ? <FitLine t="meta" box={{ flex: 'none' }}>{line}</FitLine> : null}
         </div>
         {status ? <div style={{ display: 'flex', flexShrink: 0, maxWidth: '40%', minWidth: 0 }}><Tag label={status} tone="success" dot size="m" /></div> : null}

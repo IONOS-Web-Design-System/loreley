@@ -23,7 +23,7 @@ Every panel and row carries real words, the brief's (plausible sample words in i
 // budgets AiSuggestion: label ≤ 50, title ≤ 54, text ≤ 60, action ≤ 34
 <StatusCard title="Tobias Richter" line?="Online gebucht" glyph?="calendar" ai? check?           // check: rows tick themselves
   rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? />
-// budgets StatusCard: title ≤ 50, line ≤ 42, rows[].text ≤ 36, rows[].value ≤ 16, pill ≤ 24
+// budgets StatusCard: title ≤ 50, line ≤ 40, rows[].text ≤ 36, rows[].value ≤ 16, pill ≤ 24
 ```
 
 `badgeSrc={staticFile('ai-badge-m-aus.png')}` only when the Brand elements list `ai-badge-m-aus`. A panel you build (the chat's, a mini-toolbar): an opaque white panel (`var(--surface-base, #FFFFFF)`), radius 16, no border, the neutral shadow `0 16px 48px rgba(0,0,0,0.35)`, its content directly in it, the AI glow only on its AI button. AI icons: `filled-sparkles` (general), `filled-generative-write` (text), `filled-generative-wand` (images), `filled-chat-ai` (chat), `filled-envelope-ai` (mail), `filled-ai-phone` (calls); never `star`.

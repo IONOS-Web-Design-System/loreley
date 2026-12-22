@@ -14,7 +14,11 @@
  *
  * `WHOLE`: every text slot's words show whole. For each element with a direct text node: the text is not cut by an
  * ellipsis (a one-line box whose content is wider than it), not hidden by a line clamp (its content taller than its box),
- * not sliced by a clipping ancestor, and no word breaks across lines except at a soft or hard hyphen. It returns the
+ * not sliced by a clipping ancestor, and no word breaks across lines except at a soft or hard hyphen. Task 6l (R50): the
+ * ellipsis test is exact. Chromium draws the "…" as soon as the line is wider than the box at all (0.06 px drew one), and
+ * `scrollWidth` / `clientWidth` are whole pixels, so the old `scrollWidth > clientWidth + 1` let up to ~1.5 px of overflow,
+ * and its "…", through. It now compares the text's own width (a Range over the element's content) with the content box's
+ * used width (`getComputedStyle().width`, in layout px; a transform's scale taken out, as in the shipped site's page). It returns the
  * problems and the count of text elements it checked (anti-vacuity), and each checked element's font size against the
  * `data-fit-base` size its slot declares, when it does.
  *
@@ -132,7 +136,18 @@ for (const scene of document.querySelectorAll('[data-scene]')) {
     }
     const outside = r.right <= c.l + 0.5 || r.left >= c.r - 0.5 || r.bottom <= c.t + 0.5 || r.top >= c.b - 0.5;
     if (outside) continue;
-    if (cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) problems.push({ scene: id, text, why: 'ellipsis ' + e.scrollWidth + ' > ' + e.clientWidth });
+    if (cs.textOverflow === 'ellipsis' && cs.display !== 'inline') {
+      // the text's width against the content box's, both in layout px (Chromium decides the ellipsis in 1/64 px)
+      const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+      const used = parseFloat(cs.width);
+      const outer = cs.boxSizing === 'border-box' ? used : used + pad;
+      const scale = outer > 0 ? r.width / outer : 1;
+      const content = cs.boxSizing === 'border-box' ? used - pad : used;
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      const line = range.getBoundingClientRect().width / scale;
+      if (line > content + 0.01) problems.push({ scene: id, text, why: 'ellipsis ' + line.toFixed(2) + ' > ' + content.toFixed(2) });
+    }
     else if (e.scrollWidth > e.clientWidth + 1 && cs.display !== 'inline') problems.push({ scene: id, text, why: 'overflows ' + e.scrollWidth + ' > ' + e.clientWidth });
     if (cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && e.scrollHeight > e.clientHeight + 1) problems.push({ scene: id, text, why: 'clamped ' + e.scrollHeight + ' > ' + e.clientHeight });
     if (r.left < c.l - 1 || r.right > c.r + 1 || r.top < c.t - 1 || r.bottom > c.b + 1) problems.push({ scene: id, text, why: 'sliced by a clip' });
