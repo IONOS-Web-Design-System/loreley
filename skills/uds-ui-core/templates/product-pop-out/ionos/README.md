@@ -353,9 +353,9 @@ every other layout; an explicit `size` wins. A shipped card (and `MobilePage`) i
 
 | Card | Height (px) |
 |---|---|
-| `AiSuggestion` | 124 + the title's lines × 26 + the text's lines × 20 (a one-line title over two lines of text: 190); Task 7: a `photo` adds its media block, half the inner width high, + 14 (+ 164 at width 340) |
+| `AiSuggestion` | 124 + the title's lines × 26 + the text's lines × 20 (a one-line title over two lines of text: 190); Task 7: a `photo` adds its media block (half the inner width, less where the card would pass 340; at least 40) + 14 |
 | `IncomingCall` | 152 (a name on two lines: 168) |
-| `StatusCard` | 130 (a glyph or AI disc: 126; a line under the title is beside the disc), + rows: in a box 20 + 28 per row − 8 + 14; checked 34 per row − 10 + 14 (two box rows: 212); Task 7: a `photo` adds its media block, half the inner width high, + 14 |
+| `StatusCard` | 130 (a glyph or AI disc: 126; a line under the title is beside the disc), + rows: in a box 20 + 28 per row − 8 + 14; checked 34 per row − 10 + 14 (two box rows: 212); Task 7: a `photo` adds its media block (half the inner width, less where the card would pass 340; at least 40) + 14 |
 | `ControlCard` | 163 for a title over a slider with its labels and an action (the frame-choice example, with a `label`: 185); + 22 with a `label`; − 8 for a note without an action; choices instead of the slider + 22 |
 | `DomainCard` | 127 |
 | `MobilePage` | round(width × 844 / 390): 433 at width 200, 385 at 178 |
@@ -382,7 +382,7 @@ headline, call to action and nav words left of the mobile page and its pill (`Co
 highlight's zone), and the mobile page keeps a row under its hero where its pill lands (over the photo when there is
 one), so the pill covers none of its words (`sitePageMobile.test.ts` at the six compactFrame shapes). The page's call to
 action shrinks to fit (85 %) before its ellipsis. The AI cards carry the KI badge when `badgeSrc` is given (the catalog's
-`ai-badge-m-aus`).
+`ai-badge-m-aus`). The code variant sets its code in Overpass Mono (agent-svc embeds it for IONOS).
 
 **An illustration's photos (Task 7, UDS-286 part 2, ruling R51).** A plain illustration may carry up to 3 photos (the
 planner's `illustrationImages`; codegen places each by `uds-ui-core/rules/shared/illustration-images.md`). On IONOS large
@@ -390,11 +390,16 @@ they go only where these templates take one: a `frame-hero` photo is the custome
 the same file on its `MobileSite`) or a website builder's page hero (the `Editor`'s `site.photo`: cover-fitted behind
 the hero's words at its radius, under a scrim, 20 % black and darker behind the words; the hero keeps its height); a
 `highlight` photo is the media block of an `AiSuggestion` (what the AI made or edited: it lands with the words) or a
-`StatusCard` (a booked person, product or property): contained above the words, radius 12, half the inner width high,
-cover-fitted, counted in `Card.box`. The app layouts take none. With a photo, the customer page's services row keeps
-left of the mobile page and its words wrap whole (a long word hyphenated) instead of an ellipsis. Without a photo every
-one of them draws exactly as before (`appFramePhoto.test.ts` pins the markup); with one, every slot's words keep their
-budgets (the same check, Task 6l's strict one, with a photo). The code variant sets its code in Overpass Mono (agent-svc embeds it for IONOS).
+`StatusCard` (a booked person, product or property): contained above the words, radius 12, half the inner width high
+but never so high that the card passes the S window on 1280×549 (340 px; at least 40), cover-fitted with its upper part
+kept (`objectPosition: 'center 30%'`), counted in `Card.box`. The app layouts take none. With a photo, a customer page
+whose services do not fit their thirds of the row whole, or would run under the mobile page, keeps the row left of it
+and wraps the words whole (a long word hyphenated) instead of an ellipsis; services that fit keep the row as it was.
+`appFramePhoto.test.ts` pins the markup of the cards and the Editor without a photo, and of the customer page with a
+photo whose services fit (at the six compactFrame shapes), to 05db36c's; with a photo, every slot's words keep their
+budgets (Task 6l's strict check). Ruling R57: the rules never quote the cards' or the Editor's `photo` (layouts.md and
+large-hybrid.md leave it out, `layoutsRuleContracts.test.ts` exempts it): only the images-scoped codegen rule
+(`uds-ui-core/rules/shared/illustration-images.md`) documents it, so a run without images never sees the slot.
 
 Codegen reads these contracts from the rules, never from this file (Task 6d): `uds-wireframe/rules/ionos/layouts.md`
 quotes each layout's and card's contract in its own section (agent-svc inlines only the section of the layout the brief

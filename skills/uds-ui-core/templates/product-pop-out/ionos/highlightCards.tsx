@@ -13,7 +13,8 @@
  * arithmetic as its render), which `CompactFrame` places it by.
  * Task 7 (UDS-286 part 2, ruling R51): `AiSuggestion` and `StatusCard` take an illustration's `photo` (a `highlight`
  * image: what the AI made or edited; a booked person, product or property) as a media block above their words, contained
- * and cover-fitted at the inner radius, half the inner width high. Without it they are byte for byte as before.
+ * and cover-fitted at the inner radius, half the inner width high (fix round 1: less where the words take the room, so a
+ * photo card is never taller than the S window on 1280×549). Without it they are byte for byte as before.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
@@ -81,21 +82,28 @@ const headH = (title: string, line: string | undefined, discSize: number, room: 
 
 const rise = (t: number, px = 8) => ({ opacity: t, transform: `translateY(${(1 - t) * px}px)` });
 
-/** Task 7: the media block's height for a card `width` wide: half its inner width (2 : 1, the photo cover-cropped). */
-const mediaH = (width: number) => Math.round((width - 2 * PAD) / 2);
-/** Task 7: a card's photo, contained in its block at the inner radius (12, the card's 16 less a step), cover-fitted;
- *  `style` its entrance (the AI card's result lands with its words). The card's 14 px gap follows it. */
-function Media({ src, width, style }: { src: string; width: number; style?: CSSProperties }) {
+/** Task 7 fix round 1: the tallest a photo card is drawn, the S window's height on 1280×549 (`compactFrame`), the tightest
+ *  window a highlight floats beside; and the least a media block keeps. At the cards' fullest (a two-line title, three
+ *  lines of text or four rows) the block still keeps 40 px. */
+const CARD_MAX_H = 340;
+const MEDIA_MIN = 40;
+/** Task 7: the media block's height for a card `width` wide whose box without the photo is `base` high: half its inner
+ *  width (2 : 1, the photo cover-cropped), less where the card would pass CARD_MAX_H. */
+const mediaH = (width: number, base: number) => Math.max(MEDIA_MIN, Math.min(Math.round((width - 2 * PAD) / 2), CARD_MAX_H - base - 14));
+/** Task 7: a card's photo, contained in its block at the inner radius (12, the card's 16 less a step), cover-fitted with
+ *  its upper part kept (a face, a product's top: fix round 1); `style` its entrance (the AI card's result lands with its
+ *  words). The card's 14 px gap follows it. */
+function Media({ src, height, style }: { src: string; height: number; style?: CSSProperties }) {
   return (
     <div data-card-photo="" style={{
-      position: 'relative', height: mediaH(width), flexShrink: 0, borderRadius: 12, overflow: 'hidden', backgroundColor: C.subtle, ...style,
+      position: 'relative', height, flexShrink: 0, borderRadius: 12, overflow: 'hidden', backgroundColor: C.subtle, ...style,
     }}>
-      <Img src={src} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+      <Img src={src} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 30%' }} />
     </div>
   );
 }
-/** Task 7: what a photo adds to a card's box: the block and the card's gap under it. */
-const mediaBox = (p: { photo?: string }, width: number) => (p.photo ? mediaH(width) + 14 : 0);
+/** Task 7: what a photo adds to a card's box `base` high: the block and the card's gap under it. */
+const mediaBox = (p: { photo?: string }, width: number, base: number) => (p.photo ? mediaH(width, base) + 14 : 0);
 const pop = (t: number) => ({ opacity: Math.min(1, t * 1.5), transform: `scale(${0.85 + 0.15 * t})`, transformOrigin: 'left center' });
 
 // ------------------------------------------------------------------------------------------------------- AiSuggestion
@@ -115,6 +123,12 @@ const aiFit = (p: AiSuggestionProps) => {
   };
 };
 
+/** The AI card's height without a photo. */
+const aiBase = (p: AiSuggestionProps) => {
+  const f = aiFit(p);
+  return 2 * PAD + 18 + 14 + f.title.lines * lh(26, f.title, 20) + f.text.lines * lh(20, f.text, 14) + 14 + 38;
+};
+
 export function AiSuggestion({ label, title, text, action, width = 340, badgeSrc, photo }: AiSuggestionProps) {
   const beat = useBeat();
   const press = usePress(0.62);
@@ -122,7 +136,7 @@ export function AiSuggestion({ label, title, text, action, width = 340, badgeSrc
   return (
     <HlCard ai width={width} {...(badgeSrc ? { badgeSrc } : {})}>
       {/* Task 7: the AI's image is its result: it lands with the title and the line */}
-      {photo ? <Media src={photo} width={width} style={{ opacity: beat(0.4, 0.52), transform: `scale(${0.96 + 0.04 * beat(0.4, 0.52)})` }} /> : null}
+      {photo ? <Media src={photo} height={mediaH(width, aiBase({ label, title, text, action, width }))} style={{ opacity: beat(0.4, 0.52), transform: `scale(${0.96 + 0.04 * beat(0.4, 0.52)})` }} /> : null}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <AiIcon svg={AI_SVG['filled-sparkles']} size={18} />
         <FitLine t="label" style={{ color: C.aiText }}>{label}</FitLine>
@@ -138,9 +152,9 @@ export function AiSuggestion({ label, title, text, action, width = 340, badgeSrc
 /** Its box as drawn: the label row 18, the title's and the line's lines, the AI action 38, the gaps 14 and padding (Task
  *  7: and a photo's block with its gap). */
 AiSuggestion.box = (p: AiSuggestionProps) => {
-  const f = aiFit(p);
   const width = p.width ?? 340;
-  return { width, height: 2 * PAD + 18 + 14 + f.title.lines * lh(26, f.title, 20) + f.text.lines * lh(20, f.text, 14) + 14 + 38 + mediaBox(p, width) };
+  const base = aiBase(p);
+  return { width, height: base + mediaBox(p, width, base) };
 };
 
 // ------------------------------------------------------------------------------------------------------- IncomingCall
@@ -201,7 +215,7 @@ export function StatusCard({ title, line, glyph, ai = false, rows = [], check = 
   const shown = rows.slice(0, 4);
   return (
     <HlCard ai={ai} width={width} {...(badgeSrc ? { badgeSrc } : {})}>
-      {photo ? <Media src={photo} width={width} /> : null}
+      {photo ? <Media src={photo} height={mediaH(width, statusBase({ title, pill, width, rows, check, ai, ...(line ? { line } : {}), ...(glyph ? { glyph } : {}) }))} /> : null}
       <Head disc={disc} discSize={statusDisc({ title, ai, pill, ...(glyph ? { glyph } : {}) })} title={title} line={line} room={width - 2 * PAD} />
       {shown.length && check ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -236,10 +250,16 @@ export function StatusCard({ title, line, glyph, ai = false, rows = [], check = 
 /** Its box as drawn: the head, the rows (a checklist 24 each, 10 apart; a box 20 each, 8 apart, padded 10), the pill 32. */
 StatusCard.box = (p: StatusCardProps) => {
   const width = p.width ?? 330;
+  const base = statusBase(p);
+  return { width, height: base + mediaBox(p, width, base) };
+};
+/** The status card's height without a photo. */
+function statusBase(p: StatusCardProps): number {
+  const width = p.width ?? 330;
   const n = Math.min(4, p.rows?.length ?? 0);
   const rows = !n ? 0 : p.check ? 24 * n + 10 * (n - 1) : 20 + 20 * n + 8 * (n - 1);
-  return { width, height: 2 * PAD + headH(p.title, p.line, statusDisc(p), width - 2 * PAD) + 14 + (n ? rows + 14 : 0) + 32 + mediaBox(p, width) };
-};
+  return 2 * PAD + headH(p.title, p.line, statusDisc(p), width - 2 * PAD) + 14 + (n ? rows + 14 : 0) + 32;
+}
 
 // ------------------------------------------------------------------------------------------------------- ControlCard
 

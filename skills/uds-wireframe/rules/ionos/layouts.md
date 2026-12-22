@@ -72,7 +72,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
 
 ```tsx
 <Editor product width height frame?="app" | "shell" sections={['Header', 'Leistungen', 'Referenzen', 'Kontakt']} selected?={0} publish?="Veröffentlichen"
-  site={{ name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text?, cta?: 'Termin anfragen', photo? }}
+  site={{ name: 'Holzwerk Maier', headline: 'Handwerk mit Leidenschaft', text?, cta?: 'Termin anfragen' }}
   services?={[{ label: 'Möbelbau', glyph?: 'home' }]}          // 2–3 tiles under the hero: give them (the page's service row)
   theme?={['#003D8F', '#0B6E4F']}                              // the page's colour; [from, to] recolours it
   code?={['import { deploy } from …']}                         // code variant: a code pane + deploy row; 6–12 lines
@@ -151,7 +151,7 @@ The customer's finished website: the page directly on the `ContainerShell` (`./u
 `./uds/ionos/highlightCards`; an AI result or suggestion and its action. `badgeSrc={staticFile('ai-badge-m-aus.png')}` only when the Brand elements list `ai-badge-m-aus` (the card places the KI badge on its corner).
 
 ```tsx
-<AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? photo? />
+<AiSuggestion label="KI-Vorschlag" title="Angebot nachfassen" text="Hannah Schmitt hat seit 9 Tagen nicht geantwortet." action="E-Mail-Entwurf öffnen" width?={340} badgeSrc? />
 // budgets AiSuggestion: label ≤ 50, title ≤ 54, text ≤ 60, action ≤ 34
 ```
 
@@ -170,7 +170,7 @@ The customer's finished website: the page directly on the `ContainerShell` (`./u
 
 ```tsx
 <StatusCard title="Tobias Richter" line?="Online gebucht" glyph?="calendar" ai? check?           // check: rows tick themselves
-  rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? photo? />
+  rows?={[{ glyph?: 'calendar', text: 'Di., 15. Dez. · 10:00', value?: '45 €' }]} pill="Bestätigt" width?={330} badgeSrc? />
 // budgets StatusCard: title ≤ 50, line ≤ 40, rows[].text ≤ 36, rows[].value ≤ 16, pill ≤ 24
 ```
 

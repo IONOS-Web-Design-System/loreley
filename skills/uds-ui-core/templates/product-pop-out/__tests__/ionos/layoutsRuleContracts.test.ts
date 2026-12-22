@@ -26,8 +26,14 @@ function ruleTags(rule: string): { name: string; props: string[] }[] {
   return [...blocks, ...spans].flatMap((src) => contractTags(src));
 }
 
+/** Task 7 fix round 1 (ruling R57): the props the rules never quote. An illustration's `photo` slots are documented only in
+ *  the images-scoped codegen rule (`uds-ui-core/rules/shared/illustration-images.md`), so a run without images, and every
+ *  hybrid, never sees them; the README (and the props types) keep them. The Editor's is a key of its `site`. */
+export const RULE_OMITTED: Record<string, string[]> = { AiSuggestion: ['photo'], StatusCard: ['photo'] };
+const RULE_OMITTED_TEXT: Record<string, string> = { AiSuggestion: ' photo?', StatusCard: ' photo?', Editor: ', photo?' };
 const want = (name: string) =>
-  Object.entries(SPECS[name]!).map(([k, v]) => (k === 'children' ? k : v === 'optional' ? `${k}?` : k)).sort();
+  Object.entries(SPECS[name]!).filter(([k]) => !(RULE_OMITTED[name] ?? []).includes(k))
+    .map(([k, v]) => (k === 'children' ? k : v === 'optional' ? `${k}?` : k)).sort();
 
 describe('the rules state each app-frame component\'s props as its type does (Task 6d)', () => {
   it('both rules exist', () => {
@@ -82,6 +88,15 @@ function readmeContract(name: string): string {
   while (lines[j + 1]?.startsWith('// (')) j += 1;
   return lines.slice(i, j + 1).join('\n');
 }
+/** The README's contract for `name` as the rules quote it: without the `photo` slots (R57). The README must carry each one,
+ *  so the strip is never a no-op. */
+function ruleQuote(name: string): string {
+  const c = readmeContract(name);
+  const omit = RULE_OMITTED_TEXT[name];
+  if (!omit) return c;
+  expect(c.split(omit).length - 1, `${name}: the README states its photo slot once`).toBe(1);
+  return c.replace(omit, '');
+}
 /** The one ```tsx block of the section `heading` (its line up to the next `### `), or undefined. */
 function sectionBlock(text: string, heading: string): string | undefined {
   const at = text.indexOf(`\n${heading}\n`);
@@ -99,11 +114,11 @@ describe('the rules quote the README contracts as Task 6g left them: counts, bud
   });
 
   it.each(LAYOUT_SECTIONS)('layouts.md `%s`: its section\'s contract is the README\'s, its counts and budgets line included', (n) => {
-    expect(sectionBlock(readFileSync(LAYOUTS, 'utf8'), `### \`${n}\``)).toBe(readmeContract(n));
+    expect(sectionBlock(readFileSync(LAYOUTS, 'utf8'), `### \`${n}\``)).toBe(ruleQuote(n));
   });
 
   it.each(CARD_SECTIONS)('layouts.md `%s` (highlight): the README\'s contract and budgets line', (n) => {
-    expect(sectionBlock(readFileSync(LAYOUTS, 'utf8'), `### \`${n}\` (highlight)`)).toBe(readmeContract(n));
+    expect(sectionBlock(readFileSync(LAYOUTS, 'utf8'), `### \`${n}\` (highlight)`)).toBe(ruleQuote(n));
   });
 
   // The README's size line names the Console's threshold; frame-choice.md reaches every plain render, so it states the
@@ -135,7 +150,21 @@ describe('the rules quote the README contracts as Task 6g left them: counts, bud
     const tags = ruleTags(text).filter((t) => SPECS[t.name]);
     expect(tags.map((t) => t.name).sort()).toEqual(['AiSuggestion', 'StatusCard']);
     for (const t of tags) expect([...t.props].sort(), `large-hybrid.md: <${t.name}>`).toEqual(want(t.name));
-    for (const n of ['AiSuggestion', 'StatusCard']) expect(text).toContain(readmeContract(n));
+    for (const n of ['AiSuggestion', 'StatusCard']) expect(text).toContain(ruleQuote(n));
+  });
+
+  // Task 7 fix round 1 (R57): no rule a run without images reads names an illustration's photo slot on the cards or the
+  // Editor's page; the customer site's `photo` (ShellPage, MobileSite) was there before Task 7 and stays.
+  it('layouts.md\'s AiSuggestion, StatusCard and Editor sections and large-hybrid.md never name `photo` (R57)', () => {
+    const layouts = readFileSync(LAYOUTS, 'utf8');
+    for (const h of ['### `AiSuggestion` (highlight)', '### `StatusCard` (highlight)', '### `Editor`']) {
+      const at = layouts.indexOf(`\n${h}\n`);
+      expect(at, h).toBeGreaterThan(0);
+      const next = layouts.indexOf('\n### ', at + 1);
+      expect(layouts.slice(at, next < 0 ? undefined : next), h).not.toMatch(/\bphoto\b/);
+    }
+    expect(readFileSync(HYBRID, 'utf8')).not.toMatch(/\bphoto\?/);
+    for (const n of ['AiSuggestion', 'StatusCard', 'Editor']) expect(readmeContract(n), `the README keeps ${n}'s photo slot`).toMatch(/\bphoto\?/);
   });
 });
 

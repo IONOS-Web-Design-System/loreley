@@ -26,7 +26,9 @@ vi.mock('remotion', async (importOriginal) => {
 
 import { AiSuggestion, StatusCard, type AiSuggestionProps, type StatusCardProps } from '../../ionos/highlightCards';
 import { Editor } from '../../ionos/Editor';
-import { compactFrame } from '../../ionos/compactFrame';
+import { CompactFrame, compactFrame } from '../../ionos/compactFrame';
+import { ContainerShell, ShellPage } from '../../ionos/ContainerShell';
+import { MobilePage, MobileSite } from '../../ionos/MobileSite';
 import { EDITOR_4E85927E, EDITOR_CODE } from './appFrameCases';
 import { BUDGETS, SLOTS, samples } from './appFrameSlots';
 import { appFrameFontsAvailable, layoutInChromium } from './chromium';
@@ -83,6 +85,17 @@ describe('without a photo the cards and the Editor are byte for byte as before (
   });
 });
 
+/** The S window's height on 1280×549, the tightest a highlight card floats beside. */
+const S_WINDOW_549 = compactFrame(1280, 549, 'S').frame.h;
+const LONG_TITLE = 'Datenschutzgrundverordnung geprüft und vollständig dokumentiert';
+const LONG_TEXT = 'Rechenzentrumsstandort Frankfurt, Datenschutzgrundverordnung, Verschlüsselung';
+/** The photo cards at their fullest: a two-line title, three lines of text, four rows (a box or a checklist), each width. */
+const FULLEST: Array<[string, ReactElement]> = [300, 320, 340].flatMap((width) => [
+  [`AiSuggestion ${width}`, h(AiSuggestion, { label: 'KI-Bildbearbeitung', title: LONG_TITLE.slice(0, 54), text: LONG_TEXT.slice(0, 60), action: 'Bild übernehmen', width, photo: PHOTO })],
+  [`StatusCard box ${width}`, h(StatusCard, { title: LONG_TITLE.slice(0, 50), line: 'Online gebucht · 2 Nächte · Seeblick', rows: [1, 2, 3, 4].map((i) => ({ glyph: 'calendar', text: `Zeile ${i}: Fr., 18. Dez. – So., 20. Dez.`.slice(0, 36), value: '240 €' })), pill: 'Bestätigt', width, photo: PHOTO })],
+  [`StatusCard checked ai ${width}`, h(StatusCard, { ai: true, check: true, glyph: 'sparkles', title: LONG_TITLE.slice(0, 50), line: 'Automatisch eingerichtet', rows: [1, 2, 3, 4].map((i) => ({ text: `Schritt ${i}: Datenschutzgrundverordnung` })), pill: 'Fertig', width, photo: PHOTO })],
+] as Array<[string, ReactElement]>);
+
 /** The media block: the element holding the photo's `<img>`, and the img. */
 function mediaOf(markup: string): { block: string; img: string } | null {
   const m = /<div data-card-photo=""[^>]*>(<img[^>]*>)/.exec(markup);
@@ -98,6 +111,8 @@ describe('a highlight card with a photo draws it as its media block above its wo
       expect(media, 'a [data-card-photo] block holding the img').not.toBeNull();
       expect(media!.img).toContain(`src="${PHOTO}"`);
       expect(media!.img).toMatch(/object-fit:cover/);
+      // fix round 1 (minor 6): a person or a product keeps its upper part in a wide crop
+      expect(media!.img).toMatch(/object-position:center 30%/);
       expect(media!.block).toMatch(/border-radius:12px/);
       expect(media!.block).toMatch(/overflow:hidden/);
       // the block is the card's first child: the words follow it
@@ -108,14 +123,25 @@ describe('a highlight card with a photo draws it as its media block above its wo
       expect(m.match(/<img/g)!.length).toBe(1 + (props.badgeSrc ? 1 : 0));
     });
 
-    it(`${name}: its box grows by the media block (half the card's inner width) and the card's 14 px gap`, () => {
+    it(`${name}: its box grows by the media block (half the card's inner width, capped so the card fits the S window) and the card's 14 px gap`, () => {
       for (const width of [300, 320, 330, 340]) {
         const base = (card.box as (p: unknown) => { width: number; height: number })({ ...props, width });
         const withPhoto = (card.box as (p: unknown) => { width: number; height: number })({ ...props, width, photo: PHOTO });
-        expect(withPhoto).toEqual({ width, height: base.height + Math.round((width - 40) / 2) + 14 });
+        const media = Math.max(40, Math.min(Math.round((width - 40) / 2), S_WINDOW_549 - base.height - 14));
+        expect(withPhoto).toEqual({ width, height: base.height + media + 14 });
       }
     });
   }
+
+  // fix round 1 (minor 11): a photo card is never taller than the S window on 1280×549 (340), the tightest window a card
+  // floats beside: the media block gives way (to 40 px at the least) where the words take the room
+  it('a photo card at its contract\'s fullest is never taller than the S window on 1280×549', () => {
+    expect(S_WINDOW_549).toBe(340);
+    for (const [label, el] of FULLEST) {
+      const box = (el.type as unknown as { box: (p: unknown) => { height: number } }).box(el.props);
+      expect(box.height, label).toBeLessThanOrEqual(S_WINDOW_549);
+    }
+  });
 
   it('the AI card\'s photo is its result: it lands with the title and the line (40–52 %), the box drawn from the first frame', () => {
     const op = (f: number) => { at(f, 120); const b = mediaOf(html(h(AiSuggestion, { ...AI, photo: PHOTO })))!.block; return Number(/opacity:([\d.]+)/.exec(b)?.[1] ?? 1); };
@@ -220,6 +246,83 @@ describe.skipIf(!appFrameFontsAvailable())('with a photo, the customer page\'s s
     for (const k of ['S', 'M']) {
       expect(got[k]!.words, `${k}: the services are drawn`).toBe(3);
       expect(got[k]!.over, `${k}: a service under the mobile page`).toEqual([]);
+    }
+  }, 60_000);
+});
+
+// Task 7 fix round 1, ruling R56: the services fix (the row left of the highlight, the words wrapping) applies only where
+// the services do not fit. A photo page whose services fit their thirds of the row whole and clear of the mobile page
+// draws exactly what 05db36c drew (a stored run since the 12-21 deploy re-renders unchanged): its markup is pinned at
+// the six compactFrame shapes, with the mobile page at its corner as the composition ships it.
+const SITE_SHAPES = [[1280, 720], [1280, 549], [1080, 1080], [1280, 960], [1600, 600], [720, 1280]] as const;
+/** Services that fit at every shape (short words; the third tile's clear of the phone at the narrowest page). */
+const FITTING = { name: 'Café Aroma', headline: 'Frühstück am Marktplatz', cta: 'Tisch reservieren', links: ['Karte', 'Kontakt'],
+  services: ['Kaffee', 'Kuchen'] };
+const sitePhotoScene = (W: number, H: number, services: string[]): ReactElement => {
+  clock.width = W; clock.height = H;
+  const width = H < 600 ? 178 : 200;
+  const mobile = h(MobilePage, { width, pill: 'Automatisch mobiloptimiert',
+    children: h(MobileSite, { name: FITTING.name, headline: FITTING.headline, cta: 'Reservieren', photo: PHOTO }) });
+  return h(CompactFrame, { corner: 'bottom-right', highlight: { node: mobile, width, height: 0, inside: H < 600 ? 0.7 : 0.62 },
+    children: (w: number, hh: number) => h(ContainerShell, { width: w, height: hh, railIcons: ['layout', 'pen', 'image', 'color-palette'], areas: [
+      h(ShellPage, { ...FITTING, services, photo: PHOTO })] }) });
+};
+/** sha256 (16 hex) of each shape's markup with FITTING's services, taken on 05db36c's siteLayouts.tsx. */
+const PINNED_SITE: Record<string, string> = {
+  '1280x720': 'c48a7e5b1eaa5446', '1280x549': '26c08d45bb8390e9', '1080x1080': 'fdf81a8cc907a343',
+  '1280x960': '4bdd21267734d3f7', '1600x600': '24ed4c1201eff850', '720x1280': '490e4a39403d28e6',
+};
+
+describe('a photo page whose services fit is byte for byte 05db36c\'s (Task 7 fix round 1, R56)', () => {
+  it.each(SITE_SHAPES)('%i×%i', (W, H) => {
+    at(119, 120);
+    const got = sha(html(sitePhotoScene(W, H, FITTING.services)));
+    if (process.env.PRINT_PINS) console.log(`  '${W}x${H}': '${got}',`);
+    expect(got).toBe(PINNED_SITE[`${W}x${H}`]);
+    clock.width = 1280; clock.height = 720;
+  });
+
+  it.skipIf(!appFrameFontsAvailable())('in Chromium, the fitting services kept as before show whole and clear of the mobile page at every shape', () => {
+    at(119, 120);
+    const scenes = SITE_SHAPES.map(([W, H]) => `<div data-scene="${W}x${H}" style="position:relative;width:${W}px;height:${H}px;margin:10px">${html(sitePhotoScene(W, H, FITTING.services))}</div>`);
+    clock.width = 1280; clock.height = 720;
+    const got = layoutInChromium<Record<string, { words: string[]; bad: string[] }>>(scenes.join(''), `const out = {};
+      for (const sc of document.querySelectorAll('[data-scene]')) {
+        const phone = sc.querySelector('[data-mobile-page]').getBoundingClientRect();
+        const spans = [...sc.querySelectorAll('[data-site-service] + span')];
+        out[sc.getAttribute('data-scene')] = { words: spans.map((s) => s.textContent), bad: spans.filter((s) => {
+          const r = s.getBoundingClientRect();
+          const range = document.createRange(); range.selectNodeContents(s);
+          return (r.right > phone.left && r.bottom > phone.top) || range.getBoundingClientRect().width > r.width + 0.01;
+        }).map((s) => s.textContent) };
+      }
+      return out;`);
+    for (const [W, H] of SITE_SHAPES) {
+      expect(got[`${W}x${H}`]!.words, `${W}x${H}`).toEqual(FITTING.services);
+      expect(got[`${W}x${H}`]!.bad, `${W}x${H}: cut or under the phone`).toEqual([]);
+    }
+  }, 60_000);
+
+  it('services that do not fit take the fixed row: left of the highlight, the words wrapping', () => {
+    at(119, 120);
+    const m = html(sitePhotoScene(1280, 549, ['Küchen', 'Innenausbau und Treppen', 'Innenausbau']));
+    expect(m).toContain('data-site-services');
+    expect(m).not.toMatch(/text-overflow:ellipsis[^"]*">Innenausbau und Treppen/);
+    clock.width = 1280; clock.height = 720;
+  });
+});
+
+describe.skipIf(!appFrameFontsAvailable())('the photo cards\' drawn boxes are their `box` (fix round 1, minor 11)', () => {
+  it('the fullest photo cards measure their box height within 1 px, at most the S window', () => {
+    at(119, 120);
+    const markup = renderToStaticMarkup(h('div', null, ...FULLEST.map(([id, el], i) => h('div', { key: i, 'data-card': id, style: { position: 'relative', margin: 40, width: 'fit-content' } }, el))));
+    const got = layoutInChromium<Record<string, number>>(markup, `const out = {};
+      for (const c of document.querySelectorAll('[data-card]')) out[c.getAttribute('data-card')] = c.querySelector('[data-highlight-card]').offsetHeight;
+      return out;`);
+    for (const [id, el] of FULLEST) {
+      const box = (el.type as unknown as { box: (p: unknown) => { height: number } }).box(el.props);
+      expect(Math.abs(got[id]! - box.height), `${id}: drawn ${got[id]}, box ${box.height}`).toBeLessThanOrEqual(1);
+      expect(got[id]!, id).toBeLessThanOrEqual(S_WINDOW_549 + 1);
     }
   }, 60_000);
 });

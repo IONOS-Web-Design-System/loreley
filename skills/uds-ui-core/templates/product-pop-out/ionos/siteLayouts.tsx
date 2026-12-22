@@ -154,9 +154,14 @@ function SitePage({ name: siteName, headline, cta, photo, links, text, services,
     </div>
   );
   if (photo) {
-    // Task 7 (UDS-286 part 2: a frame-hero image is this page's photo): the services under the photo keep left of the
-    // highlight, as the list does without a photo, and wrap whole (a long word hyphenated) instead of an ellipsis
-    const rowW = Math.min(W, leftOf(260) + 4);
+    // Task 7 (UDS-286 part 2: a frame-hero image is this page's photo): services that do not fit their third of the row
+    // whole, or that would run under the highlight, keep left of it, as the list does without a photo, and wrap whole (a
+    // long word hyphenated) instead of an ellipsis. Fix round 1 (R56): services that fit keep the row as it was (05db36c,
+    // byte for byte), so a stored run re-renders unchanged.
+    const limit = leftOf(260);
+    const third = (W - 2 * 6) / 3;
+    const fits = (services ?? []).slice(0, 3).every((s, k) => !s || (boardW(s, 6, 600) <= third - 9 - 3 && k * (third + 6) + 12 + boardW(s, 6, 600) <= limit));
+    const rowW = Math.min(W, limit + 4);
     const tileText = (rowW - 2 * 6) / 3 - 9 - 3;
     return (
       <div style={ROOT_OPEN}>
@@ -174,13 +179,23 @@ function SitePage({ name: siteName, headline, cta, photo, links, text, services,
             </div>
           </Bleed>
         </div>
-        <div data-site-services="" style={{ display: 'flex', gap: 6, paddingTop: 6, flexShrink: 0, width: rowW }}>
-          {[0, 1, 2].map((i) => (
-            <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
-              {services?.[i] ? <><div data-site-service="" style={{ display: 'flex', flexShrink: 0 }}><FlatIcon svg={serviceGlyph} size={9} colour={BUTTON_BLUE} /></div><span style={{ ...label(6), color: INK, fontWeight: 600, minWidth: 0, whiteSpace: 'normal', hyphens: 'manual', overflowWrap: 'anywhere', ...clampLines(3) }}>{wrapBoard(services[i], tileText, 6, 600)}</span></> : null}
-            </div>
-          ))}
-        </div>
+        {fits ? (
+          <div style={{ display: 'flex', gap: 6, paddingTop: 6, flexShrink: 0 }}>
+            {[0, 1, 2].map((i) => (
+              <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
+                {services?.[i] ? <><div data-site-service="" style={{ display: 'flex', flexShrink: 0 }}><FlatIcon svg={serviceGlyph} size={9} colour={BUTTON_BLUE} /></div><span style={{ ...label(6), color: INK, fontWeight: 600, ...ELLIPSIS }}>{services[i]}</span></> : null}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div data-site-services="" style={{ display: 'flex', gap: 6, paddingTop: 6, flexShrink: 0, width: rowW }}>
+            {[0, 1, 2].map((i) => (
+              <div key={i} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
+                {services?.[i] ? <><div data-site-service="" style={{ display: 'flex', flexShrink: 0 }}><FlatIcon svg={serviceGlyph} size={9} colour={BUTTON_BLUE} /></div><span style={{ ...label(6), color: INK, fontWeight: 600, minWidth: 0, whiteSpace: 'normal', hyphens: 'manual', overflowWrap: 'anywhere', ...clampLines(3) }}>{wrapBoard(services[i], tileText, 6, 600)}</span></> : null}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
