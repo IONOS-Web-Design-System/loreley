@@ -353,9 +353,9 @@ every other layout; an explicit `size` wins. A shipped card (and `MobilePage`) i
 
 | Card | Height (px) |
 |---|---|
-| `AiSuggestion` | 124 + the title's lines × 26 + the text's lines × 20 (a one-line title over two lines of text: 190); Task 7: a `photo` adds its media block (half the inner width, less where the card would pass 340; at least 40) + 14 |
+| `AiSuggestion` | 124 + the title's lines × 26 + the text's lines × 20 (a one-line title over two lines of text: 190); Task 7: a `photo` adds its media block (half the inner width, less where the card would pass 340; at least 40; Task 7b: on a canvas under 600 px high a third of the inner width, less where the card would pass 45 % of the canvas height) + 14 |
 | `IncomingCall` | 152 (a name on two lines: 168) |
-| `StatusCard` | 130 (a glyph or AI disc: 126; a line under the title is beside the disc), + rows: in a box 20 + 28 per row − 8 + 14; checked 34 per row − 10 + 14 (two box rows: 212); Task 7: a `photo` adds its media block (half the inner width, less where the card would pass 340; at least 40) + 14 |
+| `StatusCard` | 130 (a glyph or AI disc: 126; a line under the title is beside the disc), + rows: in a box 20 + 28 per row − 8 + 14; checked 34 per row − 10 + 14 (two box rows: 212); Task 7: a `photo` adds its media block (half the inner width, less where the card would pass 340; at least 40; Task 7b: on a canvas under 600 px high a third of the inner width, less where the card would pass 45 % of the canvas height) + 14 |
 | `ControlCard` | 163 for a title over a slider with its labels and an action (the frame-choice example, with a `label`: 185); + 22 with a `label`; − 8 for a note without an action; choices instead of the slider + 22 |
 | `DomainCard` | 127 |
 | `MobilePage` | round(width × 844 / 390): 433 at width 200, 385 at 178 |
@@ -392,7 +392,10 @@ the hero's words at its radius, under a scrim, 20 % black and darker behind the 
 `highlight` photo is the media block of an `AiSuggestion` (what the AI made or edited: it lands with the words) or a
 `StatusCard` (a booked person, product or property): contained above the words, radius 12, half the inner width high
 but never so high that the card passes the S window on 1280×549 (340 px; at least 40), cover-fitted with its upper part
-kept (`objectPosition: 'center 30%'`), counted in `Card.box`. The app layouts take none. With a photo, a customer page
+kept (`objectPosition: 'center 30%'`), counted in `Card.box`. Task 7b: on a canvas under 600 px high the block is a
+short strip, a third of the inner width high (3 : 1) and no higher than keeps the card at 45 % of the canvas height
+(247 px on 1280×549; at least 40), so the card stays low at its corner, clear of the shell rail's upper icons;
+`Card.box(props, canvas)` states it on the composition's canvas, which `CompactFrame` passes. The app layouts take none. With a photo, a customer page
 whose services do not fit their thirds of the row whole, or would run under the mobile page, keeps the row left of it
 and wraps the words whole (a long word hyphenated) instead of an ellipsis; services that fit keep the row as it was.
 `appFramePhoto.test.ts` pins the markup of the cards and the Editor without a photo, and of the customer page with a

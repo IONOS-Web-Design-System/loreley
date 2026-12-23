@@ -100,7 +100,8 @@ export type CompactFrameProps = {
  */
 export type CompactSized = { compactSize?: (canvasW: number, canvasH: number) => FrameSize };
 export type CardBoxed = {
-  box?: (props: never) => { width: number; height: number };
+  /** Task 7b: `canvas` is the composition's size (a photo card's media block is shorter on a short canvas) */
+  box?: (props: never, canvas?: { width: number; height: number }) => { width: number; height: number };
   /** how far the card draws past its box's left edge (the mobile page's pill), for `HighlightZone` */
   reach?: (props: never) => { left: number };
 };
@@ -117,10 +118,10 @@ const staticOf = <K extends 'compactSize' | 'box' | 'reach'>(node: ReactNode, ke
   (isValidElement(node) && (typeof node.type === 'function' || typeof node.type === 'object')
     ? (node.type as CompactSized & CardBoxed)[key] : undefined);
 
-/** The highlight's box: the shipped card's own, else the given one. */
-export function highlightBox(highlight: { node: ReactNode; width: number; height: number }): { width: number; height: number } {
+/** The highlight's box: the shipped card's own (Task 7b: on `canvas`, the composition's), else the given one. */
+export function highlightBox(highlight: { node: ReactNode; width: number; height: number }, canvas?: { width: number; height: number }): { width: number; height: number } {
   const box = staticOf(highlight.node, 'box');
-  return box && isValidElement(highlight.node) ? box(highlight.node.props as never) : { width: highlight.width, height: highlight.height };
+  return box && isValidElement(highlight.node) ? box(highlight.node.props as never, canvas) : { width: highlight.width, height: highlight.height };
 }
 
 const HOLD = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
@@ -128,7 +129,7 @@ const HOLD = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 export function CompactFrame({ size, corner = 'bottom-left', highlight, children }: CompactFrameProps) {
   const frame = useCurrentFrame();
   const { width: W, height: H, durationInFrames: d } = useVideoConfig();
-  const own = highlight ? highlightBox(highlight) : undefined;
+  const own = highlight ? highlightBox(highlight, { width: W, height: H }) : undefined;
   const geometry = (s: FrameSize) => compactFrame(W, H, s, highlight && own ? { width: own.width, height: own.height, corner, ...(highlight.inside !== undefined ? { inside: highlight.inside } : {}) } : undefined);
   // the layout's default size: read from the element the layout's render prop returns at M (a pure call: it builds
   // elements), and asked again at that size when it is another

@@ -15,6 +15,9 @@
  * image: what the AI made or edited; a booked person, product or property) as a media block above their words, contained
  * and cover-fitted at the inner radius, half the inner width high (fix round 1: less where the words take the room, so a
  * photo card is never taller than the S window on 1280×549). Without it they are byte for byte as before.
+ * Task 7b (UDS-286 Part 2 live test: a photo card 331 px tall on 1280×549 covered the shell's rail and the page): on a
+ * canvas under 600 px high the media block is a short strip, at most 3 : 1 and no higher than keeps the card at 45 % of
+ * the canvas height (247 px on 549); `Card.box(props, canvas)` states it. A taller canvas keeps Task 7's block.
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
@@ -87,9 +90,16 @@ const rise = (t: number, px = 8) => ({ opacity: t, transform: `translateY(${(1 -
  *  lines of text or four rows) the block still keeps 40 px. */
 const CARD_MAX_H = 340;
 const MEDIA_MIN = 40;
+/** Task 7b: a canvas under this height is short, and there the card with its photo takes at most this share of it. */
+const SHORT_CANVAS = 600;
+const SHORT_SHARE = 0.45;
 /** Task 7: the media block's height for a card `width` wide whose box without the photo is `base` high: half its inner
- *  width (2 : 1, the photo cover-cropped), less where the card would pass CARD_MAX_H. */
-const mediaH = (width: number, base: number) => Math.max(MEDIA_MIN, Math.min(Math.round((width - 2 * PAD) / 2), CARD_MAX_H - base - 14));
+ *  width (2 : 1, the photo cover-cropped), less where the card would pass CARD_MAX_H. Task 7b: on a short canvas
+ *  (`canvasH` under SHORT_CANVAS) a strip a third of the inner width high (3 : 1), less where the card would pass
+ *  SHORT_SHARE of the canvas height; at least MEDIA_MIN either way. Without `canvasH`, the taller canvas's block. */
+const mediaH = (width: number, base: number, canvasH?: number) => (canvasH !== undefined && canvasH < SHORT_CANVAS
+  ? Math.max(MEDIA_MIN, Math.min(Math.round((width - 2 * PAD) / 3), Math.round(SHORT_SHARE * canvasH) - base - 14))
+  : Math.max(MEDIA_MIN, Math.min(Math.round((width - 2 * PAD) / 2), CARD_MAX_H - base - 14)));
 /** Task 7: a card's photo, contained in its block at the inner radius (12, the card's 16 less a step), cover-fitted with
  *  its upper part kept (a face, a product's top: fix round 1); `style` its entrance (the AI card's result lands with its
  *  words). The card's 14 px gap follows it. */
@@ -102,8 +112,11 @@ function Media({ src, height, style }: { src: string; height: number; style?: CS
     </div>
   );
 }
-/** Task 7: what a photo adds to a card's box `base` high: the block and the card's gap under it. */
-const mediaBox = (p: { photo?: string }, width: number, base: number) => (p.photo ? mediaH(width, base) + 14 : 0);
+/** Task 7: what a photo adds to a card's box `base` high: the block and the card's gap under it (Task 7b: on the canvas
+ *  `canvasH` high). */
+const mediaBox = (p: { photo?: string }, width: number, base: number, canvasH?: number) => (p.photo ? mediaH(width, base, canvasH) + 14 : 0);
+/** Task 7b: the canvas a card's box is stated for (CompactFrame passes the composition's). */
+export type CardCanvas = { width: number; height: number };
 const pop = (t: number) => ({ opacity: Math.min(1, t * 1.5), transform: `scale(${0.85 + 0.15 * t})`, transformOrigin: 'left center' });
 
 // ------------------------------------------------------------------------------------------------------- AiSuggestion
@@ -132,11 +145,12 @@ const aiBase = (p: AiSuggestionProps) => {
 export function AiSuggestion({ label, title, text, action, width = 340, badgeSrc, photo }: AiSuggestionProps) {
   const beat = useBeat();
   const press = usePress(0.62);
+  const { height: canvasH } = useVideoConfig();
   const { inner } = aiFit({ label, title, text, action, width });
   return (
     <HlCard ai width={width} {...(badgeSrc ? { badgeSrc } : {})}>
       {/* Task 7: the AI's image is its result: it lands with the title and the line */}
-      {photo ? <Media src={photo} height={mediaH(width, aiBase({ label, title, text, action, width }))} style={{ opacity: beat(0.4, 0.52), transform: `scale(${0.96 + 0.04 * beat(0.4, 0.52)})` }} /> : null}
+      {photo ? <Media src={photo} height={mediaH(width, aiBase({ label, title, text, action, width }), canvasH)} style={{ opacity: beat(0.4, 0.52), transform: `scale(${0.96 + 0.04 * beat(0.4, 0.52)})` }} /> : null}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <AiIcon svg={AI_SVG['filled-sparkles']} size={18} />
         <FitLine t="label" style={{ color: C.aiText }}>{label}</FitLine>
@@ -150,11 +164,11 @@ export function AiSuggestion({ label, title, text, action, width = 340, badgeSrc
   );
 }
 /** Its box as drawn: the label row 18, the title's and the line's lines, the AI action 38, the gaps 14 and padding (Task
- *  7: and a photo's block with its gap). */
-AiSuggestion.box = (p: AiSuggestionProps) => {
+ *  7: and a photo's block with its gap; Task 7b: on `canvas`, the composition's, which a short block depends on). */
+AiSuggestion.box = (p: AiSuggestionProps, canvas?: CardCanvas) => {
   const width = p.width ?? 340;
   const base = aiBase(p);
-  return { width, height: base + mediaBox(p, width, base) };
+  return { width, height: base + mediaBox(p, width, base, canvas?.height) };
 };
 
 // ------------------------------------------------------------------------------------------------------- IncomingCall
@@ -211,11 +225,12 @@ const statusDisc = (p: StatusCardProps) => (p.ai || p.glyph ? 40 : 44);
 export function StatusCard({ title, line, glyph, ai = false, rows = [], check = false, pill, width = 330, badgeSrc, photo }: StatusCardProps) {
   const beat = useBeat();
   const land = beat(0.62, 0.72, POP);
+  const { height: canvasH } = useVideoConfig();
   const disc = ai ? <AiDisc glyph={glyph} /> : glyph ? <Avatar glyph={glyph} size={40} /> : <Avatar name={title} size={44} />;
   const shown = rows.slice(0, 4);
   return (
     <HlCard ai={ai} width={width} {...(badgeSrc ? { badgeSrc } : {})}>
-      {photo ? <Media src={photo} height={mediaH(width, statusBase({ title, pill, width, rows, check, ai, ...(line ? { line } : {}), ...(glyph ? { glyph } : {}) }))} /> : null}
+      {photo ? <Media src={photo} height={mediaH(width, statusBase({ title, pill, width, rows, check, ai, ...(line ? { line } : {}), ...(glyph ? { glyph } : {}) }), canvasH)} /> : null}
       <Head disc={disc} discSize={statusDisc({ title, ai, pill, ...(glyph ? { glyph } : {}) })} title={title} line={line} room={width - 2 * PAD} />
       {shown.length && check ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -247,11 +262,12 @@ export function StatusCard({ title, line, glyph, ai = false, rows = [], check = 
     </HlCard>
   );
 }
-/** Its box as drawn: the head, the rows (a checklist 24 each, 10 apart; a box 20 each, 8 apart, padded 10), the pill 32. */
-StatusCard.box = (p: StatusCardProps) => {
+/** Its box as drawn: the head, the rows (a checklist 24 each, 10 apart; a box 20 each, 8 apart, padded 10), the pill 32
+ *  (Task 7b: a photo's block on `canvas`, as AiSuggestion's). */
+StatusCard.box = (p: StatusCardProps, canvas?: CardCanvas) => {
   const width = p.width ?? 330;
   const base = statusBase(p);
-  return { width, height: base + mediaBox(p, width, base) };
+  return { width, height: base + mediaBox(p, width, base, canvas?.height) };
 };
 /** The status card's height without a photo. */
 function statusBase(p: StatusCardProps): number {

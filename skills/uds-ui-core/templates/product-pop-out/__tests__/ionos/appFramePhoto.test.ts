@@ -312,7 +312,137 @@ describe('a photo page whose services fit is byte for byte 05db36c\'s (Task 7 fi
   });
 });
 
+// Task 7b (UDS-286 Part 2 live test, ia-f3052969: an AiSuggestion with a photo 331 px tall on 1280×549, +167 px, over
+// the shell's rail and the page): on a canvas under 600 px high the media block is a short strip, at most 3 : 1 (a third
+// of the inner width high) and no higher than keeps the card at 45 % of the canvas height (247 px on 549; at least 40 px
+// still). `Card.box(props, canvas)` states it, so CompactFrame places the card by the height drawn. On a taller canvas the
+// block is Task 7's (pinned below, byte for byte).
+const SHORT = { width: 1280, height: 549 };
+const TALL = { width: 1280, height: 720 };
+type Boxed = (p: unknown, canvas?: { width: number; height: number }) => { width: number; height: number };
+/** sha256 (16 hex) of the photo cards' markup at 1280×720, at each of FRAMES, taken before Task 7b (loreley 95cdb3a). */
+const PINNED_TALL_PHOTO: Record<string, string[]> = {
+  'AiSuggestion photo': ['afca778f914a636c', 'f535b5af0865964c', 'f535b5af0865964c', '2852fa094e589210', 'afca778f914a636c', 'b58f9621ded6bfcf', 'afca778f914a636c'],
+  'StatusCard photo': ['4ffaf6155ae1e8fa', 'dee98d06c81c64ac', 'dee98d06c81c64ac', 'dee98d06c81c64ac', '00d53c09c4ebdf35', 'e3933752f74e5993', '4ffaf6155ae1e8fa'],
+};
+
+describe('on a canvas under 600 px high a photo card\'s media block is a short strip (Task 7b)', () => {
+  for (const [name, card, props] of [['AiSuggestion', AiSuggestion, AI], ['StatusCard', StatusCard, BOOKED]] as const) {
+    it(`${name}: at 1280×549 the block is at most 3 : 1 and the card at most 45 % of the canvas; at 1280×720 Task 7's block`, () => {
+      for (const width of [320, 330, 340]) {
+        const box = card.box as unknown as Boxed;
+        const base = box({ ...props, width }).height;
+        const inner = width - 40;
+        const short = box({ ...props, width, photo: PHOTO }, SHORT).height;
+        const media = short - base - 14;
+        expect(media, `${name} ${width}: the strip`).toBe(Math.max(40, Math.min(Math.round(inner / 3), Math.round(0.45 * 549) - base - 14)));
+        expect(media, `${name} ${width}: at most 3 : 1`).toBeLessThanOrEqual(Math.round(inner / 3));
+        expect(short, `${name} ${width}: at most 45 % of 549`).toBeLessThanOrEqual(247);
+        // a taller canvas keeps Task 7's block, as `box` without a canvas states it
+        expect(box({ ...props, width, photo: PHOTO }, TALL)).toEqual(box({ ...props, width, photo: PHOTO }));
+        expect(box({ ...props, width, photo: PHOTO }, { width: 1280, height: 600 })).toEqual(box({ ...props, width, photo: PHOTO }));
+        // without a photo the box ignores the canvas
+        expect(box({ ...props, width }, SHORT)).toEqual(box({ ...props, width }));
+      }
+    });
+  }
+
+  it('the live test\'s card (ia-f3052969: AiSuggestion 340 with the catalog photo) is 247 px on 1280×549, not 331', () => {
+    const p = { label: 'AI Image Generator', title: 'Bakery storefront', text: 'Generated photo ready for the hero section.', action: 'Apply to hero', width: 340, photo: PHOTO };
+    expect((AiSuggestion.box as unknown as Boxed)(p, SHORT).height).toBe(247);
+  });
+
+  it('the card draws the block its box states: the media block\'s height follows the canvas', () => {
+    for (const [H, canvas] of [[549, SHORT], [720, TALL]] as const) {
+      clock.height = H; at(119, 120);
+      for (const [card, props] of [[AiSuggestion, AI], [StatusCard, BOOKED]] as const) {
+        const box = card.box as unknown as Boxed;
+        const media = box({ ...props, photo: PHOTO }, canvas).height - box(props).height - 14;
+        const block = mediaOf(html(h(card as never, { ...props, photo: PHOTO } as never)))!.block;
+        expect(block, `${H}`).toContain(`height:${media}px`);
+      }
+    }
+    clock.height = 720;
+  });
+
+  it('at 1280×720 the photo cards\' markup is byte for byte as before (Task 7\'s block)', () => {
+    clock.height = 720;
+    for (const [name, el] of [['AiSuggestion photo', () => h(AiSuggestion, { ...AI, photo: PHOTO })], ['StatusCard photo', () => h(StatusCard, { ...BOOKED, photo: PHOTO })]] as const) {
+      const got = FRAMES.map(([f, d]) => { at(f, d); return sha(html(el())); });
+      if (process.env.PRINT_PINS) console.log(`  '${name}': ${JSON.stringify(got)},`);
+      expect(got, name).toEqual(PINNED_TALL_PHOTO[name]);
+    }
+    at(119, 120);
+  });
+
+  it('CompactFrame places the card by the box drawn on the canvas', () => {
+    for (const [H, canvas] of [[549, SHORT], [720, TALL]] as const) {
+      clock.width = 1280; clock.height = H; at(119, 120);
+      const card = h(AiSuggestion, { ...AI, width: 340, photo: PHOTO });
+      const m = html(h(CompactFrame, { corner: 'bottom-left', highlight: { node: card, width: 0, height: 0 }, children: (w: number, hh: number) => h(Editor, { ...EDITOR_4E85927E, frame: 'shell', width: w, height: hh }) }));
+      const own = (AiSuggestion.box as unknown as Boxed)({ ...AI, width: 340, photo: PHOTO }, canvas);
+      const g = compactFrame(1280, H, 'M', { width: own.width, height: own.height, corner: 'bottom-left' });
+      expect(m, `${H}`).toContain(`data-compact-highlight="" style="position:absolute;left:${g.highlight!.x}px;top:${g.highlight!.y}px;width:340px`);
+    }
+    clock.height = 720;
+  });
+});
+
+describe.skipIf(!appFrameFontsAvailable())('on 1280×549 the photo card stays clear of the shell\'s rail at its corner (Task 7b)', () => {
+  // the live test's composition (ia-f3052969): the website builder's Editor in the shell, CompactFrame M, the card at the
+  // bottom-left corner, over the rail's lower end. Before: the card's top sat at the rail's first icon (only it showed).
+  it('at 1280×549 the card\'s top is below the rail\'s third icon (the logo and three of its four icons show); at 1280×720 below all four', () => {
+    at(119, 120);
+    const cards = [320, 330, 340].flatMap((width) => [
+      [`AiSuggestion ${width}`, h(AiSuggestion, { label: 'AI Image Generator', title: 'Bakery storefront', text: 'Generated photo ready for the hero section.', action: 'Apply to hero', width, photo: PHOTO })],
+      [`StatusCard ${width}`, h(StatusCard, { ...BOOKED, width, photo: PHOTO })],
+    ] as Array<[string, ReactElement]>);
+    const scenes: string[] = [];
+    for (const H of [549, 720]) {
+      clock.height = H;
+      for (const [id, card] of cards) {
+        scenes.push(`<div data-scene="${id} ${H}" style="position:relative;width:1280px;height:${H}px;overflow:hidden">${html(h(CompactFrame, {
+          corner: 'bottom-left', highlight: { node: card, width: 0, height: 0 },
+          children: (w: number, hh: number) => h(Editor, { ...EDITOR_4E85927E, frame: 'shell', width: w, height: hh }) }))}</div>`);
+      }
+    }
+    clock.height = 720;
+    const got = layoutInChromium<Record<string, { top: number; h: number; icons: number[] }>>(scenes.join(''), `const o = {};
+      for (const sc of document.querySelectorAll('[data-scene]')) {
+        const c = sc.querySelector('[data-highlight-card]').getBoundingClientRect();
+        // each rail icon's glyph (a masked box inside its button)
+        o[sc.getAttribute('data-scene')] = { top: c.top, h: c.height, icons: [...sc.querySelectorAll('[data-rail-icon] > div')].map((s) => s.getBoundingClientRect().bottom) };
+      }
+      return o;`);
+    for (const [id] of cards) {
+      const s = got[`${id} 549`]!;
+      expect(s.icons.length, id).toBe(4);
+      expect(s.h, `${id} 549: the card's height`).toBeLessThanOrEqual(247 + 1);
+      expect(s.top, `${id} 549: the card's top against the third rail icon`).toBeGreaterThanOrEqual(s.icons[2]!);
+      const t = got[`${id} 720`]!;
+      expect(t.top, `${id} 720: the card's top against the fourth rail icon`).toBeGreaterThanOrEqual(t.icons[3]!);
+    }
+  }, 60_000);
+});
+
 describe.skipIf(!appFrameFontsAvailable())('the photo cards\' drawn boxes are their `box` (fix round 1, minor 11)', () => {
+  // Task 7b: and on 1280×549, where the block is the short strip
+  it('on 1280×549 the photo cards (the fullest and the live test\'s) measure their box on that canvas within 1 px', () => {
+    at(119, 120);
+    clock.height = 549;
+    const live = [320, 330, 340].map((width) => [`AiSuggestion live ${width}`, h(AiSuggestion, { label: 'AI Image Generator', title: 'Bakery storefront', text: 'Generated photo ready for the hero section.', action: 'Apply to hero', width, photo: PHOTO })] as [string, ReactElement]);
+    const all = [...FULLEST, ...live];
+    const markup = renderToStaticMarkup(h('div', null, ...all.map(([id, el], i) => h('div', { key: i, 'data-card': id, style: { position: 'relative', margin: 40, width: 'fit-content' } }, el))));
+    clock.height = 720;
+    const got = layoutInChromium<Record<string, number>>(markup, `const out = {};
+      for (const c of document.querySelectorAll('[data-card]')) out[c.getAttribute('data-card')] = c.querySelector('[data-highlight-card]').offsetHeight;
+      return out;`);
+    for (const [id, el] of all) {
+      const box = (el.type as unknown as { box: Boxed }).box(el.props, SHORT);
+      expect(Math.abs(got[id]! - box.height), `${id}: drawn ${got[id]}, box ${box.height}`).toBeLessThanOrEqual(1);
+    }
+  }, 60_000);
+
   it('the fullest photo cards measure their box height within 1 px, at most the S window', () => {
     at(119, 120);
     const markup = renderToStaticMarkup(h('div', null, ...FULLEST.map(([id, el], i) => h('div', { key: i, 'data-card': id, style: { position: 'relative', margin: 40, width: 'fit-content' } }, el))));
