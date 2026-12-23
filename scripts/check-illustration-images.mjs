@@ -53,6 +53,8 @@
  *  14. R69 (Task 9c, 2026-12-23): the planner rule says when `people` is true, word for word (PEOPLE_PLANNER): the
  *      moderator maps `false` to image-svc's `cast: 'none'` (no person, no showroom, no persona) and `true` to the run's
  *      showroom and persona; image-svc otherwise puts a person in every `scene` photo (8 of 9 Task 11 photos had one).
+ *      Fix round 1: right after it, PEOPLE_PART (a hand or any part of a person counts), so a hands-only, back-of-head or
+ *      partial shot is `true`: a `false` there sends `cast: 'none'` and image-svc drops the hands the `shows` asks for.
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine (a file missing: "read nothing" is never "clean").
  *
@@ -119,6 +121,8 @@ export const WEBSITE_SOURCE = /`\[photo\]`\s+or\s+`\[website\]`|`\[website\]`\s+
 export const PEOPLE_KEY = '"people": true | false';
 /** Rule 14 (R69): when `people` is true. */
 export const PEOPLE_PLANNER = '`true` only when a person is in the photo';
+/** Rule 14, fix round 1: what counts as a person, right after PEOPLE_PLANNER. */
+export const PEOPLE_PART = '(a hand or any part counts)';
 export const WEBSITE_CODEGEN = 'A catalog `[website]` file (a site screenshot) never goes into `ShellPage`\'s or `MobileSite`\'s `photo`.';
 export const CODEGEN_FRONTMATTER = '---\nimages: true\n---\n';
 const HEX = /#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b/;
@@ -183,6 +187,7 @@ export function checkPlanner(text, slots) {
   if (!flat.includes(WEBSITE_PLANNER)) problems.push('planner rule: the `[website]` sentence (R65: never an entry, it stays in `assets`) is missing');
   if (WEBSITE_SOURCE.test(flat)) problems.push('planner rule: the source offers a `[website]` (R65: an offered `[photo]` only)');
   if (!flat.includes(PEOPLE_PLANNER)) problems.push('planner rule: the `people` sentence (PEOPLE_PLANNER, R69: true only when a person is in the photo) is missing or reworded');
+  else if (!flat.includes(`${PEOPLE_PLANNER} ${PEOPLE_PART}`)) problems.push('planner rule: the `people` sentence does not say a hand or any part of a person counts (PEOPLE_PART, R69 fix round 1)');
   return problems;
 }
 
@@ -220,7 +225,7 @@ const OK_PLANNER = `# Illustration images
 
 For IONOS and STRATO only; other brands write no field. \`"illustrationImages": [{ "place": "frame-hero" | "frame-inline" | "highlight", "aspect": "16:9" | "4:3" | "1:1" | "3:4", "source": "catalog:<slug>" | "generate", "shows": "…", ${PEOPLE_KEY} }]\`
 Most briefs need 0 or 1. Caps: at most 3, at most 1 on a small canvas. Source: catalog first. Shows: at most 300 characters.
-No text, logos or claims in an image. People: ${PEOPLE_PLANNER}; a person follows the showroom persona. IONOS large: \`layout: ShellPage\`, \`highlight: StatusCard\`.
+No text, logos or claims in an image. People: ${PEOPLE_PLANNER} ${PEOPLE_PART}; a person follows the showroom persona. IONOS large: \`layout: ShellPage\`, \`highlight: StatusCard\`.
 A contained photo is this field, never mode \`hybrid\` with \`embedStyle: "inline-asset"\`.
 ${SMALL_SENTENCE}
 ${WEBSITE_PLANNER}
@@ -279,6 +284,8 @@ const SELF_TEST = [
   ['13 codegen website sentence missing', 'codegen', OK_CODEGEN.replace(WEBSITE_CODEGEN, ''), OK_SLOTS, '`[website]` sentence'],
   ['2 no people key', 'planner', OK_PLANNER.replace(`, ${PEOPLE_KEY}`, ''), OK_SLOTS, '`"people": true | false` is missing'],
   ['14 people sentence reworded', 'planner', OK_PLANNER.replace(PEOPLE_PLANNER, '`true` when people are relevant'), OK_SLOTS, 'the `people` sentence'],
+  ['14 people part missing', 'planner', OK_PLANNER.replace(` ${PEOPLE_PART}`, ''), OK_SLOTS, 'a hand or any part of a person counts'],
+  ['14 people part moved away', 'planner', OK_PLANNER.replace(` ${PEOPLE_PART}`, '').replace('Most briefs', `${PEOPLE_PART} Most briefs`), OK_SLOTS, 'a hand or any part of a person counts'],
 ];
 const LAYOUTS_OK = '# x\n\n### `Editor`\n\n```tsx\n<Editor site={{ name }} />\n```\n\n### `AiSuggestion` (highlight)\n\n```tsx\n<AiSuggestion label badgeSrc? />\n```\n\n### `StatusCard` (highlight)\n\n```tsx\n<StatusCard title badgeSrc? />\n```\n';
 /** Rule 11's fixtures: [name, layouts.md, large-hybrid.md, the problem text it must raise]. */
