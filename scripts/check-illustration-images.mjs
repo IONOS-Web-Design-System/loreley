@@ -43,9 +43,14 @@
  *  11. R57: the codegen rule alone documents the cards' and the Editor's `photo`. layouts.md's `AiSuggestion`,
  *      `StatusCard` and `Editor` sections and large-hybrid.md never name `photo`, so a run without images, and every photo
  *      hybrid, never sees those slots (the customer site's `photo` predates Task 7 and stays).
- *  12. R58: both rules state SMALL_SENTENCE word for word: on a small canvas the one photo fills the image slot of the
- *      small moment's piece that has one (IONOS: the focused card of a key moment whose result is an image; STRATO's
+ *  12. R58: the planner rule states SMALL_PLANNER word for word: on a small canvas the one photo fills the image slot of
+ *      the small moment's piece that has one (IONOS: the focused card of a key moment whose result is an image; STRATO's
  *      pieces have none), never the central object or a hybrid photo's place, and a layout without one gets none.
+ *      Final review Minor 3 (2026-12-23): the codegen rule states SMALL_CODEGEN word for word instead (the one image goes
+ *      in the focused `AiThinkingCard`'s `children`, contained in the card; never the central object, never a hybrid
+ *      photo's place) and never says a layout gets no image (SMALL_DROP): the moderator forwards a small image only when
+ *      the moment has that slot (STRATO's never), and agent-svc's generated-asset gate fails a render that leaves an
+ *      `IMAGE` line out, so "no slot, no image" told codegen to do what the gate fails. That decision is the planner's.
  *  13. R65 (Task 8b fix round 1, 2026-12-22; it supersedes R59's builder-only sentence): the planner rule's catalog source is
  *      an offered `[photo]` only, never `[website]` (WEBSITE_SOURCE), and a `[website]` is never an entry, it stays in
  *      `assets` (WEBSITE_PLANNER); the codegen rule says a `[website]` file is never the customer site's `photo`
@@ -79,7 +84,8 @@ const VERBOSE = process.argv.includes('--verbose');
 
 /** Rule 1 (R52: the planner prompt must not grow; the plan allowed 3,500). */
 export const PLANNER_MAX_CHARS = 2500;
-/** Rule 7 (part2-rebase: at most 2,500 where it can be, under the plan's 3,000; measured 2,353 at Task 7 fix round 1). */
+/** Rule 7 (part2-rebase: at most 2,500 where it can be, under the plan's 3,000; measured 2,353 at Task 7 fix round 1, 2,169 after
+ *  final review Minor 3). */
 export const CODEGEN_MAX_CHARS = 2500;
 export const PLACES = ['frame-hero', 'frame-inline', 'highlight'];
 export const ASPECTS = ['16:9', '4:3', '1:1', '3:4'];
@@ -108,11 +114,16 @@ export const CODEGEN_PHRASES = [
 export const IONOS_PHOTO_SLOTS = ['ShellPage', 'MobileSite', 'Editor', 'AiSuggestion', 'StatusCard'];
 /** Rule 11 (R57): the layouts.md sections that quote a Task 7 slot's component, which never name `photo`. */
 export const UNQUOTED_SLOT_SECTIONS = ['### `AiSuggestion` (highlight)', '### `StatusCard` (highlight)', '### `Editor`'];
-/** Rule 12 (R58): the small canvas, word for word in both rules. */
-export const SMALL_SENTENCE = 'On a small canvas (both sides ≤ 512 px) the one image goes only in a piece with an image slot: on IONOS, the focused '
+/** Rule 12 (R58): the small canvas, word for word in the planner rule. */
+export const SMALL_PLANNER = 'On a small canvas (both sides ≤ 512 px) the one image goes only in a piece with an image slot: on IONOS, the focused '
   + '`AiThinkingCard` of a key moment whose result is an image (its `children`: the photo, contained in the card); STRATO\'s '
   + 'highlight-moment pieces have none. Never the central object, never a hybrid photo\'s place; a layout with no such slot gets '
   + 'no image.';
+/** Rule 12 (final review Minor 3): the small canvas, word for word in the codegen rule. */
+export const SMALL_CODEGEN = 'On a small canvas (both sides ≤ 512 px) the one image goes in the focused `AiThinkingCard`\'s '
+  + '`children` (contained in the card); never the central object, never a hybrid photo\'s place.';
+/** Rule 12 (final review Minor 3): the planner's "no slot, no image" decision, never in the codegen rule. */
+export const SMALL_DROP = /\bgets no image\b|\bno such slot\b/i;
 /** Rule 13 (R65; R59 before it). */
 export const WEBSITE_PLANNER = 'A `[website]` is never an entry; it stays in `assets`.';
 /** Rule 13 (R65): a source line offering a `[website]` (the old "an offered `[photo]` or `[website]` slug"). */
@@ -183,7 +194,7 @@ export function checkPlanner(text, slots) {
       problems.push(`planner rule: it names the IONOS \`${n}\`, whose README contract takes no \`photo?\` (R51: only the slots take an image)`);
     }
   }
-  if (!flat.includes(SMALL_SENTENCE)) problems.push('planner rule: the small-canvas sentence (SMALL_SENTENCE, R58) is missing or reworded');
+  if (!flat.includes(SMALL_PLANNER)) problems.push('planner rule: the small-canvas sentence (SMALL_PLANNER, R58) is missing or reworded');
   if (!flat.includes(WEBSITE_PLANNER)) problems.push('planner rule: the `[website]` sentence (R65: never an entry, it stays in `assets`) is missing');
   if (WEBSITE_SOURCE.test(flat)) problems.push('planner rule: the source offers a `[website]` (R65: an offered `[photo]` only)');
   if (!flat.includes(PEOPLE_PLANNER)) problems.push('planner rule: the `people` sentence (PEOPLE_PLANNER, R69: true only when a person is in the photo) is missing or reworded');
@@ -212,7 +223,8 @@ export function checkCodegen(text, slots) {
     if (!body.includes(n)) problems.push(`codegen rule: the IONOS slot \`${n}\` is not named (R51)`);
     else if (!slots.withPhoto.has(n)) problems.push(`codegen rule: it places a photo on \`${n}\`, whose README contract takes no \`photo?\``);
   }
-  if (!flat.includes(SMALL_SENTENCE)) problems.push('codegen rule: the small-canvas sentence (SMALL_SENTENCE, R58) is missing or reworded');
+  if (!flat.includes(SMALL_CODEGEN)) problems.push('codegen rule: the small-canvas sentence (SMALL_CODEGEN, final review Minor 3) is missing or reworded');
+  if (SMALL_DROP.test(flat)) problems.push('codegen rule: it says a layout gets no image (SMALL_DROP): the planner decides that; agent-svc\'s gate fails a render that leaves an `IMAGE` line out');
   if (!flat.includes(WEBSITE_CODEGEN)) problems.push('codegen rule: the `[website]` sentence (R59/R65) is missing');
   return problems;
 }
@@ -227,7 +239,7 @@ For IONOS and STRATO only; other brands write no field. \`"illustrationImages": 
 Most briefs need 0 or 1. Caps: at most 3, at most 1 on a small canvas. Source: catalog first. Shows: at most 300 characters.
 No text, logos or claims in an image. People: ${PEOPLE_PLANNER} ${PEOPLE_PART}; a person follows the showroom persona. IONOS large: \`layout: ShellPage\`, \`highlight: StatusCard\`.
 A contained photo is this field, never mode \`hybrid\` with \`embedStyle: "inline-asset"\`.
-${SMALL_SENTENCE}
+${SMALL_PLANNER}
 ${WEBSITE_PLANNER}
 `;
 const OK_CODEGEN = `${CODEGEN_FRONTMATTER}
@@ -236,7 +248,7 @@ const OK_CODEGEN = `${CODEGEN_FRONTMATTER}
 Each \`IMAGE <n>\` line: \`staticFile('<slug>.<ext>')\`, \`objectFit: 'cover'\`; never full-bleed, never the canvas, never
 larger than the product frame; words over a photo only with the template's scrim. \`frame-hero\`: ShellPage, MobileSite,
 the Editor's \`site.photo\`; \`highlight\`: AiSuggestion, StatusCard; \`frame-inline\`: tiles.
-${SMALL_SENTENCE}
+${SMALL_CODEGEN}
 ${WEBSITE_CODEGEN}
 `;
 
@@ -278,7 +290,10 @@ const SELF_TEST = [
   ['10 a slot not named', 'codegen', OK_CODEGEN.replace('AiSuggestion, ', ''), OK_SLOTS, '`AiSuggestion` is not named'],
   ['10 a slot without its prop', 'codegen', OK_CODEGEN, { names: OK_SLOTS.names, withPhoto: new Set(['ShellPage', 'MobileSite', 'Editor', 'AiSuggestion']) }, '`StatusCard`, whose README contract'],
   ['12 planner small sentence reworded', 'planner', OK_PLANNER.replace('never a hybrid photo', 'not a hybrid photo'), OK_SLOTS, 'small-canvas sentence'],
-  ['12 codegen small sentence missing', 'codegen', OK_CODEGEN.replace(SMALL_SENTENCE, 'Small: anywhere.'), OK_SLOTS, 'small-canvas sentence'],
+  ['12 codegen small sentence missing', 'codegen', OK_CODEGEN.replace(SMALL_CODEGEN, 'Small: anywhere.'), OK_SLOTS, 'small-canvas sentence'],
+  ['12 codegen carries the planner\'s sentence', 'codegen', OK_CODEGEN.replace(SMALL_CODEGEN, SMALL_PLANNER), OK_SLOTS, 'small-canvas sentence'],
+  ['12 codegen says no slot, no image', 'codegen', `${OK_CODEGEN}A layout with no such slot gets no image.\n`, OK_SLOTS, 'gets no image'],
+  ['12 planner carries the codegen sentence', 'planner', OK_PLANNER.replace(SMALL_PLANNER, SMALL_CODEGEN), OK_SLOTS, 'small-canvas sentence'],
   ['13 planner website sentence missing', 'planner', OK_PLANNER.replace(WEBSITE_PLANNER, ''), OK_SLOTS, '`[website]` sentence'],
   ['13 planner source offers a website', 'planner', OK_PLANNER.replace('Source: catalog first.', 'Source: catalog first, an offered `[photo]` or `[website]`.'), OK_SLOTS, 'the source offers a `[website]`'],
   ['13 codegen website sentence missing', 'codegen', OK_CODEGEN.replace(WEBSITE_CODEGEN, ''), OK_SLOTS, '`[website]` sentence'],
