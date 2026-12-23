@@ -15,8 +15,9 @@
  *   Planner rule `skills/uds-asset-moderator/rules/shared-illustration-images.md`:
  *   1. At most PLANNER_MAX_CHARS characters (R52: 2,500; the plan allowed 3,500), and no frontmatter (a planner rule
  *      takes no scope key: the moderator gates it by the brief's brand).
- *   2. The field's contract: `illustrationImages`, the three places, the four aspects, `catalog:<slug>`, `generate` and
- *      the 300-character `shows` (the moderator's parse drops or cuts anything else, so the rule must not teach more).
+ *   2. The field's contract: `illustrationImages`, the three places, the four aspects, `catalog:<slug>`, `generate`,
+ *      the 300-character `shows` and `"people": true | false` (R69; the moderator's parse drops or cuts anything else, so
+ *      the rule must not teach more).
  *   3. The caps and the restraint, verbatim (PLANNER_PHRASES): at most 3, at most 1 on a small canvas, most briefs need
  *      0 or 1, IONOS and STRATO only (other brands write no field), catalog first, no text, logos or claims in an
  *      image, the showroom persona, and the hybrid sentence: a contained photo is this field, never mode `hybrid` with
@@ -49,6 +50,9 @@
  *      an offered `[photo]` only, never `[website]` (WEBSITE_SOURCE), and a `[website]` is never an entry, it stays in
  *      `assets` (WEBSITE_PLANNER); the codegen rule says a `[website]` file is never the customer site's `photo`
  *      (WEBSITE_CODEGEN).
+ *  14. R69 (Task 9c, 2026-12-23): the planner rule says when `people` is true, word for word (PEOPLE_PLANNER): the
+ *      moderator maps `false` to image-svc's `cast: 'none'` (no person, no showroom, no persona) and `true` to the run's
+ *      showroom and persona; image-svc otherwise puts a person in every `scene` photo (8 of 9 Task 11 photos had one).
  *
  * Exit codes: 0 green, 1 violation, 2 cannot determine (a file missing: "read nothing" is never "clean").
  *
@@ -111,6 +115,10 @@ export const SMALL_SENTENCE = 'On a small canvas (both sides ≤ 512 px) the one
 export const WEBSITE_PLANNER = 'A `[website]` is never an entry; it stays in `assets`.';
 /** Rule 13 (R65): a source line offering a `[website]` (the old "an offered `[photo]` or `[website]` slug"). */
 export const WEBSITE_SOURCE = /`\[photo\]`\s+or\s+`\[website\]`|`\[website\]`\s+or\s+`\[photo\]`/;
+/** Rule 2 (R69): the `people` key of the field's JSON shape. */
+export const PEOPLE_KEY = '"people": true | false';
+/** Rule 14 (R69): when `people` is true. */
+export const PEOPLE_PLANNER = '`true` only when a person is in the photo';
 export const WEBSITE_CODEGEN = 'A catalog `[website]` file (a site screenshot) never goes into `ShellPage`\'s or `MobileSite`\'s `photo`.';
 export const CODEGEN_FRONTMATTER = '---\nimages: true\n---\n';
 const HEX = /#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b/;
@@ -161,6 +169,7 @@ export function checkPlanner(text, slots) {
   if (!text.includes('catalog:<slug>')) problems.push('planner rule: the source `catalog:<slug>` is missing');
   if (!text.includes('"generate"')) problems.push('planner rule: the source "generate" is missing');
   if (!/\b300 characters\b/.test(text)) problems.push('planner rule: the 300-character cap of `shows` is missing');
+  if (!text.includes(PEOPLE_KEY)) problems.push(`planner rule: the field's \`${PEOPLE_KEY}\` is missing (R69)`);
   const flat = text.replace(/\s+/g, ' ');
   for (const p of PLANNER_PHRASES) if (!flat.includes(p)) problems.push(`planner rule: "${p}" is missing`);
   if (HEX.test(text)) problems.push('planner rule: it carries a hex value');
@@ -173,6 +182,7 @@ export function checkPlanner(text, slots) {
   if (!flat.includes(SMALL_SENTENCE)) problems.push('planner rule: the small-canvas sentence (SMALL_SENTENCE, R58) is missing or reworded');
   if (!flat.includes(WEBSITE_PLANNER)) problems.push('planner rule: the `[website]` sentence (R65: never an entry, it stays in `assets`) is missing');
   if (WEBSITE_SOURCE.test(flat)) problems.push('planner rule: the source offers a `[website]` (R65: an offered `[photo]` only)');
+  if (!flat.includes(PEOPLE_PLANNER)) problems.push('planner rule: the `people` sentence (PEOPLE_PLANNER, R69: true only when a person is in the photo) is missing or reworded');
   return problems;
 }
 
@@ -208,9 +218,9 @@ const OK_SLOTS = { names: new Set(['ShellPage', 'MobileSite', 'Editor', 'AiSugge
   withPhoto: new Set(['ShellPage', 'MobileSite', 'Editor', 'AiSuggestion', 'StatusCard']) };
 const OK_PLANNER = `# Illustration images
 
-For IONOS and STRATO only; other brands write no field. \`"illustrationImages": [{ "place": "frame-hero" | "frame-inline" | "highlight", "aspect": "16:9" | "4:3" | "1:1" | "3:4", "source": "catalog:<slug>" | "generate", "shows": "…" }]\`
+For IONOS and STRATO only; other brands write no field. \`"illustrationImages": [{ "place": "frame-hero" | "frame-inline" | "highlight", "aspect": "16:9" | "4:3" | "1:1" | "3:4", "source": "catalog:<slug>" | "generate", "shows": "…", ${PEOPLE_KEY} }]\`
 Most briefs need 0 or 1. Caps: at most 3, at most 1 on a small canvas. Source: catalog first. Shows: at most 300 characters.
-No text, logos or claims in an image; a person follows the showroom persona. IONOS large: \`layout: ShellPage\`, \`highlight: StatusCard\`.
+No text, logos or claims in an image. People: ${PEOPLE_PLANNER}; a person follows the showroom persona. IONOS large: \`layout: ShellPage\`, \`highlight: StatusCard\`.
 A contained photo is this field, never mode \`hybrid\` with \`embedStyle: "inline-asset"\`.
 ${SMALL_SENTENCE}
 ${WEBSITE_PLANNER}
@@ -267,6 +277,8 @@ const SELF_TEST = [
   ['13 planner website sentence missing', 'planner', OK_PLANNER.replace(WEBSITE_PLANNER, ''), OK_SLOTS, '`[website]` sentence'],
   ['13 planner source offers a website', 'planner', OK_PLANNER.replace('Source: catalog first.', 'Source: catalog first, an offered `[photo]` or `[website]`.'), OK_SLOTS, 'the source offers a `[website]`'],
   ['13 codegen website sentence missing', 'codegen', OK_CODEGEN.replace(WEBSITE_CODEGEN, ''), OK_SLOTS, '`[website]` sentence'],
+  ['2 no people key', 'planner', OK_PLANNER.replace(`, ${PEOPLE_KEY}`, ''), OK_SLOTS, '`"people": true | false` is missing'],
+  ['14 people sentence reworded', 'planner', OK_PLANNER.replace(PEOPLE_PLANNER, '`true` when people are relevant'), OK_SLOTS, 'the `people` sentence'],
 ];
 const LAYOUTS_OK = '# x\n\n### `Editor`\n\n```tsx\n<Editor site={{ name }} />\n```\n\n### `AiSuggestion` (highlight)\n\n```tsx\n<AiSuggestion label badgeSrc? />\n```\n\n### `StatusCard` (highlight)\n\n```tsx\n<StatusCard title badgeSrc? />\n```\n';
 /** Rule 11's fixtures: [name, layouts.md, large-hybrid.md, the problem text it must raise]. */
