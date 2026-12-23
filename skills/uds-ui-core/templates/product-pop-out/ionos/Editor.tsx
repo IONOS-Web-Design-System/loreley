@@ -22,6 +22,11 @@
  * fills the hero behind its words, cover-fitted at the hero's radius under a scrim (20 % black, darker behind the words
  * on the left), the words over it as before; the hero keeps its height and the words their room. Without it the page is
  * byte for byte as before; the code variant draws no page.
+ * Task 7b (UDS-286 Part 2 live test: "Fresh Brea…", "Pastries M…", "Innenausb…" at 1280×549): in the shell's narrow work
+ * area a service tile leaves its label 68 px beside the glyph (the budget was measured in the app frame, 125 px). A label
+ * its tile cannot hold on one line at the fit floor wraps onto two lines (hyphenated where a word needs it); when two lines
+ * cannot hold it either, the row shows fewer tiles, each wider; the row is as tall as its lines. A row whose labels fit is
+ * byte for byte as before.
  */
 import { Img, interpolateColors } from 'remotion';
 import { AppWindow } from './AppWindow';
@@ -39,6 +44,9 @@ export type EditorProps = {
 };
 
 const BAR = 30;
+/** The page's service row: 72 px (its padding 12, a tile's 10 around its 28 px glyph); Task 7b: a wrapped label's line. */
+const ROW_H = 72;
+const TILE_LH = 16;
 /** The shell's geometry, as ContainerShell lays it out: its side rail (a top bar under 0.75 width / height), its 24 px
  *  gutter, two areas (the main one 2 : 1) and the main area's part above the shell's bottom edge (`cutBottom`). */
 const SHELL_GUTTER = 24;
@@ -92,15 +100,32 @@ export function Editor({ product, width, height, frame = 'app', sections, select
   const textW = Math.min(340, heroW);
   const textFit = site.text ? fitText(site.text, { size: 13, weight: 400, face: 'open-sans', room: textW, lines: 2 }) : undefined;
   const tl = textFit ? textFit.lines : 0;
-  const pageH = (line: boolean, row: boolean) => 44 + 44 + hlH * hl + (line && tl ? 8 + 18 * tl : 0) + (site.cta ? 8 + 4 + 32 : 0)
-    + (row && services.length ? 72 : 0);
-  const showText = tl > 0 && pageH(true, true) <= cardH;
-  const showServices = services.length > 0 && pageH(showText, true) <= cardH;
+  const pageH = (line: boolean, row: boolean, rowH = ROW_H) => 44 + 44 + hlH * hl + (line && tl ? 8 + 18 * tl : 0) + (site.cta ? 8 + 4 + 32 : 0)
+    + (row && services.length ? rowH : 0);
+  // Task 6g: the service tiles that keep at least 64 px for their label (a 10-character word at 85 %), at most 3
+  const nTiles = Math.max(1, Math.min(3, Math.floor((colW - 24 + 8) / (56 + 64 + 8))));
+  // Task 7b: the row's tiles and their labels. As before where every label shown fits its tile on one line (`fitText`, at
+  // the fit floor at the least): its tile's room beside the glyph, or under it in a tall tile. Else (`wrapTiles`) the labels
+  // wrap onto two lines beside their glyphs, and the row shows the most tiles (up to as many) whose labels two lines hold.
+  const showText0 = tl > 0 && pageH(true, true) <= cardH;
+  const showServices0 = services.length > 0 && pageH(showText0, true) <= cardH;
+  const tall0 = cardH - pageH(showText0, showServices0) >= 60;
+  const tileRoom = (n: number, tall: boolean) => (colW - 24 - 8 * (n - 1)) / n - 20 - (tall ? 0 : 28 + 8);
+  const labelFit = (label: string, room: number, lines: number) => fitText(label, { size: 13, weight: 600, face: 'open-sans', room, lines });
+  const wrapTiles = showServices0 && services.slice(0, nTiles).some((s) => labelFit(s.label, tileRoom(nTiles, tall0), 1).cut);
+  let nServices = nTiles;
+  while (wrapTiles && nServices > 1 && services.slice(0, nServices).some((s) => labelFit(s.label, tileRoom(nServices, false), 2).cut)) nServices -= 1;
+  const tileFits = wrapTiles ? services.slice(0, nServices).map((s) => labelFit(s.label, tileRoom(nServices, false), 2)) : [];
+  // the row: its padding 12 and the tile's 10 around the glyph (28) or the label's lines, whichever is taller
+  const rowH = wrapTiles ? 24 + 20 + Math.max(28, ...tileFits.map((f) => f.lines * Math.round(TILE_LH * (f.size / 13)))) : ROW_H;
+  const showText = tl > 0 && pageH(true, true, rowH) <= cardH;
+  const showServices = services.length > 0 && pageH(showText, true, rowH) <= cardH;
   // fix round 1: the sections after the hero (and after the service row's section when it shows), by title, as many as
   // fit whole under the page, at least 12 px apart
-  const restH = cardH - pageH(showText, showServices) - 12;
-  // the service tiles stand their glyph over the label when the canvas gives them the height
-  const tallTiles = cardH - pageH(showText, showServices) >= 60;
+  const restH = cardH - pageH(showText, showServices, rowH) - 12;
+  // the service tiles stand their glyph over the label when the canvas gives them the height (Task 7b: wrapped labels
+  // stay beside their glyphs)
+  const tallTiles = !wrapTiles && cardH - pageH(showText, showServices) >= 60;
   const further = sections.slice(showServices ? 2 : 1).slice(0, Math.max(0, Math.floor((restH + 12) / (20 + 12))));
   // fix round 1: the panel's sections and the pane's code lines that fit whole (a panel or pane clips at its padding box,
   // so the last one may take part of the bottom padding)
@@ -113,8 +138,6 @@ export function Editor({ product, width, height, frame = 'app', sections, select
   const DESIGN_H = 100;
   const sideRowH = shell ? Math.max(40, Math.min(76, Math.floor((shell.contentH - 16 - (shell.contentH - 16 - sideRows * 42 >= DESIGN_H + 24 ? DESIGN_H + 12 : 0) + 2) / Math.max(1, sideRows)) - 2)) : 40;
   const showDesign = !!shell && !code && shell.contentH - 16 - sideRows * (sideRowH + 2) >= DESIGN_H + 12;
-  // Task 6g: the service tiles that keep at least 64 px for their label (a 10-character word at 85 %), at most 3
-  const nServices = Math.max(1, Math.min(3, Math.floor((colW - 24 + 8) / (56 + 64 + 8))));
   // Task 6g: the code's one size, fitted to the longest line shown (Overpass Mono), down to 85 % of 13 px
   const paneText = colW - 32 - 16 - 14;
   const longest = code ? Math.max(1, ...code.slice(0, nLines).map((l) => textWidth(l, 13, 400, 'mono'))) : 1;
@@ -246,7 +269,9 @@ export function Editor({ product, width, height, frame = 'app', sections, select
               <div style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: C.base, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Glyph name={s.glyph ?? 'star'} size={14} colour={colour} />
               </div>
-              <FitLine t="strong" {...(tallTiles ? { box: { flex: 'none', alignSelf: 'stretch' } } : {})} style={{ fontSize: 13, ...(tallTiles ? { textAlign: 'center' } : {}) }}>{s.label}</FitLine>
+              {wrapTiles
+                ? <Fit t="strong" room={tileRoom(nServices, false)} lines={2} style={{ fontSize: 13, lineHeight: `${TILE_LH}px` }}>{s.label}</Fit>
+                : <FitLine t="strong" {...(tallTiles ? { box: { flex: 'none', alignSelf: 'stretch' } } : {})} style={{ fontSize: 13, ...(tallTiles ? { textAlign: 'center' } : {}) }}>{s.label}</FitLine>}
             </div>
           ))}
         </div>

@@ -332,7 +332,9 @@ chart takes the area its instances leave; DomainSearch's rows share the room and
 price) lands after the press; a Conversation has its composer (Task 6j: a `result` the messages need the room for takes its place, at the right) and
 its messages spread a little, three at their budget at M (its default), while at size S fewer messages may show; MasterDetail's
 rows share the list, its activity spreads and the record ends in its quick actions (glyphs); the Editor's hero is its
-own height, its service tiles take the room (glyph over label) and the page's further sections follow by title; its
+own height, its service tiles take the room (glyph over label; Task 7b: a label its tile cannot hold on one line wraps
+onto two beside its glyph, and two lines that cannot hold it leave fewer, wider tiles: in the shell's narrow work area a
+tile has 68 px for its label) and the page's further sections follow by title; its
 shell side area ends in a design card (the theme's colours, a type sample); a short code file takes a taller line; the
 Dashboard's shell chart grows. No skeleton bars, no placeholder tiles, no slab of empty colour.
 

@@ -208,6 +208,11 @@ export function samples(pool: Pool, n: number, count = 3): string[] {
  * plus one), and 16 slots drew "…" at their budget on macOS or Linux by up to 1.5 px. Each is at its 85 % floor or does
  * not shrink (a tag, a status, a button without room), so no fit margin moves it; re-measured the same way, each is one
  * or two characters lower. The Console's title keeps 30 (the planner's "titles ≤ 30") by an 80 % floor instead.
+ *
+ * Task 7b: the Editor's slots are measured in its default `frame="app"`; a website builder ships in `frame="shell"` (R42),
+ * whose work area is narrower (280 px against 394 at M). `editorShellTiles.test.ts` holds `Editor.services[].label` there
+ * too, in the shipped composition with its card (the tiles wrap, or fewer show). The shell's own lengths for the other
+ * Editor slots are lower (publish 24, site.headline 38, site.text 54, site.cta 32: Task 7b report), not yet held.
  */
 export const BUDGETS: Record<string, number> = {
   'Conversation.title': 32,
