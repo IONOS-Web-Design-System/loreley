@@ -77,7 +77,7 @@ The brief names none (or `none`): compose the frame freely as frame-choice.md sa
   theme?={['#003D8F', '#0B6E4F']}                              // the page's colour; [from, to] recolours it
   code?={['import { deploy } from …']}                         // code variant: a code pane + deploy row; 6–12 lines
 />
-// budgets Editor: sections[] ≤ 13, publish ≤ 32, site.name ≤ 24, site.headline ≤ 44, site.text ≤ 60, site.cta ≤ 34, services[].label ≤ 24, code[] ≤ 36
+// budgets Editor: sections[] ≤ 13, publish ≤ 24, site.name ≤ 24, site.headline ≤ 38, site.text ≤ 54, site.cta ≤ 32, services[].label ≤ 24, code[] ≤ 36
 ```
 
 ### `Calendar`

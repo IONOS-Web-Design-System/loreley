@@ -210,9 +210,10 @@ export function samples(pool: Pool, n: number, count = 3): string[] {
  * or two characters lower. The Console's title keeps 30 (the planner's "titles ≤ 30") by an 80 % floor instead.
  *
  * Task 7b: the Editor's slots are measured in its default `frame="app"`; a website builder ships in `frame="shell"` (R42),
- * whose work area is narrower (280 px against 394 at M). `editorShellTiles.test.ts` holds `Editor.services[].label` there
- * too, in the shipped composition with its card (the tiles wrap, or fewer show). The shell's own lengths for the other
- * Editor slots are lower (publish 24, site.headline 38, site.text 54, site.cta 32: Task 7b report), not yet held.
+ * whose work area is narrower (280 px against 394 at M). `editorShellTiles.test.ts` holds every Editor page slot there too,
+ * in the shipped composition with its card (a wrapped service row drops its glyph discs, R72). Fix round 1, ruling R71:
+ * the shell's strict lengths set four of them: `publish` 32 → 24, `site.headline` 44 → 38, `site.text` 60 → 54,
+ * `site.cta` 34 → 32.
  */
 export const BUDGETS: Record<string, number> = {
   'Conversation.title': 32,
@@ -239,11 +240,11 @@ export const BUDGETS: Record<string, number> = {
   'Setup.fields[][1]': 60,
   'Setup.action': 38,
   'Editor.sections[]': 13,
-  'Editor.publish': 32,
+  'Editor.publish': 24,
   'Editor.site.name': 24,
-  'Editor.site.headline': 44,
-  'Editor.site.text': 60,
-  'Editor.site.cta': 34,
+  'Editor.site.headline': 38,
+  'Editor.site.text': 54,
+  'Editor.site.cta': 32,
   'Editor.services[].label': 24,
   'Editor.code[]': 36,
   'Calendar.title': 36,

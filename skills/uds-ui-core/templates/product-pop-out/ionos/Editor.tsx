@@ -24,13 +24,18 @@
  * byte for byte as before; the code variant draws no page.
  * Task 7b (UDS-286 Part 2 live test: "Fresh Brea…", "Pastries M…", "Innenausb…" at 1280×549): in the shell's narrow work
  * area a service tile leaves its label 68 px beside the glyph (the budget was measured in the app frame, 125 px). A label
- * its tile cannot hold on one line at the fit floor wraps onto two lines (hyphenated where a word needs it); when two lines
- * cannot hold it either, the row shows fewer tiles, each wider; the row is as tall as its lines. A row whose labels fit is
- * byte for byte as before.
+ * its tile cannot hold on one line at the fit floor wraps onto two lines (hyphenated where a word needs it); the row is as
+ * tall as its lines. A row whose labels fit is byte for byte as before.
+ * Task 7b fix round 1: (R72) a wrapped row drops the glyph discs, so each label takes its tile's whole inner width and the
+ * row keeps its tiles; (R70) the Editor keeps its words out of the highlight's zone (`useHighlightZone`, as Setup,
+ * MasterDetail, DomainSearch and the Console do): a further section's title the card would cover starts past it, the app
+ * frame's sections list ends above it, and the code pane ends before a line that would run under it. Where no word lay
+ * under the card the render is as before.
  */
 import { Img, interpolateColors } from 'remotion';
 import { AppWindow } from './AppWindow';
 import { ContainerShell } from './ContainerShell';
+import { useHighlightZone } from './compactFrame';
 import { lineCount, textWidth } from './textFit';
 import { Button, C, Fit, FitLine, Glyph, ONE_LINE, OVERPASS, Txt, fitCount, fitText, useBeat } from './layoutKit';
 
@@ -56,7 +61,10 @@ function shellBoxes(width: number, height: number) {
   const contentW = width - (top ? SHELL_GUTTER : railW + SHELL_GUTTER) - SHELL_GUTTER;
   const contentH = height - ((top ? 56 : 0) + SHELL_GUTTER) - SHELL_GUTTER;
   const unit = (contentW - SHELL_GUTTER) / 3;
-  return { contentW, contentH, mainW: 2 * unit, sideW: unit, visible: contentH + SHELL_GUTTER };
+  // the content's top-left in the shell (Task 7b R70: the zone is in the window's px)
+  const x0 = top ? SHELL_GUTTER : railW + SHELL_GUTTER;
+  const y0 = (top ? 56 : 0) + SHELL_GUTTER;
+  return { contentW, contentH, mainW: 2 * unit, sideW: unit, visible: contentH + SHELL_GUTTER, x0, y0 };
 }
 /** The code pane's face: Overpass Mono (agent-svc embeds it for IONOS), then the platform's monospace. */
 export const MONO = "'Overpass Mono', 'SFMono-Regular', Menlo, Consolas, monospace";
@@ -75,6 +83,7 @@ function tint(line: string) {
 
 export function Editor({ product, width, height, frame = 'app', sections, selected = 0, publish, site, services = [], theme = ['#003D8F', '#003D8F'], code }: EditorProps) {
   const beat = useBeat();
+  const zone = useHighlightZone();
   const shell = frame === 'shell' ? shellBoxes(width, height) : null;
   const bodyH = Math.max(0, height - BAR);
   const ring = beat(0.28, 0.38);
@@ -105,34 +114,49 @@ export function Editor({ product, width, height, frame = 'app', sections, select
   // Task 6g: the service tiles that keep at least 64 px for their label (a 10-character word at 85 %), at most 3
   const nTiles = Math.max(1, Math.min(3, Math.floor((colW - 24 + 8) / (56 + 64 + 8))));
   // Task 7b: the row's tiles and their labels. As before where every label shown fits its tile on one line (`fitText`, at
-  // the fit floor at the least): its tile's room beside the glyph, or under it in a tall tile. Else (`wrapTiles`) the labels
-  // wrap onto two lines beside their glyphs, and the row shows the most tiles (up to as many) whose labels two lines hold.
+  // the fit floor at the least): its tile's room beside the glyph, or under it in a tall tile. Else (`wrapTiles`) the tiles
+  // drop their glyph discs (R72) and each label takes its tile's whole inner width, wrapping onto two lines where it must;
+  // the row keeps its tiles.
   const showText0 = tl > 0 && pageH(true, true) <= cardH;
   const showServices0 = services.length > 0 && pageH(showText0, true) <= cardH;
   const tall0 = cardH - pageH(showText0, showServices0) >= 60;
-  const tileRoom = (n: number, tall: boolean) => (colW - 24 - 8 * (n - 1)) / n - 20 - (tall ? 0 : 28 + 8);
+  const tileRoom = (n: number, full: boolean) => (colW - 24 - 8 * (n - 1)) / n - 20 - (full ? 0 : 28 + 8);
   const labelFit = (label: string, room: number, lines: number) => fitText(label, { size: 13, weight: 600, face: 'open-sans', room, lines });
   const wrapTiles = showServices0 && services.slice(0, nTiles).some((s) => labelFit(s.label, tileRoom(nTiles, tall0), 1).cut);
-  let nServices = nTiles;
-  while (wrapTiles && nServices > 1 && services.slice(0, nServices).some((s) => labelFit(s.label, tileRoom(nServices, false), 2).cut)) nServices -= 1;
-  const tileFits = wrapTiles ? services.slice(0, nServices).map((s) => labelFit(s.label, tileRoom(nServices, false), 2)) : [];
-  // the row: its padding 12 and the tile's 10 around the glyph (28) or the label's lines, whichever is taller
+  const nServices = nTiles;
+  const tileFits = wrapTiles ? services.slice(0, nServices).map((s) => labelFit(s.label, tileRoom(nServices, true), 2)) : [];
+  // the row: its padding 12 and the tile's 10 around the glyph's height (28, kept without the disc) or the label's lines,
+  // whichever is taller
   const rowH = wrapTiles ? 24 + 20 + Math.max(28, ...tileFits.map((f) => f.lines * Math.round(TILE_LH * (f.size / 13)))) : ROW_H;
   const showText = tl > 0 && pageH(true, true, rowH) <= cardH;
   const showServices = services.length > 0 && pageH(showText, true, rowH) <= cardH;
   // fix round 1: the sections after the hero (and after the service row's section when it shows), by title, as many as
   // fit whole under the page, at least 12 px apart
   const restH = cardH - pageH(showText, showServices, rowH) - 12;
-  // the service tiles stand their glyph over the label when the canvas gives them the height (Task 7b: wrapped labels
-  // stay beside their glyphs)
+  // the service tiles stand their glyph over the label when the canvas gives them the height (Task 7b: not a wrapped row)
   const tallTiles = !wrapTiles && cardH - pageH(showText, showServices) >= 60;
   const further = sections.slice(showServices ? 2 : 1).slice(0, Math.max(0, Math.floor((restH + 12) / (20 + 12))));
   // fix round 1: the panel's sections and the pane's code lines that fit whole (a panel or pane clips at its padding box,
   // so the last one may take part of the bottom padding)
-  const nSections = fitCount((shell ? shell.contentH - 6 : cardH) - 8 - 2, 40, 2);
+  const nSections0 = fitCount((shell ? shell.contentH - 6 : cardH) - 8 - 2, 40, 2);
   const nLines = code ? fitCount(cardH - 10 - 52 - 14 - 2, 20, 4) : 0;
   // fix round 1: few lines take more line height (20–28 px), so the pane is not a dark slab under four lines
   const codeLH = code ? Math.max(20, Math.min(28, Math.floor((cardH - 10 - 52 - 28 + 4) / Math.max(1, Math.min(nLines, code.length) + 1)) - 4)) : 20;
+  // Task 7b R70: where the page column sits in the window (its top-left), for the highlight's zone
+  const colLeft = shell ? shell.x0 + 12 : 12 + (showPanel ? panelW + 12 : 0);
+  const colTop = shell ? shell.y0 + 52 + 12 : BAR + 52 + 12;
+  const zoneRight = zone ? zone.x + zone.w : 0;
+  /** whether the zone covers the box from `x` to `r` across, `y` to `b` down (window px) */
+  const covers = (x: number, r: number, y: number, b: number) => !!zone && zone.x < r - 0.5 && zoneRight > x + 0.5 && zone.y < b - 0.5 && zone.y + zone.h > y + 0.5;
+  // the app frame's sections list ends above the zone: a row whose words it covers is left out, with the rows after it
+  // (rows of 40 px, 2 apart, from the panel's padding; the words a line of 20 px in the row's middle)
+  const rowUnder = shell || !showPanel ? -1 : Array.from({ length: Math.min(nSections0, sections.length) }, (_, i) => i)
+    .find((i) => covers(12 + 8 + 10 + 16 + 10, 12 + panelW - 8 - 10, colTop + 8 + 42 * i + 10, colTop + 8 + 42 * i + 30)) ?? -1;
+  const nSections = rowUnder >= 0 ? rowUnder : nSections0;
+  // the code pane ends before a line whose words would run under the zone (each line from the pane's padding, its number
+  // 16 px and 14 apart, the words at its size: the estimate with the fits' slack, no wider than the pane)
+  const lineX = colLeft + 16 + 16 + 14;
+  const paneRight = colLeft + colW - 16;
   // Task 6g: the shell's sections share their area's height (40–64 px each); a design card closes the area when it has room
   const sideRows = Math.min(sections.length, nSections);
   const DESIGN_H = 100;
@@ -142,6 +166,29 @@ export function Editor({ product, width, height, frame = 'app', sections, select
   const paneText = colW - 32 - 16 - 14;
   const longest = code ? Math.max(1, ...code.slice(0, nLines).map((l) => textWidth(l, 13, 400, 'mono'))) : 1;
   const codeSize = Math.max(11.1, Math.min(13, Math.floor(((paneText - 2) / (longest * 1.04)) * 13 * 10) / 10));
+  const lineUnder = !code ? -1 : code.slice(0, nLines).findIndex((l, i) => covers(lineX, Math.min(paneRight, lineX + textWidth(l, codeSize, 400, 'mono') * 1.04 + 2),
+    colTop + 14 + i * (codeLH + 4), colTop + 14 + i * (codeLH + 4) + codeLH));
+  const nCode = lineUnder >= 0 ? lineUnder : nLines;
+  // the deploy row's site name (after its glyph, 14 + 20 + 12 in; a box its own width, at most half the row) keeps left of
+  // the zone where the zone covers it: its box ends 4 px before the zone, its words fitted to that
+  const nameX = colLeft + 14 + 20 + 12;
+  const nameW = Math.min(Math.ceil(textWidth(site.name, 14, 600, 'open-sans') * 1.04 + 4), (colW - 28) / 2);
+  const nameCap = code && zone && covers(nameX, nameX + nameW, colTop + cardH - 52 + 16, colTop + cardH - 16) ? Math.max(0, Math.floor(zone.x - 4 - nameX)) : undefined;
+  // a further section's title the zone would cover starts 8 px past it. Its place in the column: the nav 44, the hero, the
+  // service row (natural 72, 100 with tall tiles, a wrapped row's height), the further block; the free height shared by the
+  // row (to 120 at most) and the block, whose titles (20 px, 12 apart) are spread evenly in it (padding 4 / 8)
+  const heroH = 44 + hlH * hl + (showText && textFit ? 8 + Math.round(18 * (textFit.size / 13)) * tl : 0) + (site.cta ? 8 + 4 + 32 : 0);
+  const rowNat = showServices ? (wrapTiles ? rowH : tallTiles ? 100 : 72) : 0;
+  const furtherNat = further.length ? 12 + 20 * further.length + 12 * (further.length - 1) : 0;
+  const free = cardH - (44 + heroH + rowNat + furtherNat);
+  const rowFinal = !showServices ? 0 : free >= 0 ? Math.min(120, rowNat + (further.length ? free / 2 : free)) : Math.max(0, rowNat + free);
+  const furtherTop = 44 + heroH + rowFinal;
+  const evenly = further.length ? Math.max(0, cardH - furtherTop - furtherNat) / (further.length + 1) : 0;
+  const furtherInset = further.map((t, i) => {
+    const y = colTop + furtherTop + 4 + evenly * (i + 1) + 32 * i;
+    const x = colLeft + 12;
+    return covers(x, x + textWidth(t, 15, 600) * 1.04 + 2, y, y + 20) ? Math.ceil(zoneRight + 8 - x) : 0;
+  });
   // the nav's links: the sections after the first that fit whole beside the site's name (none is cut)
   const navRoom = colW - 32 - Math.min(textWidth(site.name, 15, 600) * 1.04 + 2, (colW - 32) * 0.5) - 14;
   const navLinks = sections.slice(1, (shell ? colW >= 392 : width >= 600) ? 4 : 3).reduce<string[]>((acc, l) => {
@@ -209,7 +256,7 @@ export function Editor({ product, width, height, frame = 'app', sections, select
         flex: '1 1 0', minHeight: 0, borderRadius: 12, backgroundColor: C.ink, padding: '14px 16px', overflow: 'hidden',
         display: 'flex', flexDirection: 'column', gap: 4,
       }}>
-        {code.slice(0, nLines).map((l, i, shown) => {
+        {code.slice(0, nCode).map((l, i, shown) => {
           const t = beat(0.1 + (0.35 * i) / shown.length, 0.1 + (0.35 * (i + 1)) / shown.length);
           return (
             <div key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 14, fontFamily: MONO, fontSize: codeSize, lineHeight: `${codeLH}px`, whiteSpace: 'pre', opacity: t, flexShrink: 0, minWidth: 0 }}>
@@ -224,7 +271,7 @@ export function Editor({ product, width, height, frame = 'app', sections, select
         gap: 12, padding: '0 14px', minWidth: 0,
       }}>
         <Glyph name={deploy >= 1 ? 'task' : 'upload'} size={20} colour={deploy >= 1 ? C.success : C.accent} />
-        <FitLine t="strong" box={{ flex: '0 1 auto', width: Math.ceil(textWidth(site.name, 14, 600, 'open-sans') * 1.04 + 4), maxWidth: '50%' }}>{site.name}</FitLine>
+        <FitLine t="strong" box={{ flex: '0 1 auto', width: Math.ceil(textWidth(site.name, 14, 600, 'open-sans') * 1.04 + 4), maxWidth: nameCap !== undefined ? nameCap : '50%' }}>{site.name}</FitLine>
         <div style={{ flex: '1 1 0', height: 6, borderRadius: 3, backgroundColor: C.subtle, overflow: 'hidden' }}>
           <div style={{ width: `${deploy * 100}%`, height: '100%', borderRadius: 3, backgroundColor: deploy >= 1 ? C.success : C.blue }} />
         </div>
@@ -265,12 +312,18 @@ export function Editor({ product, width, height, frame = 'app', sections, select
             <div key={i} style={{
               flex: '1 1 0', minWidth: 0, borderRadius: 8, backgroundColor: C.subtle, padding: '10px 10px',
               display: 'flex', flexDirection: tallTiles ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+              ...(wrapTiles ? { minHeight: 28 } : {}),
             }}>
-              <div style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: C.base, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Glyph name={s.glyph ?? 'star'} size={14} colour={colour} />
-              </div>
+              {/* R72: a wrapped row's tiles are their words alone, at the glyph's height at the least (the words' box centred in
+                  the tile, its lines set left: Chromium centres a line without its soft hyphen, then draws the hyphen past the
+                  box) */}
+              {wrapTiles ? null : (
+                <div style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: C.base, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Glyph name={s.glyph ?? 'star'} size={14} colour={colour} />
+                </div>
+              )}
               {wrapTiles
-                ? <Fit t="strong" room={tileRoom(nServices, false)} lines={2} style={{ fontSize: 13, lineHeight: `${TILE_LH}px` }}>{s.label}</Fit>
+                ? <Fit t="strong" room={tileRoom(nServices, true)} lines={2} style={{ fontSize: 13, lineHeight: `${TILE_LH}px` }}>{s.label}</Fit>
                 : <FitLine t="strong" {...(tallTiles ? { box: { flex: 'none', alignSelf: 'stretch' } } : {})} style={{ fontSize: 13, ...(tallTiles ? { textAlign: 'center' } : {}) }}>{s.label}</FitLine>}
             </div>
           ))}
@@ -281,7 +334,7 @@ export function Editor({ product, width, height, frame = 'app', sections, select
       {further.length ? (
         <div style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly', gap: 12, padding: '4px 12px 8px' }}>
           {further.map((t, i) => (
-            <div key={i} style={{ display: 'flex', minWidth: 0, flexShrink: 0 }}>
+            <div key={i} style={{ display: 'flex', minWidth: 0, flexShrink: 0, ...(furtherInset[i] ? { paddingLeft: furtherInset[i] } : {}) }}>
               <FitLine t="title" style={{ fontSize: 15, lineHeight: '20px' }}>{t}</FitLine>
             </div>
           ))}

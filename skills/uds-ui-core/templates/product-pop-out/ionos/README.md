@@ -332,9 +332,11 @@ chart takes the area its instances leave; DomainSearch's rows share the room and
 price) lands after the press; a Conversation has its composer (Task 6j: a `result` the messages need the room for takes its place, at the right) and
 its messages spread a little, three at their budget at M (its default), while at size S fewer messages may show; MasterDetail's
 rows share the list, its activity spreads and the record ends in its quick actions (glyphs); the Editor's hero is its
-own height, its service tiles take the room (glyph over label; Task 7b: a label its tile cannot hold on one line wraps
-onto two beside its glyph, and two lines that cannot hold it leave fewer, wider tiles: in the shell's narrow work area a
-tile has 68 px for its label) and the page's further sections follow by title; its
+own height, its service tiles take the room (glyph over label; Task 7b: in the shell's narrow work area a tile has 68 px
+for its label beside the glyph, so a row whose label does not fit on one line drops its glyph discs, R72, each label
+taking its tile's whole inner width and wrapping onto two lines where it must, the row keeping its tiles) and the page's
+further sections follow by title (R70: a title the card would cover starts past it; the app frame's sections list and the
+code pane end above the card, the deploy row's name before it); its
 shell side area ends in a design card (the theme's colours, a type sample); a short code file takes a taller line; the
 Dashboard's shell chart grows. No skeleton bars, no placeholder tiles, no slab of empty colour.
 
@@ -446,7 +448,7 @@ together.
   theme?={['#003D8F', '#0B6E4F']}                              // the page's colour; [from, to] recolours it
   code?={['import { deploy } from …']}                         // code variant: a code pane + deploy row; 6–12 lines
 />
-// budgets Editor: sections[] ≤ 13, publish ≤ 32, site.name ≤ 24, site.headline ≤ 44, site.text ≤ 60, site.cta ≤ 34, services[].label ≤ 24, code[] ≤ 36
+// budgets Editor: sections[] ≤ 13, publish ≤ 24, site.name ≤ 24, site.headline ≤ 38, site.text ≤ 54, site.cta ≤ 32, services[].label ≤ 24, code[] ≤ 36
 <Calendar product width height title="Dezember 2026" days={['Mo 14', 'Di 15', 'Mi 16', 'Do 17', 'Fr 18']} today?={1}  // shows what fits
   hours={[9, 14]}                                                                   // the hours shown, 4–6
   events={[{ day: 1, from: 10, to: 11, title: 'Tobias Richter', meta?: 'Beratung' }]}    // 3–7
